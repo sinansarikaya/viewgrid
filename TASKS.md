@@ -25,7 +25,6 @@ Turn ViewGrid into a polished, high-trust developer tool across:
 ---
 
 ## In Progress
-- [~] WEBSITE-MEDIA-CONTACT: PR#5 birleştirildi; beş güncel CastPost galeri görseli, ana görsel ve üç dil başlıklar ile contact/security adresleri hazır. Canlı yayın doğrulaması bekliyor.
 
 
 
@@ -46,6 +45,7 @@ Turn ViewGrid into a polished, high-trust developer tool across:
 - [ ] [MANUAL] Phase 5 — Manual User Tasks & Launch Checklist (Awaiting user execution)
 
 ## Done
+- [x] WEBSITE-MEDIA-CONTACT: PR#5 birleştirildi; beş güncel CastPost galeri görseli, ana görsel ve EN/TR/NO başlıklar canlı sitede doğrulandı. contact/security adresleri destek, gizlilik, alt bilgi ve README’lerde; Firefox’un üç dil destek e-postası contact adresine güncellendi. Firefox UUID e-posta değil kalıcı eklenti kimliği olduğu için korundu. Website lint/typecheck/build, üç dilde 15 galeri seçimi, klavye ve görsel hata fallback kontrolü geçti; canlı ana sayfada tüm görseller yüklendi, tarayıcı hatası yok. _(2026-10-14, Codex)_
 - [x] RELEASE-DOCS: PR#4 birleştirildi; README.md İngilizce varsayılan, README.tr.md Türkçe ve README.no.md Norveççe, karşılıklı dil bağlantıları ve güncel CastPost görselleriyle yayında. Üç dil mağaza açıklamaları/görsel altyazıları doğrulandı; Firefox gizlilik metnindeki yanlış sıfır ağ isteği iddiası düzeltilip yerel kayıt/rapor davranışı açıklandı. CI, website ve release otomasyonu başarılı; eski 1.0.3 notları yeni yayına eklenmiyor. _(2026-10-14, Codex)_
 - [x] RELEASE-PUBLISH 1.0.4: PR#2/#3 birleştirildi; GitHub release, üç dilde tanıtım sayfası ve gerçek CastPost görselleri güncellendi. Chrome üç dil açıklama, beş genel ve TR/NO yerel görsel ile gönderildi; inceleme bekliyor. Firefox 1.0.4 herkese açık indirme bağlantısıyla doğrulandı; beş yeni CastPost görseli, her görsele EN/TR/NO açıklama ve üç dil ürün/teknik metni kaydedildi. _(2026-10-14, Codex)_
 - [x] RELEASE-SECURITY kapanışı: Hassas alan yakalama/uygulama ve aynı-origin sınırı; gerçek parent kimliği, direct-frame/document bağlama ve gelen mesaj kontrolü; sahte worker mesajı dışlandı. Worker restart origin/document session kaydı ve negatif testler geçti. Bağımsız kaynak incelemesi açık engel bulmadı;362 unit,Chromium veFirefox akışları geçti. _(2026-10-14, Codex)_
