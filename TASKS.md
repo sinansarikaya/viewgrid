@@ -25,6 +25,7 @@ Turn ViewGrid into a polished, high-trust developer tool across:
 ---
 
 ## In Progress
+- [~] SITE-ACCESSIBILITY-DISCOVERY: PR #6 birleştirildi; dokuz sayfa otomatik erişilebilirlik kontrolü ve 362 test geçti. Canlı yayın doğrulaması sürüyor.
 
 
 
