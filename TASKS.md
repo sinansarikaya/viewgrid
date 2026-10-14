@@ -25,6 +25,8 @@ Turn ViewGrid into a polished, high-trust developer tool across:
 ---
 
 ## In Progress
+- [~] WEBSITE-MEDIA-CONTACT: PR#5 birleştirildi; beş güncel CastPost galeri görseli, ana görsel ve üç dil başlıklar ile contact/security adresleri hazır. Canlı yayın doğrulaması bekliyor.
+
 
 
 
