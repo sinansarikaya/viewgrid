@@ -1,6 +1,6 @@
 # TASKS — ViewGrid Product Promotion & Distribution Plan
 
-_Son güncelleme: 2026-10-14 | Codex_
+_Son güncelleme: 2026-10-21 | Codex_
 
 > Bu dosya projenin ana master görev ve uygulama takip listesidir.
 > Eski `TASK.md` ve `TASKS.md` birleştirilerek bu dosyada toplanmıştır.
@@ -20,11 +20,14 @@ Turn ViewGrid into a polished, high-trust developer tool across:
 - **Primary:** "Test every breakpoint at once."
 - **Supporting:** "View phone, tablet, and desktop layouts side-by-side in one browser tab, with synchronized scrolling and interaction."
 - **Slogan:** "Stop resizing your browser."
-- **Güncel sürüm:** `v1.0.4` — Firefox herkese açık; Chrome güncellemesi inceleme bekliyor.
+- **Güncel sürüm:** `v1.0.4` — Firefox ve Chrome herkese açık; 21 Ekim 2026 panel görüntüleri ve canlı mağaza/API yanıtlarıyla doğrulandı.
 
 ---
 
 ## In Progress
+
+- [ ] [BLOCKED] CHROME-RETENTION-CAUSE: Son 28 günlük Chrome yükleme/kaldırma, haftalık kullanıcı ve sürüm dağılımı bekleniyor; browser Page.navigate Not allowed. Mevcut sayılar kayıp nedeni kanıtlamıyor.
+- [ ] [BLOCKED] AI-TEAM-READONLY-RESEARCH: QA uzmanı300s timeout; metrik sonucu eski yayın bilgisinden dolayı reddedildi; UX uzmanının RunCommand izni headless CLI tarafından reddedildi. Başarılı uzman/reviewer kabulü yok; kanıt `.ai-team/tasks/chrome-retention-*-20261021/`, `.ai-team/tasks/chrome-competitor-review-20261021/`. Ortak sistem bu görevde değiştirilmedi.
 
 
 
@@ -45,6 +48,7 @@ Turn ViewGrid into a polished, high-trust developer tool across:
 - [ ] [MANUAL] Phase 5 — Manual User Tasks & Launch Checklist (Awaiting user execution)
 
 ## Done
+- [x] CHROME-RETENTION-RESEARCH: Lider kaynak incelemesi, canlı Chrome/AMO metrik çapraz kontrolü ve beş rakip karşılaştırması tamamlandı; 7 güvenlik/yaşam döngüsü unit testi geçti. Nedensellik ve canlı E2E açık; ürün/mağaza değişmedi. Rapor `docs/CHROME_RETENTION_RESEARCH_2026-10-21.md`, kanıt `.ai-team/research/chrome-retention-20261021/`. _(2026-10-21, Codex)_
 - [x] SITE-ACCESSIBILITY-DISCOVERY: PR #6 birleştirildi, Pages 38623207506 başarılı. Dokuz canlı adres 200/self canonical/dil/başlangıç içeriği doğrulandı; gerçek görünür Chrome üzerinde dokuz sayfada seçili axe WCAG/best-practice kontrolleri sıfır ihlal. 362 test, TypeScript, ESLint, build ve 18 dil/ekran başlık testi geçti. _(2026-10-14, Codex)_
 - [x] WEBSITE-MEDIA-CONTACT: PR#5 birleştirildi; beş güncel CastPost galeri görseli, ana görsel ve EN/TR/NO başlıklar canlı sitede doğrulandı. contact/security adresleri destek, gizlilik, alt bilgi ve README’lerde; Firefox’un üç dil destek e-postası contact adresine güncellendi. Firefox UUID e-posta değil kalıcı eklenti kimliği olduğu için korundu. Website lint/typecheck/build, üç dilde 15 galeri seçimi, klavye ve görsel hata fallback kontrolü geçti; canlı ana sayfada tüm görseller yüklendi, tarayıcı hatası yok. _(2026-10-14, Codex)_
 - [x] RELEASE-DOCS: PR#4 birleştirildi; README.md İngilizce varsayılan, README.tr.md Türkçe ve README.no.md Norveççe, karşılıklı dil bağlantıları ve güncel CastPost görselleriyle yayında. Üç dil mağaza açıklamaları/görsel altyazıları doğrulandı; Firefox gizlilik metnindeki yanlış sıfır ağ isteği iddiası düzeltilip yerel kayıt/rapor davranışı açıklandı. CI, website ve release otomasyonu başarılı; eski 1.0.3 notları yeni yayına eklenmiyor. _(2026-10-14, Codex)_
