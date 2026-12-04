@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fitGridZooms, fitWorkspaceZoom } from '../../src/core/workspace/fit';
+import { MIN_FIT_ZOOM, fitGridZooms, fitWorkspaceZoom } from '../../src/core/workspace/fit';
 
 describe('workspace display fit', () => {
   it('balances mixed devices without distorting or mutating CSS viewports', () => {
@@ -36,5 +36,11 @@ describe('workspace display fit', () => {
     expect(zoom).toBe(0.64);
     expect(zoom*820+50+24).toBeLessThanOrEqual(600);
     expect((zoom+0.01)*820+50+24).toBeGreaterThan(600);
+  });
+  it('never shrinks grid previews below the readable minimum, even in a tiny window', () => {
+    const four = Array.from({ length: 4 }, () => ({ width: 393, height: 852 }));
+    const zooms = fitGridZooms(four, { width: 640, height: 640 });
+    expect(Math.min(...zooms)).toBeGreaterThanOrEqual(MIN_FIT_ZOOM);
+    expect(zooms.every((zoom) => zoom === MIN_FIT_ZOOM)).toBe(true);
   });
 });

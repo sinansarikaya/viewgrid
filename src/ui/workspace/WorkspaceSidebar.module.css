@@ -3,7 +3,7 @@
   flex-direction: column;
   background: var(--panel);
   border-right: 1px solid var(--border);
-  transition: width 0.2s cubic-bezier(0.16, 1, 0.3, 1), transform 0.2s ease;
+  transition: width 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   overflow: hidden;
   z-index: 50;
   user-select: none;
@@ -11,129 +11,134 @@
   height: 100%;
 }
 
-@media (prefers-reduced-motion:reduce) { .sidebar { transition:none; } }
+@media (prefers-reduced-motion: reduce) {
+  .sidebar {
+    transition: none;
+  }
+}
 
 .sidebarExpanded {
-  width: 260px;
+  width: 236px;
   overflow-y: auto;
 }
 
 .sidebarCollapsed {
-  width: 48px;
+  width: 46px;
 }
 
 .header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 10px;
+  padding: 7px 10px;
   border-bottom: 1px solid var(--border);
-  background: var(--bg-soft);
-  min-height: 40px;
+  background: var(--panel);
+  min-height: 36px;
+  box-sizing: border-box;
 }
 
 .sidebarCollapsed .header {
   justify-content: center;
-  padding: 8px 0;
+  padding: 7px 0;
 }
 
 .headerTitle {
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.6px;
-  color: var(--accent);
+  letter-spacing: 0.7px;
+  color: var(--text-dim);
   white-space: nowrap;
 }
 
 .toggleBtn {
-  font-size: 13px;
-  padding: 2px 6px;
+  padding: 2px 5px;
+  min-width: 24px;
+  height: 24px;
   color: var(--text-dim);
+  border-color: transparent;
+  background: transparent;
 }
 
 .toggleBtn:hover {
   color: var(--text);
+  border-color: var(--border);
 }
 
 .navTabs {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px;
-  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 6px 8px;
   border-bottom: 1px solid var(--border);
-  background: var(--bg-soft);
 }
 
 .sidebarCollapsed .navTabs {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
   padding: 6px 0;
   border-bottom: none;
 }
 
 .navTab {
-  min-height: 36px;
-  height: 36px;
+  min-height: 28px;
+  height: 28px;
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   justify-content: flex-start;
-  gap: 6px;
-  padding: 0 8px;
+  gap: 8px;
+  padding: 0 9px;
   font-size: 12px;
-  font-weight: 600;
-  background: var(--panel-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius, 6px);
+  font-weight: 500;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
   color: var(--text-dim);
   cursor: pointer;
   white-space: nowrap;
-  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
   width: 100%;
+  transition: color 0.14s ease, border-color 0.14s ease, background 0.14s ease;
 }
 
 .sidebarCollapsed .navTab {
   justify-content: center;
   padding: 0;
-  min-height: 36px;
-  height: 36px;
-  width: 36px;
+  min-height: 32px;
+  height: 32px;
+  width: 32px;
   margin: 0 auto;
-  border-radius: var(--radius, 6px);
 }
 
 .navTab:hover {
   color: var(--text);
-  border-color: rgba(56, 189, 248, 0.4);
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--panel-2);
+  border-color: var(--border);
 }
 
 .navTabActive {
-  color: var(--accent) !important;
+  color: var(--text) !important;
   border-color: var(--accent) !important;
-  background: rgba(56, 189, 248, 0.12) !important;
+  background: var(--accent-soft, rgba(0, 221, 177, 0.12)) !important;
+  font-weight: 600;
 }
 
-.sidebarCollapsed .navTabActive {
-  border-color: var(--accent) !important;
-  background: rgba(56, 189, 248, 0.16) !important;
+.navTabActive .tabIcon {
+  color: var(--accent);
 }
 
 .tabIcon {
-  font-size: 14px;
-  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
 }
 
 .content {
   flex: 0 0 auto;
   overflow: visible;
-  padding: 12px;
+  padding: 10px 8px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
 }
 
 .sidebarCollapsed .content {
@@ -143,18 +148,28 @@
 .section {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
 .sectionTitle {
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.6px;
   color: var(--text-dim);
   display: flex;
   align-items: center;
   justify-content: space-between;
+  padding: 0 2px;
+}
+
+.sectionAddBtn {
+  min-width: 22px !important;
+  width: 22px !important;
+  height: 22px !important;
+  min-height: 22px !important;
+  padding: 0 !important;
+  color: var(--text-dim);
 }
 
 .badge {
@@ -169,44 +184,61 @@
 .deviceList {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 }
 
 .deviceItem {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 6px 8px;
-  border-radius: var(--radius, 6px);
+  gap: 4px;
+  padding: 4px 6px;
+  border-radius: var(--radius);
   background: var(--panel-2);
   border: 1px solid var(--border);
   font-size: 12px;
-  min-height: 44px;
+  min-height: 38px;
   box-sizing: border-box;
-  transition: border-color 0.15s ease, background 0.15s ease;
+  transition: border-color 0.14s ease, background 0.14s ease;
 }
 
 .deviceItem:hover {
-  border-color: rgba(56, 189, 248, 0.4);
+  border-color: var(--accent-border, var(--accent));
+}
+
+.deviceItemDragOver {
+  border-color: var(--accent) !important;
+  background: var(--accent-soft, rgba(0, 221, 177, 0.12)) !important;
+}
+
+.dragHandle {
+  color: var(--text-dim);
+  cursor: grab;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  opacity: 0.7;
+}
+
+.dragHandle:active {
+  cursor: grabbing;
 }
 
 .deviceFocused {
   border-color: var(--accent) !important;
-  background: rgba(56, 189, 248, 0.08) !important;
+  background: var(--accent-soft, rgba(0, 221, 177, 0.1)) !important;
 }
 
 .deviceHidden {
-  opacity: 0.6;
-  filter: grayscale(0.5);
+  opacity: 0.55;
 }
 
 .deviceSelectBtn {
   display: flex !important;
-  flex-direction: column !important;
-  align-items: flex-start !important;
+  flex-direction: row !important;
+  align-items: center !important;
   text-align: left !important;
-  gap: 2px !important;
-  padding: 2px 4px !important;
+  gap: 7px !important;
+  padding: 0 2px !important;
   background: transparent !important;
   border: none !important;
   flex: 1 !important;
@@ -219,57 +251,96 @@
   transform: none !important;
 }
 
+.deviceIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-dim);
+  flex-shrink: 0;
+}
+
+.deviceFocused .deviceIcon {
+  color: var(--accent);
+}
+
+.deviceText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+  gap: 1px;
+}
+
 .deviceName {
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 600;
   color: var(--text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  width: 100%;
-  line-height: 1.3;
+  line-height: 1.25;
 }
 
 .deviceMeta {
-  font-size: 11px;
+  font-size: 10px;
   color: var(--text-dim);
   font-family: var(--mono);
-  line-height: 1.2;
+  line-height: 1.15;
 }
 
 .deviceActions {
   display: flex;
   align-items: center;
-  gap: 3px;
-  margin-left: 6px;
+  gap: 2px;
   flex-shrink: 0;
 }
 
 .actionBtn {
-  padding: 0 4px !important;
-  min-width: 26px !important;
-  width: 26px !important;
-  min-height: 26px !important;
-  height: 26px !important;
-  font-size: 12px !important;
+  padding: 0 !important;
+  min-width: 22px !important;
+  width: 22px !important;
+  min-height: 22px !important;
+  height: 22px !important;
+  font-size: 11px !important;
   line-height: 1 !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
   box-sizing: border-box !important;
+  border-color: transparent !important;
+  background: transparent !important;
+  color: var(--text-dim) !important;
+}
+
+.actionBtn:hover:not(:disabled) {
+  color: var(--text) !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  border-color: var(--border) !important;
+}
+
+.eyeVisible {
+  color: var(--accent) !important;
+}
+
+.addDeviceBtn {
+  width: 100%;
+  height: 30px;
+  font-size: 12px;
+  font-weight: 600;
+  margin-top: 2px;
 }
 
 .syncList {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
 }
 
 .syncRow {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 6px 8px;
+  padding: 5px 8px;
   border-radius: var(--radius);
   background: var(--panel-2);
   border: 1px solid var(--border);
@@ -278,13 +349,13 @@
 }
 
 .syncRow:hover {
-  border-color: rgba(56, 189, 248, 0.3);
+  border-color: var(--accent-border, var(--accent));
 }
 
 .toolGrid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 6px;
+  gap: 5px;
 }
 
 .toolBtn {
@@ -293,7 +364,7 @@
   align-items: center;
   justify-content: center;
   gap: 4px;
-  padding: 10px 6px;
+  padding: 8px 5px;
   font-size: 11px;
   text-align: center;
   border-radius: var(--radius);
@@ -305,50 +376,49 @@
 
 .toolBtn:hover {
   border-color: var(--accent);
-  background: rgba(56, 189, 248, 0.05);
+  background: var(--accent-soft, rgba(0, 221, 177, 0.05));
 }
 
 .toolActive {
   border-color: var(--accent) !important;
-  background: rgba(56, 189, 248, 0.12) !important;
+  background: var(--accent-soft, rgba(0, 221, 177, 0.12)) !important;
   color: var(--accent) !important;
   font-weight: 600;
 }
 
 .toolIcon {
-  font-size: 16px;
+  font-size: 15px;
 }
 
 .saveRow {
   display: flex;
-  gap: 6px;
+  gap: 5px;
 }
 
 .saveInput {
   flex: 1;
-  font-size: 12px;
-  padding: 4px 8px;
+  box-sizing: border-box;
 }
 
 .workspaceItem {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 6px 8px;
+  gap: 4px;
+  padding: 5px 7px;
   border-radius: var(--radius);
   background: var(--panel-2);
   border: 1px solid var(--border);
-  font-size: 12px;
+  font-size: 11.5px;
 }
 
 .emptyHint {
   font-size: 11px;
   color: var(--text-dim);
   text-align: center;
-  padding: 12px 0;
+  padding: 10px 0;
 }
 
-/* Narrow screens responsive layout */
 @media (max-width: 900px) {
   .sidebarExpanded {
     position: absolute;
@@ -360,7 +430,10 @@
   }
 }
 
-@media (prefers-reduced-motion:reduce) {
-  .sidebar,.navTab,.toolBtn { transition:none; animation:none; }
-  .toolBtn:hover { transform:none; }
+@media (prefers-reduced-motion: reduce) {
+  .sidebar,
+  .navTab,
+  .toolBtn {
+    transition: none;
+  }
 }

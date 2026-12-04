@@ -18,6 +18,7 @@ export default defineConfig({
         workspace: path.join(root, 'src/ui/workspace.html'),
         popup: path.join(root, 'src/ui/popup.html'),
         options: path.join(root, 'src/ui/options.html'),
+        overlay: path.join(root, 'src/ui/overlay.html'),
       },
     },
   },

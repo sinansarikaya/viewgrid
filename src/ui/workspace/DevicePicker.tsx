@@ -2,12 +2,17 @@ import React, { useMemo, useState } from 'react';
 import { Icon } from '../common/Icon';
 import { Checkbox } from '../common/Checkbox';
 import { useStore } from './store';
-import { MAX_VIEWPORTS, type DeviceCategory, type Orientation } from '../../core/types';
+import { MAX_VIEWPORTS, type DeviceCategory, type DeviceProfile, type Orientation } from '../../core/types';
+
+const CATEGORY_ORDER: DeviceCategory[] = ['phone', 'tablet', 'watch', 'laptop', 'desktop', 'tv', 'custom'];
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
-import { DEVICE_CATALOG, filterCatalog, type DeviceBrand, type DeviceCatalogItem } from '../../core/devices/catalog';
+import { DEVICE_CATALOG, filterCatalog, type DeviceBrand } from '../../core/devices/catalog';
 import { getDevicePickerTranslation } from './device-picker-i18n';
 import s from './DevicePicker.module.css';
+import { DeviceThumb } from './DeviceThumb';
+import { Select } from '../common/Select';
+import { TextInput } from '../common/TextInput';
 
 export function DevicePicker() {
   const st = useStore();
@@ -53,6 +58,24 @@ export function DevicePicker() {
     st.recentDeviceIds,
     st.customDevices,
   ]);
+
+  // "All" lists devices grouped by category. Recent and favorite views keep their own order.
+  const orderedDevices = useMemo(() => {
+    if (activeCategory !== 'all') return filteredDevices;
+    return [...filteredDevices].sort((a, b) => CATEGORY_ORDER.indexOf(a.category) - CATEGORY_ORDER.indexOf(b.category));
+  }, [activeCategory, filteredDevices]);
+
+  const categoryLabel = (category: DeviceProfile['category']): string => {
+    switch (category) {
+      case 'phone': return t.phones;
+      case 'tablet': return t.tablets;
+      case 'watch': return t.watches;
+      case 'laptop': return t.laptops;
+      case 'desktop': return t.desktops;
+      case 'tv': return t.tvs;
+      default: return t.custom;
+    }
+  };
 
   const toggleSelect = (id: string) => {
     setSelectedIds((prev) => {
@@ -138,49 +161,6 @@ export function DevicePicker() {
     setGroupNameInput('');
   };
 
-  // Helper for verification badge rendering
-  const renderVerificationBadge = (device: DeviceCatalogItem) => {
-    switch (device.verification) {
-      case 'descriptor-screen':
-        return (
-          <span
-            className={`${s.verifBadge} ${s.verifDescriptor}`}
-            title={`${t.verifDescriptorTooltip}${device.verifiedAt ? ` (${device.verifiedAt})` : ''}`}
-          >
-            {t.verifDescriptor}
-          </span>
-        );
-      case 'layout-preset':
-        return (
-          <span
-            className={`${s.verifBadge} ${s.verifLayoutPreset}`}
-            title={t.verifLayoutPresetTooltip}
-          >
-            {t.verifLayoutPreset}
-          </span>
-        );
-      case 'user-defined':
-        return (
-          <span
-            className={`${s.verifBadge} ${s.verifUserDefined}`}
-            title={t.verifUserDefinedTooltip}
-          >
-            {t.verifUserDefined}
-          </span>
-        );
-      case 'unverified':
-      default:
-        return (
-          <span
-            className={`${s.verifBadge} ${s.verifUnverified}`}
-            title={t.verifUnverifiedTooltip}
-          >
-            {t.verifUnverified}
-          </span>
-        );
-    }
-  };
-
   return (
     <Modal
       isOpen={st.pickerOpen}
@@ -191,7 +171,7 @@ export function DevicePicker() {
       <div className={s.container}>
         {/* Search Bar */}
         <div className={s.searchBar}>
-          <input
+          <TextInput
             className={s.searchInput}
             placeholder={t.searchPlaceholder}
             value={searchQuery}
@@ -208,6 +188,8 @@ export function DevicePicker() {
             { id: 'tablet' as const, label: t.tablets },
             { id: 'laptop' as const, label: t.laptops },
             { id: 'desktop' as const, label: t.desktops },
+            { id: 'watch' as const, label: t.watches },
+            { id: 'tv' as const, label: t.tvs },
             { id: 'custom' as const, label: t.custom },
             { id: 'favorite' as const, label: t.favorites },
             { id: 'recent' as const, label: t.recents },
@@ -259,13 +241,15 @@ export function DevicePicker() {
           {filteredDevices.length === 0 ? (
             <div className={s.emptyList}>{t.noDevicesFound}</div>
           ) : (
-            filteredDevices.map((device) => {
+            orderedDevices.map((device, index) => {
               const isSelected = selectedIds.has(device.id);
               const isFav = (st.favoriteDeviceIds || []).includes(device.id);
+              const startsGroup = index === 0 || orderedDevices[index - 1]!.category !== device.category;
 
               return (
+                <React.Fragment key={device.id}>
+                {startsGroup && <h3 className={s.groupHeading}>{categoryLabel(device.category)}</h3>}
                 <div
-                  key={device.id}
                   className={[s.deviceCard, isSelected ? s.deviceCardSelected : ''].join(' ')}
                   role="listitem"
                 >
@@ -276,22 +260,12 @@ export function DevicePicker() {
                       onChange={() => toggleSelect(device.id)}
                       aria-label={t.ariaSelectDevice(device.name)}
                     />
+                    <DeviceThumb device={device} />
                     <div className={s.cardBody}>
-                      <div className={s.cardHeaderRow}>
-                        <span className={s.deviceName} title={device.name}>
-                          {device.name}
-                        </span>
-                        {renderVerificationBadge(device)}
-                      </div>
-                      <div className={s.deviceMeta}>
-                        <span>{device.width}×{device.height} px</span>
-                        <span>·</span>
-                        <span>DPR {device.devicePixelRatio}</span>
-                        <span>·</span>
-                        <span className={s.orientationMeta}>
-                          {t.defaultOrientationLabel(device.defaultOrientation)}
-                        </span>
-                      </div>
+                      <span className={s.deviceName} title={device.name}>
+                        {device.name}
+                      </span>
+                      <span className={s.deviceMeta}>{device.width}×{device.height}</span>
                     </div>
                   </label>
 
@@ -320,6 +294,7 @@ export function DevicePicker() {
                     </Button>
                   </div>
                 </div>
+                </React.Fragment>
               );
             })
           )}
@@ -329,7 +304,7 @@ export function DevicePicker() {
         <div className={s.actionBar}>
           <div className={s.directionControls}>
             <span>{t.direction}:</span>
-            <select
+            <Select
               className={s.directionSelect}
               value={selectedDirection}
               onChange={(e) => setSelectedDirection(e.target.value as Orientation | 'default')}
@@ -338,7 +313,7 @@ export function DevicePicker() {
               <option value="default">{st.language === 'tr' ? 'Cihazın varsayılanı' : st.language === 'no' ? 'Enhetens standard' : 'Device default'}</option>
               <option value="portrait">{t.portrait}</option>
               <option value="landscape">{t.landscape}</option>
-            </select>
+            </Select>
           </div>
 
           <Button
@@ -354,7 +329,7 @@ export function DevicePicker() {
         <div className={s.groupsSection}>
           <div className={s.sectionHeader}>{t.groupsTitle}</div>
           <div className={s.groupRow}>
-            <input
+            <TextInput
               className={s.inputName}
               placeholder={t.groupNamePlaceholder}
               value={groupNameInput}
@@ -373,29 +348,18 @@ export function DevicePicker() {
           {st.deviceGroups && Object.keys(st.deviceGroups).length > 0 && (
             <div className={s.groupList}>
               {Object.entries(st.deviceGroups).map(([name, ids]) => (
-                <div key={name} className={s.groupItem}>
-                  <span>
-                    <strong>{name}</strong> ({ids.length})
-                  </span>
-                  <div className={s.cardActions}>
-                    <Button
-                      variant="default"
-                      className={s.actionBtn}
-                      onClick={() => selectGroup(ids)}
-                    >
-                      {t.loadGroupBtn}
-                    </Button>
-                    <Button
-                      variant="danger"
-                      iconOnly
-                      className={s.actionBtn}
-                      onClick={() => st.deleteDeviceGroup(name)}
-                      aria-label={t.ariaDeleteGroup(name)}
-                    >
-                      <Icon name="close" />
-                    </Button>
-                  </div>
-                </div>
+                <DeviceGroupRow
+                  key={name}
+                  name={name}
+                  count={ids.length}
+                  language={st.language}
+                  loadLabel={t.loadGroupBtn}
+                  deleteLabel={t.ariaDeleteGroup(name)}
+                  onLoad={() => selectGroup(ids)}
+                  onDelete={() => st.deleteDeviceGroup(name)}
+                  onRename={(to) => st.renameDeviceGroup(name, to)}
+                  onDuplicate={() => st.duplicateDeviceGroup(name)}
+                />
               ))}
             </div>
           )}
@@ -410,7 +374,7 @@ export function DevicePicker() {
             </div>
           )}
           <div className={s.customFormRow}>
-            <input
+            <TextInput
               className={s.inputName}
               placeholder={t.deviceName}
               value={customDraft.name}
@@ -420,7 +384,7 @@ export function DevicePicker() {
               }}
               aria-label={t.deviceName}
             />
-            <input
+            <TextInput
               type="number"
               className={s.inputNum}
               min={100}
@@ -433,7 +397,7 @@ export function DevicePicker() {
               }}
               aria-label={t.width}
             />
-            <input
+            <TextInput
               type="number"
               className={s.inputNum}
               min={100}
@@ -446,7 +410,7 @@ export function DevicePicker() {
               }}
               aria-label={t.height}
             />
-            <input
+            <TextInput
               type="number"
               className={s.inputNum}
               min={0.5}
@@ -476,5 +440,67 @@ export function DevicePicker() {
         </div>
       </div>
     </Modal>
+  );
+}
+
+const GROUP_ROW_LABELS: Record<string, { rename: string; duplicate: string; save: string; cancel: string; renameLabel: string }> = {
+  en: { rename: 'Rename', duplicate: 'Duplicate', save: 'Save name', cancel: 'Cancel', renameLabel: 'Set name' },
+  tr: { rename: 'Yeniden adlandır', duplicate: 'Kopyala', save: 'Adı kaydet', cancel: 'Vazgeç', renameLabel: 'Küme adı' },
+  no: { rename: 'Gi nytt navn', duplicate: 'Dupliser', save: 'Lagre navn', cancel: 'Avbryt', renameLabel: 'Settnavn' },
+};
+
+interface DeviceGroupRowProps {
+  name: string;
+  count: number;
+  language: string;
+  loadLabel: string;
+  deleteLabel: string;
+  onLoad: () => void;
+  onDelete: () => void;
+  onRename: (to: string) => void;
+  onDuplicate: () => void;
+}
+
+export function DeviceGroupRow({ name, count, language, loadLabel, deleteLabel, onLoad, onDelete, onRename, onDuplicate }: DeviceGroupRowProps) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const L = GROUP_ROW_LABELS[language] ?? GROUP_ROW_LABELS.en!;
+  return (
+    <div className={s.groupItem}>
+      {draft === null ? (
+        <span>
+          <strong>{name}</strong> ({count})
+        </span>
+      ) : (
+        <form
+          className={s.groupRename}
+          onSubmit={(event) => {
+            event.preventDefault();
+            onRename(draft);
+            setDraft(null);
+          }}
+        >
+          <TextInput
+            className={s.groupRenameInput}
+            aria-label={L.renameLabel}
+            maxLength={60}
+            value={draft}
+            autoFocus
+            onChange={(event) => setDraft(event.target.value)}
+          />
+          <Button type="submit" variant="primary" className={s.actionBtn}>{L.save}</Button>
+          <Button type="button" className={s.actionBtn} onClick={() => setDraft(null)}>{L.cancel}</Button>
+        </form>
+      )}
+      <div className={s.cardActions}>
+        <Button variant="default" className={s.actionBtn} onClick={onLoad}>{loadLabel}</Button>
+        {draft === null && (
+          <Button variant="default" className={s.actionBtn} onClick={() => setDraft(name)}>{L.rename}</Button>
+        )}
+        <Button variant="default" className={s.actionBtn} onClick={onDuplicate}>{L.duplicate}</Button>
+        <Button variant="danger" iconOnly className={s.actionBtn} onClick={onDelete} aria-label={deleteLabel}>
+          <Icon name="close" />
+        </Button>
+      </div>
+    </div>
   );
 }

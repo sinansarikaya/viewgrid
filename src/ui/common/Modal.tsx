@@ -49,7 +49,7 @@ export const Modal: React.FC<ModalProps> = ({
         ),
       );
       return candidates.filter((el) => {
-        if (el.hasAttribute('disabled') || (el as any).disabled) return false;
+        if (el.hasAttribute('disabled') || (el as HTMLButtonElement).disabled === true) return false;
         if (el.getAttribute('aria-hidden') === 'true') return false;
         return el.offsetWidth > 0 || el.offsetHeight > 0 || el.getClientRects().length > 0;
       });

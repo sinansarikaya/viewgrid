@@ -18,6 +18,7 @@ export interface Translations {
   issues: string;
   panel: string;
   shotOne: string;
+  shotFramed: string;
   shotAll: string;
   shotWorkspace: string;
   focusMode: string;
@@ -79,6 +80,7 @@ export interface Translations {
   screenshotFailed: string;
   allScreenshotsSaved: string;
   workspaceScreenshotSaved: string;
+  framedScreenshotSaved: string;
   accessGrantedMsg: string;
   accessDeniedMsg: string;
   noIssuesFound: string;
@@ -135,6 +137,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     issues: 'Issues',
     panel: 'Panel',
     shotOne: 'Screenshot (C)',
+    shotFramed: 'Save with device frame',
     shotAll: 'Screenshot all (Shift+C)',
     shotWorkspace: 'Workspace screenshot',
     focusMode: 'Focus mode (F)',
@@ -196,6 +199,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     screenshotFailed: 'Screenshot failed',
     allScreenshotsSaved: 'screenshot(s) saved',
     workspaceScreenshotSaved: 'Workspace screenshot saved',
+    framedScreenshotSaved: 'Framed mockup saved',
     accessGrantedMsg: 'Site access granted — framing & sync enabled',
     accessDeniedMsg: 'Permission denied — framing & sync stay off',
     noIssuesFound: 'No issues found on loaded pages.',
@@ -250,6 +254,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     issues: 'Sorunlar',
     panel: 'Panel',
     shotOne: 'Ekran Görüntüsü (C)',
+    shotFramed: 'Cihaz çerçevesiyle kaydet',
     shotAll: 'Tümünün Ekran Görüntüsü (Shift+C)',
     shotWorkspace: 'Çalışma Alanı Görüntüsü',
     focusMode: 'Odak Modu (F)',
@@ -311,6 +316,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     screenshotFailed: 'Ekran görüntüsü alınamadı',
     allScreenshotsSaved: 'ekran görüntüsü kaydedildi',
     workspaceScreenshotSaved: 'Çalışma alanı görüntüsü kaydedildi',
+    framedScreenshotSaved: 'Çerçeveli mockup kaydedildi',
     accessGrantedMsg: 'Site erişimi verildi — çerçeveleme & senkronizasyon etkin',
     accessDeniedMsg: 'İzin reddedildi — çerçeveleme & senk kapalı kalacak',
     noIssuesFound: 'Yüklenen sayfalarda sorun tespit edilmedi.',
@@ -365,6 +371,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     issues: 'Problemer',
     panel: 'Panel',
     shotOne: 'Skjermbilde (C)',
+    shotFramed: 'Lagre med enhetsramme',
     shotAll: 'Skjermbilde av alle (Shift+C)',
     shotWorkspace: 'Skjermbilde av arbeidsområde',
     focusMode: 'Fokusmodus (F)',
@@ -426,6 +433,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     screenshotFailed: 'Kunne ikke ta skjermbilde',
     allScreenshotsSaved: 'skjermbilde(r) lagret',
     workspaceScreenshotSaved: 'Skjermbilde av arbeidsområde lagret',
+    framedScreenshotSaved: 'Enhetsrammebilde lagret',
     accessGrantedMsg: 'Nettstedstilgang innvilget — rammer & synk aktivert',
     accessDeniedMsg: 'Tillatelse avslått — rammer & synk forblir av',
     noIssuesFound: 'Ingen problemer funnet på lastede sider.',

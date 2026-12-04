@@ -12,7 +12,7 @@ import { ViewportCard } from '../../src/ui/workspace/ViewportCard';
 
 let cleanup = () => {};
 afterEach(() => cleanup());
-it('keeps fitted zoom interactive in the header and dismisses settings outside or with Escape', async () => {
+it('keeps fitted zoom interactive in the device settings menu and dismisses settings outside or with Escape', async () => {
   (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
   const profile = BUILTIN_DEVICES[0]!;
   const vp = { id: 'card', deviceId: profile.id, orientation: 'portrait', zoom: .37, url: '', minimized: false } as any;
@@ -26,7 +26,7 @@ it('keeps fitted zoom interactive in the header and dismisses settings outside o
   const trigger = host.querySelector<HTMLButtonElement>('button[aria-expanded]')!;
   const menu = document.getElementById(trigger.getAttribute('aria-controls')!)!;
   const zoom = host.querySelector<HTMLSelectElement>('select[aria-label="Display zoom (CSS size unchanged)"]')!;
-  expect(menu.contains(zoom)).toBe(false);
+  expect(menu.contains(zoom)).toBe(true);
   expect(zoom.value).toBe('0.37');
   expect(zoom.selectedOptions[0]!.textContent).toBe('Fit 37%');
   expect(zoom.selectedOptions[0]!.disabled).toBe(true);
