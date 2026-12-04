@@ -4,10 +4,11 @@ import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { chromiumOptions, headedChromiumArgs, requireHeadedDisplay } from './platform';
 
 test('headed actual browser zoom keeps SVG controls and fitted grid usable', async () => {
   test.setTimeout(120000);
-  if (!process.env.DISPLAY) throw new Error('Headed QA requires the user desktop DISPLAY; no headless fallback.');
+  requireHeadedDisplay();
   const output = 'test-results/development/icon-grid';
   await mkdir(output, { recursive: true });
   const server = createServer((_req, res) => {
@@ -18,7 +19,7 @@ test('headed actual browser zoom keeps SVG controls and fitted grid usable', asy
   const base = `http://127.0.0.1:${(server.address() as {port:number}).port}`;
   const profile = await mkdtemp(path.join(tmpdir(), 'viewgrid-icon-qa-'));
   const extension = path.resolve('dist/chromium');
-  const context = await chromium.launchPersistentContext(profile, { channel: 'chromium', headless: false, chromiumSandbox: true, viewport: null, slowMo: 150, args: ['--ozone-platform=x11', `--disable-extensions-except=${extension}`, `--load-extension=${extension}`] });
+  const context = await chromium.launchPersistentContext(profile, { ...chromiumOptions, headless: false, chromiumSandbox: true, viewport: null, slowMo: 150, args: [...headedChromiumArgs, `--disable-extensions-except=${extension}`, `--load-extension=${extension}`] });
   const records: unknown[] = [];
   const pageErrors: string[] = [], failedExtensionAssets: string[] = [];
   try {
@@ -51,8 +52,15 @@ test('headed actual browser zoom keeps SVG controls and fitted grid usable', asy
     await expect.poll(async () => (await session.send('Browser.getWindowBounds',{windowId})).bounds.windowState).toBe('normal');
     for (const size of [{width:1280,height:800},{width:1920,height:1080}]) {
       await page.evaluate(async () => { const api = (globalThis as any).chrome; const tab = await api.tabs.getCurrent(); await api.tabs.setZoom(tab.id, 1); });
-      const border = await page.evaluate(() => ({ width: outerWidth - innerWidth, height: outerHeight - innerHeight }));
-      await session.send('Browser.setWindowBounds', { windowId, bounds: { width: size.width + border.width, height: size.height + border.height } });
+      const screenSize = await page.evaluate(() => [screen.width, screen.height]);
+      if (size.width === screenSize[0] && size.height === screenSize[1]) {
+        // A normal window cannot reach the full display height while the taskbar is visible; fullscreen gives the exact inner size.
+        await session.send('Browser.setWindowBounds', { windowId, bounds: { windowState: 'fullscreen' } });
+        await expect.poll(async () => (await session.send('Browser.getWindowBounds', { windowId })).bounds.windowState).toBe('fullscreen');
+      } else {
+        const border = await page.evaluate(() => ({ width: outerWidth - innerWidth, height: outerHeight - innerHeight }));
+        await session.send('Browser.setWindowBounds', { windowId, bounds: { width: size.width + border.width, height: size.height + border.height } });
+      }
       await page.waitForTimeout(1000); // Native compositor resize/animation must settle before calibration.
       for (let attempt=0; attempt<3; attempt++) {
         const inner=await page.evaluate(() => ({width:innerWidth,height:innerHeight}));
@@ -128,7 +136,11 @@ test('headed actual browser zoom keeps SVG controls and fitted grid usable', asy
     await expect(page.getByRole('tooltip').filter({hasText:/Fit to screen/i})).toBeVisible();
     await page.locator('header').screenshot({path:`${output}/toolbar-closeup.png`});
     await expect(page.locator('header svg')).not.toHaveCount(0);
-    await session.send('Browser.setWindowBounds', {windowId,bounds:{width:640,height:640,windowState:'normal'}});
+    // Leave fullscreen first: a bounds change alone does not restore the window from that state.
+    await session.send('Browser.setWindowBounds', {windowId,bounds:{windowState:'normal'}});
+    await expect.poll(async () => (await session.send('Browser.getWindowBounds',{windowId})).bounds.windowState).toBe('normal');
+    const frame = await page.evaluate(() => ({ width: outerWidth - innerWidth, height: outerHeight - innerHeight }));
+    await session.send('Browser.setWindowBounds', {windowId,bounds:{width:640+frame.width,height:640+frame.height,windowState:'normal'}});
     await page.waitForTimeout(1000);
     await expect.poll(()=>page.evaluate(()=>innerWidth)).toBe(640);
     // Below 900px the existing sidebar is an intentional overlay drawer.

@@ -1,5 +1,6 @@
 import React from 'react';
 import type { DeviceProfile, Orientation } from '../../core/types';
+import { useGeometryClass } from '../common/useGeometryClass';
 import s from './DeviceFrame.module.css';
 
 interface Props {
@@ -11,79 +12,116 @@ interface Props {
   children: React.ReactNode;
 }
 
-export function DeviceFrame({ profile, orientation, zoom, enabled, finish, children }: Props) {
-  // If frames are disabled by user, render only the bare screen container
-  if (!enabled) {
-    return <div className={s.screenClip}>{children}</div>;
-  }
+type FrameKind = 'classic' | 'island' | 'notch' | 'android' | 'tablet' | 'laptop' | 'desktop' | 'bare';
 
+function frameKind(profile: DeviceProfile): FrameKind {
   const frameType = profile.deviceFrame?.type || profile.category;
-  const isPortrait = orientation === 'portrait';
+  if (frameType === 'iphone-classic' || profile.id === 'iphone-se') return 'classic';
+  if (frameType === 'iphone-15' || profile.id.includes('iphone-15')) return 'island';
+  if (frameType === 'iphone-notch' || profile.id.includes('iphone')) return 'notch';
+  if (frameType === 'android' || profile.category === 'phone') return 'android';
+  if (frameType === 'ipad' || profile.category === 'tablet') return 'tablet';
+  if (frameType === 'laptop' || profile.category === 'laptop') return 'laptop';
+  if (frameType === 'desktop' || profile.category === 'desktop') return 'desktop';
+  return 'bare';
+}
+
+/**
+ * Bezel geometry in CSS pixels for the displayed zoom. The values reach the stylesheet as numeric custom
+ * properties (see DeviceFrame.module.css), so the frame needs no inline style.
+ */
+export function frameGeometry(kind: FrameKind, zoom: number): Record<string, number> {
   const scale = (px: number) => Math.max(1, Math.round(px * zoom));
+  const indicator = (bottom: number, width: number, minWidth: number, height: number) => ({
+    '--vg-indicator-bottom': Math.max(3, scale(bottom)),
+    '--vg-indicator-w': Math.max(minWidth, scale(width)),
+    '--vg-indicator-h': Math.max(2, scale(height)),
+    '--vg-indicator-r': scale(2),
+  });
+  switch (kind) {
+    case 'classic': {
+      const home = Math.max(14, scale(34));
+      return {
+        '--vg-pad': scale(10), '--vg-chassis-r': Math.max(6, scale(24)), '--vg-screen-r': Math.max(2, scale(4)),
+        '--vg-top-h': scale(40), '--vg-bottom-h': scale(46), '--vg-cam': Math.max(3, scale(6)),
+        '--vg-speaker-w': Math.max(18, scale(38)), '--vg-speaker-h': Math.max(2, scale(3)), '--vg-speaker-r': scale(2),
+        '--vg-home': home, '--vg-home-square': Math.max(5, Math.round(home * 0.35)),
+      };
+    }
+    case 'island':
+      return {
+        '--vg-pad': Math.max(3, scale(9)), '--vg-chassis-r': Math.max(8, scale(38)), '--vg-screen-r': Math.max(6, scale(30)),
+        '--vg-island-top': Math.max(3, scale(8)), '--vg-island-w': Math.max(36, scale(88)), '--vg-island-h': Math.max(10, scale(22)),
+        '--vg-island-r': Math.max(5, scale(11)), '--vg-island-pad': Math.max(3, scale(8)),
+        '--vg-sensor': Math.max(3, scale(6)), '--vg-lens': Math.max(4, scale(8)),
+        ...indicator(6, 96, 36, 4),
+      };
+    case 'notch':
+      return {
+        '--vg-pad': Math.max(3, scale(9)), '--vg-chassis-r': Math.max(8, scale(36)), '--vg-screen-r': Math.max(6, scale(28)),
+        '--vg-notch-w': Math.max(42, scale(100)), '--vg-notch-h': Math.max(7, scale(16)), '--vg-notch-r': Math.max(3, scale(7)),
+        '--vg-notch-speaker-w': Math.max(16, scale(36)), '--vg-notch-speaker-h': Math.max(2, scale(2.5)),
+        ...indicator(6, 96, 36, 4),
+      };
+    case 'android':
+      return {
+        '--vg-pad': Math.max(3, scale(8)), '--vg-chassis-r': Math.max(8, scale(32)), '--vg-screen-r': Math.max(6, scale(26)),
+        '--vg-punch-top': Math.max(3, scale(6)), '--vg-punch': Math.max(4, scale(8)),
+        ...indicator(5, 64, 28, 3),
+      };
+    case 'tablet': {
+      const pad = Math.max(4, scale(11));
+      return {
+        '--vg-pad': pad, '--vg-chassis-r': Math.max(5, scale(14)), '--vg-screen-r': Math.max(3, scale(7)),
+        '--vg-cam': Math.max(3, scale(5)), '--vg-cam-offset': Math.max(2, Math.round(pad * 0.35)),
+        ...indicator(5, 90, 36, 4),
+      };
+    }
+    case 'laptop':
+      return {
+        '--vg-pad': Math.max(4, scale(8)), '--vg-top-h': Math.max(7, scale(14)), '--vg-bottom-h': Math.max(6, scale(12)),
+        '--vg-lid-r': Math.max(4, scale(8)), '--vg-hinge-h': Math.max(2, scale(3)), '--vg-deck-h': Math.max(7, scale(13)),
+        '--vg-overhang-half': Math.round(Math.max(12, scale(28)) / 2), '--vg-cam': Math.max(3, scale(5)),
+        '--vg-led': Math.max(1.5, scale(2.5)), '--vg-scoop-w': Math.max(24, scale(50)), '--vg-scoop-h': Math.max(2.5, scale(4)),
+        '--vg-scoop-r': Math.max(2, scale(3)), '--vg-screen-r': Math.max(2, scale(4)), '--vg-logo-font': Math.max(6, scale(8)),
+      };
+    case 'desktop': {
+      const chin = Math.max(7, scale(15));
+      return {
+        '--vg-bezel': Math.max(4, scale(8)), '--vg-chin': chin, '--vg-monitor-r': Math.max(6, scale(12)),
+        '--vg-logo-bottom': -Math.max(4, Math.round(chin * 0.68)), '--vg-logo': Math.max(3, scale(6)),
+        '--vg-neck-w': Math.max(48, scale(128)), '--vg-neck-h': Math.max(26, scale(66)),
+        '--vg-base-w': Math.max(96, scale(240)), '--vg-base-h': Math.max(7, scale(14)),
+      };
+    }
+    default:
+      return {};
+  }
+}
 
-  // 1. iPhone SE / Classic (No notch! Iconic top & bottom bezels with Touch ID Home Button)
-  if (frameType === 'iphone-classic' || profile.id === 'iphone-se') {
-    const topBezelH = scale(isPortrait ? 40 : 12);
-    const bottomBezelH = scale(isPortrait ? 46 : 12);
-    const sidePadding = scale(10);
-    const chassisR = Math.max(6, scale(24));
-    const screenR = Math.max(2, scale(4));
-    const homeBtnSize = Math.max(14, scale(34));
+export function DeviceFrame({ profile, orientation, zoom, enabled, finish, children }: Props) {
+  const kind = enabled ? frameKind(profile) : 'bare';
+  const geometry = useGeometryClass(frameGeometry(kind, zoom));
+  const isPortrait = orientation === 'portrait';
+  const screenInner = <div className={s.screenInner}>{children}</div>;
 
+  if (kind === 'bare') return <div className={s.screenClip}>{children}</div>;
+
+  if (kind === 'classic') {
     return (
-      <div className={s.frameContainer}>
-        <div
-          className={s.iphoneClassicChassis}
-          style={{
-            paddingLeft: sidePadding,
-            paddingRight: sidePadding,
-            paddingTop: 0,
-            paddingBottom: 0,
-            borderRadius: chassisR,
-          }}
-        >
+      <div className={`${s.frameContainer} ${geometry}`}>
+        <div className={`${s.iphoneClassicChassis} ${s.gClassicChassis}`}>
           {isPortrait && (
-            <div className={s.classicTopBezel} style={{ height: topBezelH }}>
-              <div
-                className={s.classicFrontCamera}
-                style={{
-                  width: Math.max(3, scale(6)),
-                  height: Math.max(3, scale(6)),
-                }}
-              />
-              <div
-                className={s.classicSpeaker}
-                style={{
-                  width: Math.max(18, scale(38)),
-                  height: Math.max(2, scale(3)),
-                  borderRadius: scale(2),
-                }}
-              />
+            <div className={`${s.classicTopBezel} ${s.gTopBezel}`}>
+              <div className={`${s.classicFrontCamera} ${s.gCam}`} />
+              <div className={`${s.classicSpeaker} ${s.gSpeaker}`} />
             </div>
           )}
-
-          <div className={s.classicScreen} style={{ borderRadius: screenR, overflow: 'hidden', isolation: 'isolate' }}>
-            <div style={{ borderRadius: 'inherit', overflow: 'hidden', width: '100%', height: '100%', position: 'relative', isolation: 'isolate' }}>
-              {children}
-            </div>
-          </div>
-
+          <div className={`${s.classicScreen} ${s.gScreen}`}>{screenInner}</div>
           {isPortrait && (
-            <div className={s.classicBottomBezel} style={{ height: bottomBezelH }}>
-              <div
-                className={s.homeTouchIdBtn}
-                style={{
-                  width: homeBtnSize,
-                  height: homeBtnSize,
-                }}
-              >
-                <div
-                  className={s.homeTouchIdSquare}
-                  style={{
-                    width: Math.max(5, Math.round(homeBtnSize * 0.35)),
-                    height: Math.max(5, Math.round(homeBtnSize * 0.35)),
-                  }}
-                />
+            <div className={`${s.classicBottomBezel} ${s.gBottomBezel}`}>
+              <div className={`${s.homeTouchIdBtn} ${s.gHome}`}>
+                <div className={`${s.homeTouchIdSquare} ${s.gHomeSquare}`} />
               </div>
             </div>
           )}
@@ -92,404 +130,100 @@ export function DeviceFrame({ profile, orientation, zoom, enabled, finish, child
     );
   }
 
-  // 2. iPhone 15 Pro / Dynamic Island
-  if (frameType === 'iphone-15' || profile.id.includes('iphone-15')) {
-    const chassisPadding = Math.max(3, scale(9));
-    const chassisR = Math.max(8, scale(38));
-    const screenR = Math.max(6, scale(30));
-    const islandW = Math.max(36, scale(88));
-    const islandH = Math.max(10, scale(22));
-    const islandR = Math.max(5, scale(11));
-
-    const iphoneBg = finish === 'black'
-      ? 'linear-gradient(135deg, #2b2c30 0%, #17181a 45%, #0f1011 100%)'
-      : finish === 'white'
-      ? 'linear-gradient(135deg, #d8dade 0%, #c2c5cd 45%, #a8acb6 100%)'
-      : 'linear-gradient(135deg, #4d4f57 0%, #2f3036 45%, #1b1c20 100%)';
-
+  if (kind === 'island' || kind === 'notch') {
     return (
-      <div className={s.frameContainer}>
-        <div
-          className={s.iphone15Chassis}
-          style={{
-            padding: chassisPadding,
-            borderRadius: chassisR,
-            background: iphoneBg,
-          }}
-        >
-          <div className={s.iphone15Screen} style={{ borderRadius: screenR, overflow: 'hidden', isolation: 'isolate' }}>
+      <div className={`${s.frameContainer} ${geometry}`}>
+        <div className={`${s.iphone15Chassis} ${s.gChassis}`} data-finish={kind === 'island' ? finish || 'natural' : undefined}>
+          <div className={`${s.iphone15Screen} ${s.gScreen}`}>
             {isPortrait && (
               <>
-                <div
-                  className={s.dynamicIsland}
-                  style={{
-                    top: Math.max(3, scale(8)),
-                    width: islandW,
-                    height: islandH,
-                    borderRadius: islandR,
-                    padding: `0 ${Math.max(3, scale(8))}px`,
-                  }}
-                >
-                  <div
-                    className={s.faceIdSensor}
-                    style={{
-                      width: Math.max(3, scale(6)),
-                      height: Math.max(3, scale(6)),
-                    }}
-                  />
-                  <div
-                    className={s.cameraLens}
-                    style={{
-                      width: Math.max(4, scale(8)),
-                      height: Math.max(4, scale(8)),
-                    }}
-                  />
-                </div>
-
-                <div
-                  className={s.homeIndicator}
-                  style={{
-                    bottom: Math.max(3, scale(6)),
-                    width: Math.max(36, scale(96)),
-                    height: Math.max(2, scale(4)),
-                    borderRadius: scale(2),
-                  }}
-                />
+                {kind === 'island' ? (
+                  <div className={`${s.dynamicIsland} ${s.gIsland}`}>
+                    <div className={`${s.faceIdSensor} ${s.gSensor}`} />
+                    <div className={`${s.cameraLens} ${s.gLens}`} />
+                  </div>
+                ) : (
+                  <div className={`${s.iphoneNotch} ${s.gNotch}`}>
+                    <div className={`${s.notchSpeaker} ${s.gNotchSpeaker}`} />
+                  </div>
+                )}
+                <div className={`${s.homeIndicator} ${s.gIndicator}`} />
               </>
             )}
-            <div style={{ borderRadius: 'inherit', overflow: 'hidden', width: '100%', height: '100%', position: 'relative', isolation: 'isolate' }}>
-              {children}
-            </div>
+            {screenInner}
           </div>
         </div>
       </div>
     );
   }
 
-  // 3. iPhone with Notch (iPhone 13, 14)
-  if (frameType === 'iphone-notch' || profile.id.includes('iphone')) {
-    const chassisPadding = Math.max(3, scale(9));
-    const chassisR = Math.max(8, scale(36));
-    const screenR = Math.max(6, scale(28));
-    const notchW = Math.max(42, scale(100));
-    const notchH = Math.max(7, scale(16));
-    const notchR = Math.max(3, scale(7));
-
+  if (kind === 'android') {
     return (
-      <div className={s.frameContainer}>
-        <div
-          className={s.iphone15Chassis}
-          style={{
-            padding: chassisPadding,
-            borderRadius: chassisR,
-          }}
-        >
-          <div className={s.iphone15Screen} style={{ borderRadius: screenR, overflow: 'hidden', isolation: 'isolate' }}>
+      <div className={`${s.frameContainer} ${geometry}`}>
+        <div className={`${s.androidChassis} ${s.gChassis}`}>
+          <div className={`${s.androidScreen} ${s.gScreen}`}>
             {isPortrait && (
               <>
-                <div
-                  className={s.iphoneNotch}
-                  style={{
-                    width: notchW,
-                    height: notchH,
-                    borderRadius: `0 0 ${notchR}px ${notchR}px`,
-                  }}
-                >
-                  <div
-                    className={s.notchSpeaker}
-                    style={{
-                      width: Math.max(16, scale(36)),
-                      height: Math.max(2, scale(2.5)),
-                    }}
-                  />
-                </div>
-                <div
-                  className={s.homeIndicator}
-                  style={{
-                    bottom: Math.max(3, scale(6)),
-                    width: Math.max(36, scale(96)),
-                    height: Math.max(2, scale(4)),
-                    borderRadius: scale(2),
-                  }}
-                />
+                <div className={`${s.androidPunchHole} ${s.gPunch}`} />
+                <div className={`${s.homeIndicator} ${s.gIndicator}`} />
               </>
             )}
-            <div style={{ borderRadius: 'inherit', overflow: 'hidden', width: '100%', height: '100%', position: 'relative', isolation: 'isolate' }}>
-              {children}
-            </div>
+            {screenInner}
           </div>
         </div>
       </div>
     );
   }
 
-  // 4. Android (Pixel 8, Galaxy S23, A54)
-  if (frameType === 'android' || profile.category === 'phone') {
-    const chassisPadding = Math.max(3, scale(8));
-    const chassisR = Math.max(8, scale(32));
-    const screenR = Math.max(6, scale(26));
-    const punchSize = Math.max(4, scale(8));
-
+  if (kind === 'tablet') {
     return (
-      <div className={s.frameContainer}>
-        <div
-          className={s.androidChassis}
-          style={{
-            padding: chassisPadding,
-            borderRadius: chassisR,
-          }}
-        >
-          <div className={s.androidScreen} style={{ borderRadius: screenR, overflow: 'hidden', isolation: 'isolate' }}>
-            {isPortrait && (
-              <>
-                <div
-                  className={s.androidPunchHole}
-                  style={{
-                    top: Math.max(3, scale(6)),
-                    width: punchSize,
-                    height: punchSize,
-                  }}
-                />
-                <div
-                  className={s.homeIndicator}
-                  style={{
-                    bottom: Math.max(3, scale(5)),
-                    width: Math.max(28, scale(64)),
-                    height: Math.max(2, scale(3)),
-                    borderRadius: scale(2),
-                  }}
-                />
-              </>
-            )}
-            <div style={{ borderRadius: 'inherit', overflow: 'hidden', width: '100%', height: '100%', position: 'relative', isolation: 'isolate' }}>
-              {children}
-            </div>
+      <div className={`${s.frameContainer} ${geometry}`}>
+        <div className={`${s.tabletChassis} ${s.gChassis}`}>
+          <div className={`${s.tabletCameraDot} ${s.gCam} ${isPortrait ? s.gTabletCamTop : s.gTabletCamSide}`} />
+          <div className={`${s.tabletScreen} ${s.gScreen}`}>
+            {isPortrait && <div className={`${s.homeIndicator} ${s.gIndicator}`} />}
+            {screenInner}
           </div>
         </div>
       </div>
     );
   }
 
-  // 5. Tablet / iPad (Rectangular with subtle, clean rounded corners — NOT oval!)
-  if (frameType === 'ipad' || profile.category === 'tablet') {
-    const chassisPadding = Math.max(4, scale(11));
-    // Notice: subtle corner radius matching real iPad proportions, NEVER oval
-    const chassisR = Math.max(5, scale(14));
-    const screenR = Math.max(3, scale(7));
-    const camSize = Math.max(3, scale(5));
-
+  if (kind === 'laptop') {
     return (
-      <div className={s.frameContainer}>
-        <div
-          className={s.tabletChassis}
-          style={{
-            padding: chassisPadding,
-            borderRadius: chassisR,
-          }}
-        >
-          {isPortrait ? (
-            <div
-              className={s.tabletCameraDot}
-              style={{
-                top: Math.max(2, Math.round(chassisPadding * 0.35)),
-                left: '50%',
-                transform: 'translateX(-50%)',
-                width: camSize,
-                height: camSize,
-              }}
-            />
-          ) : (
-            <div
-              className={s.tabletCameraDot}
-              style={{
-                top: '50%',
-                left: Math.max(2, Math.round(chassisPadding * 0.35)),
-                transform: 'translateY(-50%)',
-                width: camSize,
-                height: camSize,
-              }}
-            />
-          )}
-
-          <div className={s.tabletScreen} style={{ borderRadius: screenR, overflow: 'hidden', isolation: 'isolate' }}>
-            {isPortrait && (
-              <div
-                className={s.homeIndicator}
-                style={{
-                  bottom: Math.max(3, scale(5)),
-                  width: Math.max(36, scale(90)),
-                  height: Math.max(2, scale(4)),
-                  borderRadius: scale(2),
-                }}
-              />
-            )}
-            <div style={{ borderRadius: 'inherit', overflow: 'hidden', width: '100%', height: '100%', position: 'relative', isolation: 'isolate' }}>
-              {children}
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // 6. Laptop / MacBook Pro
-  if (frameType === 'laptop' || profile.category === 'laptop') {
-    const sidePadding = Math.max(4, scale(8));
-    const topBezelH = Math.max(7, scale(14));
-    const bottomBezelH = Math.max(6, scale(12));
-    const lidR = Math.max(4, scale(8));
-    const hingeH = Math.max(2, scale(3));
-    const deckH = Math.max(7, scale(13));
-    const deckOverhang = Math.max(12, scale(28));
-    const camSize = Math.max(3, scale(5));
-    const ledSize = Math.max(1.5, scale(2.5));
-    const scoopW = Math.max(24, scale(50));
-    const scoopH = Math.max(2.5, scale(4));
-
-    const lidBg = finish === 'silver'
-      ? 'linear-gradient(180deg, #b8bac4 0%, #989ba6 100%)'
-      : finish === 'midnight'
-      ? 'linear-gradient(180deg, #1e2634 0%, #10151f 100%)'
-      : 'linear-gradient(180deg, #303238 0%, #1c1d22 100%)';
-    const deckBg = finish === 'silver'
-      ? 'linear-gradient(180deg, #dcdfe6 0%, #b4b7c2 45%, #9699a4 100%)'
-      : finish === 'midnight'
-      ? 'linear-gradient(180deg, #242f40 0%, #151c27 45%, #0e121a 100%)'
-      : 'linear-gradient(180deg, #4f5159 0%, #303238 45%, #1c1d21 100%)';
-
-    return (
-      <div className={s.frameContainer}>
-        <div className={s.laptopChassis}>
-          {/* Lid (Display Assembly) */}
-          <div
-            className={s.laptopLid}
-            style={{
-              borderRadius: `${lidR}px ${lidR}px 0 0`,
-              paddingLeft: sidePadding,
-              paddingRight: sidePadding,
-              paddingTop: 0,
-              paddingBottom: 0,
-              background: lidBg,
-            }}
-          >
-            {/* Top Bezel with Camera and Green LED */}
-            <div className={s.laptopTopBezel} style={{ height: topBezelH }}>
+      <div className={`${s.frameContainer} ${geometry}`}>
+        <div className={s.laptopChassis} data-finish={finish || 'silver'}>
+          <div className={`${s.laptopLid} ${s.gLid}`}>
+            <div className={`${s.laptopTopBezel} ${s.gTopBezel}`}>
               <div className={s.laptopCameraGroup}>
-                <div
-                  className={s.macWebcam}
-                  style={{ width: camSize, height: camSize }}
-                />
-                <div
-                  className={s.macLed}
-                  style={{ width: ledSize, height: ledSize }}
-                />
+                <div className={`${s.macWebcam} ${s.gCam}`} />
+                <div className={`${s.macLed} ${s.gLed}`} />
               </div>
             </div>
-
-            {/* Screen */}
-            <div
-              className={s.laptopScreen}
-              style={{
-                borderRadius: `${Math.max(2, scale(4))}px ${Math.max(2, scale(4))}px 0 0`,
-              }}
-            >
-              {children}
-            </div>
-
-            {/* Bottom Bezel with MacBook Pro subtle text */}
-            <div className={s.laptopBottomBezel} style={{ height: bottomBezelH }}>
-              <span
-                className={s.laptopLogoText}
-                style={{ fontSize: Math.max(6, scale(8)) }}
-              >
-                MacBook Pro
-              </span>
+            <div className={`${s.laptopScreen} ${s.gLaptopScreen}`}>{children}</div>
+            <div className={`${s.laptopBottomBezel} ${s.gBottomBezel}`}>
+              <span className={`${s.laptopLogoText} ${s.gLogoText}`}>MacBook Pro</span>
             </div>
           </div>
-
-          {/* Hinge bar */}
-          <div
-            className={s.laptopHinge}
-            style={{
-              width: '75%',
-              height: hingeH,
-            }}
-          />
-
-          {/* Laptop Base Deck */}
-          <div
-            className={s.laptopDeck}
-            style={{
-              width: `calc(100% + ${deckOverhang}px)`,
-              height: deckH,
-              background: deckBg,
-            }}
-          >
-            <div
-              className={s.deckNotchScoop}
-              style={{
-                width: scoopW,
-                height: scoopH,
-                borderRadius: `0 0 ${Math.max(2, scale(3))}px ${Math.max(2, scale(3))}px`,
-              }}
-            />
+          <div className={`${s.laptopHinge} ${s.gHinge}`} />
+          <div className={`${s.laptopDeck} ${s.gDeck}`}>
+            <div className={`${s.deckNotchScoop} ${s.gScoop}`} />
           </div>
         </div>
       </div>
     );
   }
 
-  // 7. Desktop / Studio Display
-  if (frameType === 'desktop' || profile.category === 'desktop') {
-    const bezelWidth = Math.max(3, scale(6));
-    const chinH = Math.max(6, scale(14));
-    const monitorR = Math.max(2, scale(5));
-    const neckW = Math.max(14, scale(32));
-    const neckH = Math.max(8, scale(16));
-    const baseW = Math.max(50, scale(105));
-    const baseH = Math.max(3, scale(6));
-
-    return (
-      <div className={s.frameContainer}>
-        <div className={s.desktopChassis}>
-          <div
-            className={s.desktopMonitor}
-            style={{
-              borderWidth: `${bezelWidth}px ${bezelWidth}px ${chinH}px ${bezelWidth}px`,
-              borderRadius: `${monitorR}px ${monitorR}px 0 0`,
-            }}
-          >
-            <div className={s.desktopScreen}>
-              {children}
-            </div>
-            <div
-              className={s.desktopAppleLogo}
-              style={{
-                bottom: -Math.max(4, Math.round(chinH * 0.7)),
-                width: Math.max(3, scale(6)),
-                height: Math.max(3, scale(6)),
-              }}
-            />
-          </div>
-          <div
-            className={s.desktopStandNeck}
-            style={{
-              width: neckW,
-              height: neckH,
-            }}
-          />
-          <div
-            className={s.desktopStandBase}
-            style={{
-              width: baseW,
-              height: baseH,
-            }}
-          />
+  return (
+    <div className={`${s.frameContainer} ${geometry}`}>
+      <div className={s.desktopChassis}>
+        <div className={`${s.desktopMonitor} ${s.gMonitor}`}>
+          <div className={s.desktopScreen}>{children}</div>
+          <div className={`${s.desktopAppleLogo} ${s.gAppleLogo}`} />
         </div>
+        <div className={`${s.desktopStandNeck} ${s.gNeck}`} />
+        <div className={`${s.desktopStandBase} ${s.gBase}`} />
       </div>
-    );
-  }
-
-  // Default fallback
-  return <div className={s.screenClip}>{children}</div>;
+    </div>
+  );
 }

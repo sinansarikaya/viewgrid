@@ -1,50 +1,65 @@
 /* ViewGrid design tokens (docs/UX.md §5) */
 :root {
   color-scheme: dark;
-  --bg: #0b1220;
-  --bg-soft: #0f172a;
-  --panel: #111c33;
-  --panel-2: #16233f;
-  --bg-panel: #0f172a;
-  --bg-header: #1e293b;
-  --chip-bg: rgba(255, 255, 255, 0.08);
-  --chip-border: rgba(255, 255, 255, 0.16);
-  --border: #24344f;
+  --bg: #080f19;
+  --canvas-bg: #080f19;
+  --bg-soft: #101b2b;
+  --panel: #101b2b;
+  --panel-2: #142033;
+  --surface: #142033;
+  --bg-panel: #101b2b;
+  --bg-header: #101b2b;
+  --chip-bg: rgba(255, 255, 255, 0.06);
+  --chip-border: rgba(255, 255, 255, 0.14);
+  --border: #263548;
   --text: #e2e8f0;
   --text-dim: #94a3b8;
-  --accent: #38bdf8;
-  --accent-2: #0ea5e9;
+  --accent: #00ddb1;
+  --accent-2: #00c49d;
+  --accent-soft: rgba(0, 221, 177, 0.12);
+  --accent-border: rgba(0, 221, 177, 0.42);
   --accent-text: #04121f;
   --beta: #a5b4fc;
-  --crit: #fb7185;
-  --major: #fb923c;
+  --crit: #f87171;
+  --error: #ef4444;
+  --major: #f59e0b;
+  --warning: #f59e0b;
   --minor: #fbbf24;
-  --ok: #34d399;
+  --ok: #00ddb1;
   --radius: 6px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
   --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 }
 :root[data-theme='light'] {
   color-scheme: light;
-  --bg: #f8fafc;
+  --bg: #f1f5f9;
+  --canvas-bg: #f1f5f9;
   --bg-soft: #ffffff;
   --panel: #ffffff;
-  --panel-2: #f1f5f9;
+  --panel-2: #f8fafc;
+  --surface: #f8fafc;
   --bg-panel: #ffffff;
-  --bg-header: #f8fafc;
-  --chip-bg: rgba(0, 0, 0, 0.06);
-  --chip-border: rgba(0, 0, 0, 0.15);
+  --bg-header: #ffffff;
+  --chip-bg: rgba(15, 23, 42, 0.05);
+  --chip-border: rgba(15, 23, 42, 0.14);
   --border: #cbd5e1;
   --text: #0f172a;
-  --text-dim: #526277;
-  --accent: #0369a1;
-  --accent-2: #0369a1;
+  --text-dim: #475569;
+  --accent: #0f766e;
+  --accent-2: #0f766e;
+  --accent-soft: rgba(15, 118, 110, 0.1);
+  --accent-border: rgba(15, 118, 110, 0.4);
   --accent-text: #ffffff;
   --beta: #4338ca;
   --crit: #b91c1c;
+  --error: #b91c1c;
   --major: #9a3412;
+  --warning: #b45309;
   --minor: #854d0e;
-  --ok: #166534;
+  --ok: #0f766e;
 }
 html, body, #root {
   height: 100%;
@@ -63,17 +78,45 @@ button, input, select {
   background: var(--panel-2);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 4px 8px;
+  padding: 5px 10px;
   color-scheme: dark;
+  transition: border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
 }
 :root[data-theme='light'] button,
 :root[data-theme='light'] input,
 :root[data-theme='light'] select {
   color-scheme: light;
 }
-select option {
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding: 5px 28px 5px 10px;
+  min-height: 30px;
+  line-height: 1.3;
+  cursor: pointer;
   background-color: var(--panel-2);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 9px center;
+  background-size: 12px 12px;
+}
+:root[data-theme='light'] select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+select:hover,
+input:hover:not(:disabled) {
+  border-color: var(--accent-border);
+}
+select:focus-visible,
+input:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+select option {
+  background-color: var(--panel);
   color: var(--text);
+  padding: 6px 10px;
 }
 :root[data-theme='light'] select option {
   background-color: var(--panel);

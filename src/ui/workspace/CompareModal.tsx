@@ -8,12 +8,34 @@ import type { Orientation } from '../../core/types';
 import {
   captureFileName,
   cropToBlob,
+  cropToImageData,
   downloadBlob,
+  imageDataToBlob,
   rectOf,
   requestCapture,
 } from './bridge';
+import { comparePixels } from '../../core/compare/pixel-diff';
+import { AnnotationEditor } from './AnnotationEditor';
 import s from './CompareModal.module.css';
 import { getDeviceCategoryIconName } from './utils';
+import { Select } from '../common/Select';
+import { Slider } from '../common/Slider';
+import { FileButton } from '../common/FileButton';
+import { useGeometryClass } from '../common/useGeometryClass';
+
+function pixelDiffLabel(language: string): string {
+  return language === 'tr' ? 'Piksel farkı' : language === 'no' ? 'Pikselforskjell' : 'Pixel diff';
+}
+
+function annotateLabel(language: string): string {
+  return language === 'tr' ? 'İşaretle' : language === 'no' ? 'Merk' : 'Annotate';
+}
+
+function pixelDiffToast(language: string, changedPercent: number): string {
+  if (language === 'tr') return `Piksel farkı indirildi: %${changedPercent} değişti`;
+  if (language === 'no') return `Pikselforskjell lastet ned: ${changedPercent} % endret`;
+  return `Pixel diff downloaded: ${changedPercent}% changed`;
+}
 
 export function CompareModal() {
   const st = useStore();
@@ -23,11 +45,18 @@ export function CompareModal() {
   const [idA, setIdA] = useState<string>(viewports[0]?.id || '');
   const [idB, setIdB] = useState<string>(viewports[1]?.id || viewports[0]?.id || '');
   const [mode, setMode] = useState<'split' | 'curtain' | 'side-by-side' | 'figma'>(st.compareMode || 'split');
+  const [annotateSrc, setAnnotateSrc] = useState<string | null>(null);
   const [splitPercent, setSplitPercent] = useState(50);
   const [isDragging, setIsDragging] = useState(false);
   const [figmaSrc, setFigmaSrc] = useState<string>('');
   const [figmaOpacity, setFigmaOpacity] = useState<number>(50);
   const [figmaBlend, setFigmaBlend] = useState<'normal' | 'difference' | 'overlay'>('normal');
+  const readDesignImage = (file: File) => {
+    const reader = new FileReader();
+    reader.onload = () => setFigmaSrc(reader.result as string);
+    reader.onerror = () => st.showToast(t.screenshotFailed);
+    reader.readAsDataURL(file);
+  };
 
   useEffect(() => {
     if (st.compareMode) setMode(st.compareMode);
@@ -190,16 +219,81 @@ export function CompareModal() {
     }
   };
 
+  // —— Annotate: captures the compare area and opens the annotation editor on it ——
+  const handleAnnotate = async () => {
+    const targetEl = containerRef.current;
+    if (!targetEl) return;
+    try {
+      const dataUrl = await requestCapture('png');
+      const blob = await cropToBlob(dataUrl, rectOf(targetEl), 'png');
+      setAnnotateSrc(URL.createObjectURL(blob));
+    } catch (e) {
+      st.showToast(`${t.screenshotFailed}: ${(e as Error).message}`);
+    }
+  };
+
+  const closeAnnotate = () => {
+    if (annotateSrc) URL.revokeObjectURL(annotateSrc);
+    setAnnotateSrc(null);
+  };
+
+  // —— Pixel diff: crops both rendered panes from one capture and compares them pixel by pixel ——
+  const handlePixelDiff = async () => {
+    const [bodyA, bodyB] = Array.from(splitRef.current?.querySelectorAll<HTMLElement>(`:scope > .${s.splitPane} .${s.paneBody}`) ?? []);
+    if (!bodyA || !bodyB) return;
+    try {
+      const dataUrl = await requestCapture('png');
+      const rectA = rectOf(bodyA);
+      const rectB = rectOf(bodyB);
+      const target = {
+        width: Math.round(Math.min(rectA.width, rectB.width)),
+        height: Math.round(Math.min(rectA.height, rectB.height)),
+      };
+      const [imageA, imageB] = await Promise.all([
+        cropToImageData(dataUrl, rectA, target),
+        cropToImageData(dataUrl, rectB, target),
+      ]);
+      const diff = comparePixels(imageA.data, imageB.data, target.width, target.height);
+      const blob = await imageDataToBlob(diff);
+      const nameA = (profA?.name || 'A').replace(/\s+/g, '-');
+      const nameB = (profB?.name || 'B').replace(/\s+/g, '-');
+      downloadBlob(blob, captureFileName({ device: `pixel-diff-${nameA}-vs-${nameB}`, w: target.width, h: target.height, ext: 'png' }));
+      st.showToast(pixelDiffToast(st.language, diff.changedPercent));
+    } catch (e) {
+      st.showToast(`${t.screenshotFailed}: ${(e as Error).message}`);
+    }
+  };
+
+  // Every size and ratio of the three compare views reaches the stylesheet as numeric custom properties.
+  const geometry = useGeometryClass({
+    '--vg-split': splitPercent,
+    '--vg-a-w': sizeA.width, '--vg-a-h': sizeA.height, '--vg-b-w': sizeB.width, '--vg-b-h': sizeB.height,
+    '--vg-split-scale-a': splitScaleA, '--vg-split-scale-b': splitScaleB,
+    '--vg-side-scale-a': sideScaleA, '--vg-side-scale-b': sideScaleB,
+    '--vg-curtain-w': curtainStageW, '--vg-curtain-h': curtainStageH, '--vg-curtain-scale': curtainFitScale,
+    '--vg-figma-opacity': figmaOpacity / 100,
+  });
+
   if (!vpA || !vpB) return null;
 
   return (
     <div
-      className={s.overlay}
+      className={`${s.overlay} ${geometry}`}
+      data-dragging={isDragging}
+      data-blend={figmaBlend}
       onClick={(e) => {
         if (e.target === e.currentTarget) st.setCompareOpen(false);
       }}
     >
       <div className={s.modal}>
+        {annotateSrc && (
+          <AnnotationEditor
+            src={annotateSrc}
+            language={st.language}
+            onClose={closeAnnotate}
+          />
+        )}
+
         {/* Top Header */}
         <div className={s.header}>
           <div className={s.headerTitle}>
@@ -247,25 +341,25 @@ export function CompareModal() {
             {/* Select Device A */}
             <div className={s.selectGroup}>
               <span>A:</span>
-              <select value={idA} onChange={(e) => setIdA(e.target.value)} aria-label="Cihaz A">
+              <Select value={idA} onChange={(e) => setIdA(e.target.value)} aria-label="Cihaz A">
                 {viewports.map((v) => (
                   <option key={v.id} value={v.id}>
                     {st.profileOf(v).name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
 
             {/* Select Device B */}
             <div className={s.selectGroup}>
               <span>B:</span>
-              <select value={idB} onChange={(e) => setIdB(e.target.value)} aria-label="Cihaz B">
+              <Select value={idB} onChange={(e) => setIdB(e.target.value)} aria-label="Cihaz B">
                 {viewports.map((v) => (
                   <option key={v.id} value={v.id}>
                     {st.profileOf(v).name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
 
             {/* Reset / Equalize Split Button (Split or Curtain Mode) */}
@@ -290,6 +384,21 @@ export function CompareModal() {
               <Icon name="camera" /> {t.shotOne.split(' ')[0]}
             </Button>
 
+            <Button type="button" className={s.actionBtn} onClick={handleAnnotate} title={annotateLabel(st.language)}>
+              {annotateLabel(st.language)}
+            </Button>
+
+            {mode === 'split' && (
+              <Button
+                type="button"
+                className={s.actionBtn}
+                onClick={handlePixelDiff}
+                title={pixelDiffLabel(st.language)}
+              >
+                <Icon name="refresh" /> {pixelDiffLabel(st.language)}
+              </Button>
+            )}
+
             {/* Close Button */}
             <Button
               type="button"
@@ -308,27 +417,16 @@ export function CompareModal() {
             <div className={s.figmaStage}>
               <div className={s.figmaControlsBar}>
                 <div className={s.figmaControlItem}>
-                  <strong style={{ color: 'var(--accent)' }}>Design image:</strong>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    style={{ fontSize: 11 }}
-                    onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      if (f) {
-                        const reader = new FileReader();
-                        reader.onload = () => setFigmaSrc(reader.result as string);
-                        reader.readAsDataURL(f);
-                      }
-                    }}
-                  />
+                  <strong className={s.accentText}>Design image:</strong>
+                  <FileButton accept="image/*" onFile={readDesignImage}>
+                    <Icon name="folder" size={12} /> {figmaSrc ? 'Değiştir' : 'Dosya seç'}
+                  </FileButton>
                 </div>
                 {figmaSrc && (
                   <>
                     <div className={s.figmaControlItem}>
                       <span>Opaklık: {figmaOpacity}%</span>
-                      <input
-                        type="range"
+                      <Slider
                         min="0"
                         max="100"
                         value={figmaOpacity}
@@ -338,21 +436,19 @@ export function CompareModal() {
                     </div>
                     <div className={s.figmaControlItem}>
                       <span>Harmanlama:</span>
-                      <select
+                      <Select
                         value={figmaBlend}
-                        onChange={(e) => setFigmaBlend(e.target.value as any)}
-                        style={{ fontSize: 11, padding: '2px 6px', background: '#222', color: '#fff' }}
+                        onChange={(e) => setFigmaBlend(e.target.value as typeof figmaBlend)}
                       >
                         <option value="normal">Normal</option>
                         <option value="difference">Fark (Difference)</option>
                         <option value="overlay">Overlay</option>
-                      </select>
+                      </Select>
                     </div>
                     <Button
                       type="button"
                       className={s.actionBtn}
                       onClick={() => setFigmaSrc('')}
-                      style={{ fontSize: 11 }}
                     >
                       Mockup'ı Kaldır
                     </Button>
@@ -362,61 +458,30 @@ export function CompareModal() {
 
               {figmaSrc ? (
                 <div
-                  className={s.figmaStageBox}
-                  style={{
-                    width: Math.round(sizeA.width * sideScaleA),
-                    height: Math.round(sizeA.height * sideScaleA),
-                  }}
+                  className={`${s.figmaStageBox} ${s.figmaBox}`}
                 >
                   <iframe
                     key={`figma-a-${vpA.id}-${orientA}`}
                     src={vpA.url || 'about:blank'}
-                    style={{
-                      width: sizeA.width,
-                      height: sizeA.height,
-                      transformOrigin: 'top left',
-                      transform: `scale(${sideScaleA})`,
-                      border: 'none',
-                      display: 'block',
-                    }}
+                    className={`${s.liveFrame} ${s.frameSideA}`}
                     title="Live DOM Viewport"
                   />
                   <img
                     src={figmaSrc}
                     alt="Figma Spec Overlay"
-                    className={s.figmaOverlayImg}
-                    style={{
-                      opacity: figmaOpacity / 100,
-                      mixBlendMode: figmaBlend,
-                    }}
+                    className={`${s.figmaOverlayImg} ${s.figmaOverlayFill}`}
                   />
                 </div>
               ) : (
                 <div className={s.figmaDropzone}>
                   <Icon name="palette" size={40} />
-                  <h4 style={{ margin: 0, fontSize: 16 }}>Figma Mockup Görseli Yükleyin</h4>
-                  <p style={{ margin: 0, fontSize: 12, color: 'rgba(255,255,255,0.7)', lineHeight: 1.5 }}>
+                  <h4 className={s.dropTitle}>Figma Mockup Görseli Yükleyin</h4>
+                  <p className={s.dropText}>
                     Tasarım mockup'ınızı (PNG veya SVG) yükleyerek canlı {profA?.name || 'cihaz'} üzerinde piksel piksel karşılaştırın.
                   </p>
-                  <label
-                    className={s.actionBtn}
-                    style={{ cursor: 'pointer', padding: '8px 18px', fontSize: 13, background: 'var(--accent)', color: '#000', fontWeight: 600, marginTop: 8 }}
-                  >
+                  <FileButton variant="primary" accept="image/*" onFile={readDesignImage}>
                     Dosya Seçin (PNG / SVG)
-                    <input
-                      type="file"
-                      accept="image/*"
-                      style={{ display: 'none' }}
-                      onChange={(e) => {
-                        const f = e.target.files?.[0];
-                        if (f) {
-                          const reader = new FileReader();
-                          reader.onload = () => setFigmaSrc(reader.result as string);
-                          reader.readAsDataURL(f);
-                        }
-                      }}
-                    />
-                  </label>
+                  </FileButton>
                 </div>
               )}
             </div>
@@ -428,8 +493,7 @@ export function CompareModal() {
             <div ref={splitRef} className={s.splitDualStage}>
               {/* Left Pane (Device A - Completely Rendered) */}
               <div
-                className={s.splitPane}
-                style={{ width: `${splitPercent}%` }}
+                className={`${s.splitPane} ${s.paneA}`}
               >
                 <div className={s.paneHeader}>
                   <div className={s.paneTitle}>
@@ -453,24 +517,12 @@ export function CompareModal() {
 
                 <div className={s.paneBody}>
                   <div
-                    className={s.deviceFrame}
-                    style={{
-                      width: sizeA.width * splitScaleA,
-                      height: sizeA.height * splitScaleA,
-                    }}
+                    className={`${s.deviceFrame} ${s.splitBoxA}`}
                   >
                     <iframe
                       key={`dual-split-a-${vpA.id}-${orientA}`}
                       src={vpA.url || 'about:blank'}
-                      style={{
-                        width: sizeA.width,
-                        height: sizeA.height,
-                        transformOrigin: 'top left',
-                        transform: `scale(${splitScaleA})`,
-                        pointerEvents: isDragging ? 'none' : 'auto',
-                        border: 'none',
-                        display: 'block',
-                      }}
+                      className={`${s.liveFrame} ${s.frameSplitA}`}
                       title="Compare Device A"
                     />
                   </div>
@@ -479,8 +531,7 @@ export function CompareModal() {
 
               {/* Right Pane (Device B - Completely Rendered) */}
               <div
-                className={s.splitPane}
-                style={{ width: `${100 - splitPercent}%` }}
+                className={`${s.splitPane} ${s.paneB}`}
               >
                 <div className={s.paneHeader}>
                   <div className={s.paneTitle}>
@@ -504,24 +555,12 @@ export function CompareModal() {
 
                 <div className={s.paneBody}>
                   <div
-                    className={s.deviceFrame}
-                    style={{
-                      width: sizeB.width * splitScaleB,
-                      height: sizeB.height * splitScaleB,
-                    }}
+                    className={`${s.deviceFrame} ${s.splitBoxB}`}
                   >
                     <iframe
                       key={`dual-split-b-${vpB.id}-${orientB}`}
                       src={vpB.url || 'about:blank'}
-                      style={{
-                        width: sizeB.width,
-                        height: sizeB.height,
-                        transformOrigin: 'top left',
-                        transform: `scale(${splitScaleB})`,
-                        pointerEvents: isDragging ? 'none' : 'auto',
-                        border: 'none',
-                        display: 'block',
-                      }}
+                      className={`${s.liveFrame} ${s.frameSplitB}`}
                       title="Compare Device B"
                     />
                   </div>
@@ -530,8 +569,7 @@ export function CompareModal() {
 
               {/* Center Draggable Divider */}
               <div
-                className={s.splitDividerBar}
-                style={{ left: `${splitPercent}%` }}
+                className={`${s.splitDividerBar} ${s.dividerAt}`}
                 onPointerDown={handleDividerPointerDown}
                 onDoubleClick={(e) => {
                   e.stopPropagation();
@@ -586,11 +624,7 @@ export function CompareModal() {
                ========================================================= */
             <div
               ref={curtainRef}
-              className={s.curtainProportionalStage}
-              style={{
-                width: curtainStageW,
-                height: curtainStageH,
-              }}
+              className={`${s.curtainProportionalStage} ${s.curtainSize}`}
               onClick={(e) => {
                 if (!curtainRef.current) return;
                 const rect = curtainRef.current.getBoundingClientRect();
@@ -601,8 +635,7 @@ export function CompareModal() {
             >
               {/* Left Pane: Device A (e.g. Phone - Narrow) */}
               <div
-                className={s.curtainPaneA}
-                style={{ width: `${splitPercent}%` }}
+                className={`${s.curtainPaneA} ${s.paneA}`}
               >
                 <div className={s.curtainHeaderA}>
                   <div className={s.curtainTitle}>
@@ -616,15 +649,7 @@ export function CompareModal() {
                   <iframe
                     key={`curtain-a-${vpA.id}-${orientA}`}
                     src={vpA.url || 'about:blank'}
-                    style={{
-                      width: sizeA.width,
-                      height: Math.round(curtainStageH / curtainFitScale),
-                      transformOrigin: 'top left',
-                      transform: `scale(${curtainFitScale})`,
-                      pointerEvents: isDragging ? 'none' : 'auto',
-                      border: 'none',
-                      display: 'block',
-                    }}
+                    className={`${s.liveFrame} ${s.frameCurtainA}`}
                     title="Curtain Viewport A"
                   />
                 </div>
@@ -632,8 +657,7 @@ export function CompareModal() {
 
               {/* Right Pane: Device B (e.g. Laptop - Wide) */}
               <div
-                className={s.curtainPaneB}
-                style={{ width: `${100 - splitPercent}%` }}
+                className={`${s.curtainPaneB} ${s.paneB}`}
               >
                 <div className={s.curtainHeaderB}>
                   <div className={s.curtainTitle}>
@@ -647,15 +671,7 @@ export function CompareModal() {
                   <iframe
                     key={`curtain-b-${vpB.id}-${orientB}`}
                     src={vpB.url || 'about:blank'}
-                    style={{
-                      width: sizeB.width,
-                      height: Math.round(curtainStageH / curtainFitScale),
-                      transformOrigin: 'top left',
-                      transform: `scale(${curtainFitScale})`,
-                      pointerEvents: isDragging ? 'none' : 'auto',
-                      border: 'none',
-                      display: 'block',
-                    }}
+                    className={`${s.liveFrame} ${s.frameCurtainB}`}
                     title="Curtain Viewport B"
                   />
                 </div>
@@ -663,8 +679,7 @@ export function CompareModal() {
 
               {/* Draggable Divider Handle */}
               <div
-                className={s.curtainDivider}
-                style={{ left: `${splitPercent}%` }}
+                className={`${s.curtainDivider} ${s.dividerAt}`}
                 onPointerDown={handleDividerPointerDown}
                 onDoubleClick={(e) => {
                   e.stopPropagation();
@@ -735,8 +750,7 @@ export function CompareModal() {
                 </Button>
                 <Button
                   type="button"
-                  className={s.snapPill}
-                  style={{ background: 'rgba(56, 189, 248, 0.25)', borderColor: '#38bdf8', color: '#38bdf8', fontWeight: 700 }}
+                  className={`${s.snapPill} ${s.snapPillActive}`}
                   onClick={(e) => {
                     e.stopPropagation();
                     setMode('split');
@@ -758,7 +772,7 @@ export function CompareModal() {
                   <span>
                     <Icon name={getDeviceCategoryIconName(profA?.category)} /> A: {profA?.name}
                   </span>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <div className={s.inlineRow}>
                     <span>
                       {sizeA.width}×{sizeA.height} ({Math.round(sideScaleA * 100)}%)
                     </span>
@@ -773,23 +787,12 @@ export function CompareModal() {
                   </div>
                 </div>
                 <div
-                  className={s.sideFrame}
-                  style={{
-                    width: Math.round(sizeA.width * sideScaleA),
-                    height: Math.round(sizeA.height * sideScaleA),
-                  }}
+                  className={`${s.sideFrame} ${s.sideBoxA}`}
                 >
                   <iframe
                     key={`side-a-${vpA.id}-${orientA}`}
                     src={vpA.url || 'about:blank'}
-                    style={{
-                      width: sizeA.width,
-                      height: sizeA.height,
-                      transformOrigin: 'top left',
-                      transform: `scale(${sideScaleA})`,
-                      border: 'none',
-                      display: 'block',
-                    }}
+                    className={`${s.liveFrame} ${s.frameSideA}`}
                     title="Side Viewport A"
                   />
                 </div>
@@ -801,7 +804,7 @@ export function CompareModal() {
                   <span>
                     <Icon name={getDeviceCategoryIconName(profB?.category)} /> B: {profB?.name}
                   </span>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <div className={s.inlineRow}>
                     <span>
                       {sizeB.width}×{sizeB.height} ({Math.round(sideScaleB * 100)}%)
                     </span>
@@ -816,23 +819,12 @@ export function CompareModal() {
                   </div>
                 </div>
                 <div
-                  className={s.sideFrame}
-                  style={{
-                    width: Math.round(sizeB.width * sideScaleB),
-                    height: Math.round(sizeB.height * sideScaleB),
-                  }}
+                  className={`${s.sideFrame} ${s.sideBoxB}`}
                 >
                   <iframe
                     key={`side-b-${vpB.id}-${orientB}`}
                     src={vpB.url || 'about:blank'}
-                    style={{
-                      width: sizeB.width,
-                      height: sizeB.height,
-                      transformOrigin: 'top left',
-                      transform: `scale(${sideScaleB})`,
-                      border: 'none',
-                      display: 'block',
-                    }}
+                    className={`${s.liveFrame} ${s.frameSideB}`}
                     title="Side Viewport B"
                   />
                 </div>

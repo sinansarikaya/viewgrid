@@ -4,6 +4,7 @@ import {mkdtemp,mkdir,rm,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {execFileSync} from 'node:child_process';
+import {chromiumOptions,headedChromiumArgs,requireHeadedDisplay} from './platform';
 
 async function nativeSize(context:BrowserContext,page:Page,width:number,height:number){
   const cdp=await context.newCDPSession(page),browser=await context.browser()!.newBrowserCDPSession();
@@ -18,7 +19,12 @@ async function nativeSize(context:BrowserContext,page:Page,width:number,height:n
   await expect.poll(async()=>(await cdp.send('Browser.getWindowBounds',{windowId})).bounds.windowState).toBe('normal');
   await page.waitForTimeout(1000);
   const border=await page.evaluate(()=>({width:outerWidth-innerWidth,height:outerHeight-innerHeight}));
-  await cdp.send('Browser.setWindowBounds',{windowId,bounds:{width:width+border.width,height:height+border.height}});
+  const screenSize=await page.evaluate(()=>[screen.width,screen.height]);
+  if(width===screenSize[0]&&height===screenSize[1]){
+    // A normal window cannot reach the full display height while the taskbar is visible; fullscreen gives the exact inner size.
+    await cdp.send('Browser.setWindowBounds',{windowId,bounds:{windowState:'fullscreen'}});
+    await expect.poll(async()=>(await cdp.send('Browser.getWindowBounds',{windowId})).bounds.windowState).toBe('fullscreen');
+  } else await cdp.send('Browser.setWindowBounds',{windowId,bounds:{width:width+border.width,height:height+border.height}});
   await page.waitForTimeout(1000);
   for(let attempt=0;attempt<3;attempt++){
     const inner=await page.evaluate(()=>({width:innerWidth,height:innerHeight}));
@@ -33,13 +39,13 @@ async function nativeSize(context:BrowserContext,page:Page,width:number,height:n
 
 test('headed real extension: scan states, tooltip neighbour, checkbox, reorder and local analysis',async()=>{
   test.setTimeout(180000);
-  if(!process.env.DISPLAY)throw new Error('Real desktop DISPLAY required; no headless fallback');
+  requireHeadedDisplay();
   const out='test-results/development/interaction';await mkdir(out,{recursive:true});
   const server=createServer((request,response)=>{response.setHeader('Content-Type','text/html');response.end(`<!doctype html><meta name="viewport" content="width=device-width"><style>body{margin:8px;font:16px sans-serif}input{height:44px;width:250px;max-width:90%}</style><h1>${request.url==='/issues'?'Issues':'Clean'} fixture</h1><input aria-label="Name">${request.url==='/issues'?'<p id="clipped" style="width:80px;overflow:hidden;white-space:nowrap">This text is accidentally clipped and must be detected</p>':''}`);});
   await new Promise<void>(resolve=>server.listen(0,'127.0.0.1',resolve));
   const base=`http://127.0.0.1:${(server.address() as {port:number}).port}`,profile=await mkdtemp(path.join(tmpdir(),'viewgrid-interaction-'));
   const extension=path.resolve('dist/chromium');
-  const context=await chromium.launchPersistentContext(profile,{channel:'chromium',headless:false,chromiumSandbox:true,viewport:null,locale:'en-US',slowMo:75,args:['--ozone-platform=x11',`--disable-extensions-except=${extension}`,`--load-extension=${extension}`]});
+  const context=await chromium.launchPersistentContext(profile,{...chromiumOptions,headless:false,chromiumSandbox:true,viewport:null,locale:'en-US',slowMo:75,args:[...headedChromiumArgs,`--disable-extensions-except=${extension}`,`--load-extension=${extension}`]});
   const evidence:unknown[]=[];
   try{
     const worker=context.serviceWorkers()[0]??await context.waitForEvent('serviceworker'),id=worker.url().split('/')[2],page=await context.newPage();

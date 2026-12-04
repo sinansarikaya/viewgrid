@@ -6,6 +6,18 @@
     "message": "Test responsive layouts side by side, sync interactions and run local SEO/accessibility checks. English, Turkish and Norwegian UI."
   },
   "openWorkspace": {
-    "message": "Open ViewGrid workspace"
+    "message": "Open the ViewGrid panel"
+  },
+  "toggleDeviceOverlay": {
+    "message": "Show or hide the device on the current page"
+  },
+  "menuDeviceOverlay": {
+    "message": "Show device on this page (ViewGrid)"
+  },
+  "menuOpenPage": {
+    "message": "Open page in ViewGrid workspace"
+  },
+  "menuOpenLink": {
+    "message": "Open link in ViewGrid workspace"
   }
 }

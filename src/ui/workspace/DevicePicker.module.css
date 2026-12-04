@@ -12,12 +12,6 @@
 
 .searchInput {
   flex: 1;
-  font-size: 13px;
-  padding: 8px 12px;
-  background: var(--panel-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  color: var(--text);
 }
 
 .categoryTabs {
@@ -177,6 +171,12 @@
   border: 1px solid rgba(52, 211, 153, 0.3);
 }
 
+.verifVendor {
+  background: rgba(167, 139, 250, 0.15);
+  color: var(--accent, #a78bfa);
+  border: 1px solid rgba(167, 139, 250, 0.3);
+}
+
 .verifLayoutPreset {
   background: rgba(56, 189, 248, 0.15);
   color: var(--accent, #38bdf8);
@@ -240,10 +240,6 @@
   font-size: 12px;
 }
 
-.directionSelect {
-  font-size: 11px;
-  padding: 4px 6px;
-}
 
 .customSection {
   border-top: 1px solid var(--border);
@@ -305,6 +301,27 @@
   gap: 4px;
   max-height: 120px;
   overflow-y: auto;
+}
+
+.groupHeading {
+  grid-column: 1 / -1;
+  margin: 10px 0 2px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+
+.groupRename {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.groupRenameInput {
+  min-width: 120px;
 }
 
 .groupItem {

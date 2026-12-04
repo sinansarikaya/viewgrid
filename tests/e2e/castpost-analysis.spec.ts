@@ -2,6 +2,7 @@ import { test, expect, chromium } from '@playwright/test';
 import { mkdir, writeFile, readFile, mkdtemp, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { nativeSize } from './headed-window';
+import { chromiumOptions, headedChromiumArgs } from './platform';
 import { tmpdir } from 'node:os';
 test('CastPost live: independently verify each reported rule', async () => {
  test.skip(process.env.VIEWGRID_LIVE_CASTPOST !== '1', 'Explicit live CastPost validation');
@@ -9,7 +10,7 @@ test('CastPost live: independently verify each reported rule', async () => {
  const out='test-results/castpost-analysis'; await mkdir(out,{recursive:true});
  const profile=await mkdtemp(path.join(tmpdir(),'viewgrid-castpost-'));
  const extension=path.resolve('dist/chromium');
- const context=await chromium.launchPersistentContext(profile,{channel:'chromium',headless:false,viewport:null,args:['--ozone-platform=x11',`--disable-extensions-except=${extension}`,`--load-extension=${extension}`]});
+ const context=await chromium.launchPersistentContext(profile,{...chromiumOptions,headless:false,viewport:null,args:[...headedChromiumArgs,`--disable-extensions-except=${extension}`,`--load-extension=${extension}`]});
  try {
     const worker = context.serviceWorkers()[0] ?? await context.waitForEvent('serviceworker');
     const id = worker.url().split('/')[2], page = await context.newPage();

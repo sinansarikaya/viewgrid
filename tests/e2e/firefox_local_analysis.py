@@ -2,6 +2,7 @@
 import json
 import os
 import subprocess
+import sys
 import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -11,15 +12,15 @@ from urllib.parse import quote, urlsplit
 from selenium import webdriver
 from selenium.webdriver.common.by import By
 from selenium.webdriver.common.proxy import Proxy
-from selenium.webdriver.firefox.service import Service
 from selenium.webdriver.support.ui import Select, WebDriverWait
 
+FIREFOX_INTERNAL_SUFFIXES = ('.mozilla.net', '.mozilla.org', '.mozilla.com')
 OUT = Path('test-results/local-analysis/firefox')
 UUID = '33333333-3333-4333-8333-333333333333'
 
 
 def main():
-    assert os.environ.get('DISPLAY'), 'Real desktop DISPLAY required; no headless fallback'
+    assert not sys.platform.startswith('linux') or os.environ.get('DISPLAY'), 'Real desktop DISPLAY required on Linux; no headless fallback'
     OUT.mkdir(parents=True, exist_ok=True)
     evidence = {'headed': True, 'proxyDenied': [], 'checks': [], 'scanExternalRequests': []}
 
@@ -49,7 +50,10 @@ def main():
         Thread(target=server.serve_forever, daemon=True).start()
     base = f'http://127.0.0.1:{local.server_port}'
     options = webdriver.FirefoxOptions()
-    options.binary_location = '/home/sinan/.cache/ms-playwright/firefox-1509/firefox/firefox'
+    # Without -no-remote, Firefox hands this launch to an already-running instance and the test navigation is refused.
+    options.add_argument('-no-remote')
+    if os.environ.get('VIEWGRID_FIREFOX_BINARY'):
+        options.binary_location = os.environ['VIEWGRID_FIREFOX_BINARY']
     options.set_preference('extensions.webextensions.uuids', json.dumps({'viewgrid@viewgrid.dev': UUID}))
     options.set_preference('intl.accept_languages', 'en-US,en')
     options.set_preference('ui.prefersReducedMotion', 1)
@@ -58,7 +62,9 @@ def main():
     proxy.no_proxy = ['localhost', '127.0.0.1']
     options.proxy = proxy
     os.environ['MOZ_ENABLE_WAYLAND'] = '0'
-    driver = webdriver.Firefox(options=options, service=Service('/home/sinan/.cache/selenium/geckodriver/linux64/0.37.1/geckodriver'))
+    # Same setting as the WebDriver suite: without it Marionette refuses navigation into the add-on.
+    os.environ['MOZ_REMOTE_ALLOW_SYSTEM_ACCESS'] = '1'
+    driver = webdriver.Firefox(options=options)
     wait = WebDriverWait(driver, 20)
     try:
         if os.environ.get('HYPRLAND_INSTANCE_SIGNATURE'):
@@ -87,7 +93,11 @@ def main():
             before = len(evidence['proxyDenied'])
             dialog.find_element(By.XPATH, ".//button[normalize-space(.)='Run All Analyses']").click()
             wait.until(lambda d: d.find_element(By.CSS_SELECTOR, '[aria-label="Analysis status"] [data-analysis-status]').text == 'Measurements captured')
-            evidence['scanExternalRequests'] = evidence['proxyDenied'][before:]
+            # Firefox fetches its own certificate and remote-settings data from Mozilla hosts during this window.
+            # Those are browser traffic, recorded separately; every other denied host still fails the check.
+            denied = evidence['proxyDenied'][before:]
+            evidence['browserInternalRequests'] = [host for host in denied if host.endswith(FIREFOX_INTERNAL_SUFFIXES)]
+            evidence['scanExternalRequests'] = [host for host in denied if not host.endswith(FIREFOX_INTERNAL_SUFFIXES)]
             assert not evidence['scanExternalRequests'], evidence['scanExternalRequests']
             assert len(dialog.find_elements(By.XPATH, ".//*[contains(text(), 'Inspected DOM elements')]") ) >= 2
             dialog.find_element(By.XPATH, ".//button[@aria-label='SEO & Accessibility']").click()

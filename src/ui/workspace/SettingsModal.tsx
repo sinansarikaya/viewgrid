@@ -55,8 +55,8 @@ export function SettingsModal() {
 
   const handleClearAllData = async () => {
     try {
-      if ((b as any).browsingData?.removeCache) {
-        await (b as any).browsingData.removeCache({ since: 0 });
+      if (b.browsingData?.removeCache) {
+        await b.browsingData.removeCache({ since: 0 });
       }
       st.showToast('Önbellek ve yerel depolama başarıyla temizlendi');
     } catch {
