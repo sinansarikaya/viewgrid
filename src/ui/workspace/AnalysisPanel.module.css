@@ -75,27 +75,9 @@
 .urlInput {
   flex: 1;
   min-width: 240px;
-  padding: 8px 12px;
-  font-size: 13px;
-  border: 1px solid var(--border, #24344f);
-  border-radius: var(--radius, 6px);
-  background: var(--panel-2, #16233f);
-  color: var(--text, #e2e8f0);
 }
 
-.urlInput:focus {
-  outline: 2px solid var(--accent, #38bdf8);
-  outline-offset: -1px;
-}
 
-.profileSelect {
-  padding: 8px 10px;
-  font-size: 13px;
-  border: 1px solid var(--border, #24344f);
-  border-radius: var(--radius, 6px);
-  background: var(--panel-2, #16233f);
-  color: var(--text, #e2e8f0);
-}
 
 .checkboxLabel {
   display: flex;
@@ -401,22 +383,8 @@
   align-items: center;
 }
 
-.filterSelect {
-  padding: 6px 10px;
-  font-size: 12px;
-  border: 1px solid var(--border, #24344f);
-  border-radius: var(--radius, 6px);
-  background: var(--panel-2, #16233f);
-  color: var(--text, #e2e8f0);
-}
 
 .filterSelectIndented {
-  padding: 6px 10px;
-  font-size: 12px;
-  border: 1px solid var(--border, #24344f);
-  border-radius: var(--radius, 6px);
-  background: var(--panel-2, #16233f);
-  color: var(--text, #e2e8f0);
   margin-left: 6px;
 }
 

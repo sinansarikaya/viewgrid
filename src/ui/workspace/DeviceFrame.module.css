@@ -425,13 +425,103 @@
 }
 
 .desktopStandNeck {
-  background: linear-gradient(180deg, #373a42 0%, #212328 100%);
-  border-left: 1px solid rgba(255, 255, 255, 0.08);
-  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  margin-top: -1px;
+  clip-path: polygon(16% 0%, 84% 0%, 100% 100%, 0% 100%);
+  background: linear-gradient(
+    180deg,
+    #6b717e 0%,
+    #b6bcc8 16%,
+    #e8ecf3 48%,
+    #cfd5e0 78%,
+    #a8afb9 100%
+  );
+  box-shadow: inset 0 4px 8px rgba(0, 0, 0, 0.38);
 }
 
 .desktopStandBase {
-  background: linear-gradient(180deg, #484b55 0%, #24262b 100%);
-  border-radius: 3px 3px 1px 1px;
-  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.55);
+  margin-top: -2px;
+  border-radius: 50% / 100% 100% 42% 42%;
+  background: linear-gradient(
+    180deg,
+    #f1f4f9 0%,
+    #d4dae4 45%,
+    #9ea5b3 82%,
+    #777e8c 100%
+  );
+  box-shadow:
+    0 12px 24px rgba(0, 0, 0, 0.62),
+    0 2px 4px rgba(0, 0, 0, 0.45),
+    inset 0 1px 1px rgba(255, 255, 255, 0.85);
 }
+
+/* ==========================================================================
+   Zoom-dependent geometry. DeviceFrame.tsx writes the numbers as custom properties on the frame
+   container (useGeometryClass); these rules turn them into pixels.
+   ========================================================================== */
+.screenInner { position: relative; width: 100%; height: 100%; overflow: hidden; isolation: isolate; border-radius: inherit; }
+.gScreen { border-radius: calc(var(--vg-screen-r) * 1px); overflow: hidden; isolation: isolate; }
+.gChassis { padding: calc(var(--vg-pad) * 1px); border-radius: calc(var(--vg-chassis-r) * 1px); }
+.gClassicChassis { padding: 0 calc(var(--vg-pad) * 1px); border-radius: calc(var(--vg-chassis-r) * 1px); }
+.gTopBezel { height: calc(var(--vg-top-h) * 1px); }
+.gBottomBezel { height: calc(var(--vg-bottom-h) * 1px); }
+.gCam { width: calc(var(--vg-cam) * 1px); height: calc(var(--vg-cam) * 1px); }
+.gSpeaker { width: calc(var(--vg-speaker-w) * 1px); height: calc(var(--vg-speaker-h) * 1px); border-radius: calc(var(--vg-speaker-r) * 1px); }
+.gHome { width: calc(var(--vg-home) * 1px); height: calc(var(--vg-home) * 1px); }
+.gHomeSquare { width: calc(var(--vg-home-square) * 1px); height: calc(var(--vg-home-square) * 1px); }
+.gIsland {
+  top: calc(var(--vg-island-top) * 1px);
+  width: calc(var(--vg-island-w) * 1px);
+  height: calc(var(--vg-island-h) * 1px);
+  border-radius: calc(var(--vg-island-r) * 1px);
+  padding: 0 calc(var(--vg-island-pad) * 1px);
+}
+.gSensor { width: calc(var(--vg-sensor) * 1px); height: calc(var(--vg-sensor) * 1px); }
+.gLens { width: calc(var(--vg-lens) * 1px); height: calc(var(--vg-lens) * 1px); }
+.gIndicator {
+  bottom: calc(var(--vg-indicator-bottom) * 1px);
+  width: calc(var(--vg-indicator-w) * 1px);
+  height: calc(var(--vg-indicator-h) * 1px);
+  border-radius: calc(var(--vg-indicator-r) * 1px);
+}
+.gNotch {
+  width: calc(var(--vg-notch-w) * 1px);
+  height: calc(var(--vg-notch-h) * 1px);
+  border-radius: 0 0 calc(var(--vg-notch-r) * 1px) calc(var(--vg-notch-r) * 1px);
+}
+.gNotchSpeaker { width: calc(var(--vg-notch-speaker-w) * 1px); height: calc(var(--vg-notch-speaker-h) * 1px); }
+.gPunch { top: calc(var(--vg-punch-top) * 1px); width: calc(var(--vg-punch) * 1px); height: calc(var(--vg-punch) * 1px); }
+.gTabletCamTop { top: calc(var(--vg-cam-offset) * 1px); left: 50%; transform: translateX(-50%); }
+.gTabletCamSide { top: 50%; left: calc(var(--vg-cam-offset) * 1px); transform: translateY(-50%); }
+.gLid {
+  border-radius: calc(var(--vg-lid-r) * 1px) calc(var(--vg-lid-r) * 1px) 0 0;
+  padding: 0 calc(var(--vg-pad) * 1px);
+  margin-left: calc(var(--vg-overhang-half) * 1px);
+  margin-right: calc(var(--vg-overhang-half) * 1px);
+  background: linear-gradient(180deg, #272930 0%, #16181d 100%);
+}
+.gLed { width: calc(var(--vg-led) * 1px); height: calc(var(--vg-led) * 1px); }
+.gLaptopScreen { border-radius: calc(var(--vg-screen-r) * 1px) calc(var(--vg-screen-r) * 1px) 0 0; }
+.gLogoText { font-size: calc(var(--vg-logo-font) * 1px); }
+.gHinge { width: 75%; height: calc(var(--vg-hinge-h) * 1px); }
+.gDeck { width: 100%; height: calc(var(--vg-deck-h) * 1px); background: linear-gradient(180deg, #e5e8ef 0%, #c1c6d1 50%, #969ba8 100%); }
+.gScoop {
+  width: calc(var(--vg-scoop-w) * 1px);
+  height: calc(var(--vg-scoop-h) * 1px);
+  border-radius: 0 0 calc(var(--vg-scoop-r) * 1px) calc(var(--vg-scoop-r) * 1px);
+}
+.gMonitor {
+  border-width: calc(var(--vg-bezel) * 1px) calc(var(--vg-bezel) * 1px) calc(var(--vg-chin) * 1px) calc(var(--vg-bezel) * 1px);
+  border-radius: calc(var(--vg-monitor-r) * 1px);
+}
+.gAppleLogo { bottom: calc(var(--vg-logo-bottom) * 1px); width: calc(var(--vg-logo) * 1px); height: calc(var(--vg-logo) * 1px); }
+.gNeck { width: calc(var(--vg-neck-w) * 1px); height: calc(var(--vg-neck-h) * 1px); }
+.gBase { width: calc(var(--vg-base-w) * 1px); height: calc(var(--vg-base-h) * 1px); }
+
+/* Finishes */
+.iphone15Chassis[data-finish='natural'] { background: linear-gradient(135deg, #4d4f57 0%, #2f3036 45%, #1b1c20 100%); }
+.iphone15Chassis[data-finish='black'] { background: linear-gradient(135deg, #2b2c30 0%, #17181a 45%, #0f1011 100%); }
+.iphone15Chassis[data-finish='white'] { background: linear-gradient(135deg, #d8dade 0%, #c2c5cd 45%, #a8acb6 100%); }
+.laptopChassis[data-finish='dark'] .gLid { background: linear-gradient(180deg, #303238 0%, #1c1d22 100%); }
+.laptopChassis[data-finish='dark'] .gDeck { background: linear-gradient(180deg, #4f5159 0%, #303238 45%, #1c1d21 100%); }
+.laptopChassis[data-finish='midnight'] .gLid { background: linear-gradient(180deg, #1e2634 0%, #10151f 100%); }
+.laptopChassis[data-finish='midnight'] .gDeck { background: linear-gradient(180deg, #242f40 0%, #151c27 45%, #0e121a 100%); }

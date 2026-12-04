@@ -4,19 +4,20 @@ import { mkdtemp, mkdir, rm, writeFile, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { chromiumOptions, headedChromiumArgs, requireHeadedDisplay } from './platform';
 
 const content = (broken: boolean) => `<!doctype html><html lang="en"><head><title>${broken ? '' : 'ViewGrid local fixture'}</title><meta name="viewport" content="width=device-width, initial-scale=1">${broken ? '' : '<meta name="description" content="Local fixture description">'}<link rel="canonical" href="/"><script type="application/ld+json">${broken ? '{invalid' : '{"@context":"https://schema.org","@type":"WebPage"}'}</script></head><body><main><h1>Local analysis fixture</h1>${broken ? '<h3>Skipped heading</h3><img><input><button></button>' : '<h2>Details</h2><input aria-label="Name"><button type="button">Action</button>'}<a href="/guide">Documentation guide</a></main></body></html>`;
 
 test('headed local motor: findings, profiles, reports and soft toggle without external traffic', async () => {
   test.setTimeout(180000);
-  if (!process.env.DISPLAY) throw new Error('A real desktop is required; no headless fallback');
+  requireHeadedDisplay();
   const out = 'test-results/local-analysis'; await mkdir(out, { recursive: true });
   const server = createServer((request, response) => { response.setHeader('Content-Type', 'text/html'); response.end(content(request.url?.startsWith('/broken') ?? false)); });
   await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
   const base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
   const profile = await mkdtemp(path.join(tmpdir(), 'viewgrid-local-'));
   const extension = path.resolve('dist/chromium');
-  const context = await chromium.launchPersistentContext(profile, { channel: 'chromium', headless: false, chromiumSandbox: true, viewport: null, locale: 'en-US', slowMo: 60, args: ['--ozone-platform=x11', `--disable-extensions-except=${extension}`, `--load-extension=${extension}`] });
+  const context = await chromium.launchPersistentContext(profile, { ...chromiumOptions, headless: false, chromiumSandbox: true, viewport: null, locale: 'en-US', slowMo: 60, args: [...headedChromiumArgs, `--disable-extensions-except=${extension}`, `--load-extension=${extension}`] });
   const external: string[] = [], errors: string[] = [], timings: number[] = [];
   try {
     await context.route('**/*', route => {

@@ -1,4 +1,5 @@
 import { test, expect, chromium, type BrowserContext, type Page, type Frame } from '@playwright/test';
+import { chromiumOptions, headedChromiumArgs } from './platform';
 import { createServer, type Server } from 'node:http';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -69,7 +70,7 @@ test.beforeAll(async () => {
   base = `http://127.0.0.1:${(server.address() as any).port}`;
   profile = await mkdtemp(path.join(tmpdir(), 'viewgrid-e2e-'));
   const extension = path.resolve('dist/chromium');
-  context = await chromium.launchPersistentContext(profile, { channel: 'chromium', headless: false, viewport: null, args: ['--ozone-platform=x11', `--disable-extensions-except=${extension}`, `--load-extension=${extension}`] });
+  context = await chromium.launchPersistentContext(profile, { ...chromiumOptions, headless: false, viewport: null, args: [...headedChromiumArgs, `--disable-extensions-except=${extension}`, `--load-extension=${extension}`] });
   const worker = context.serviceWorkers()[0] || await context.waitForEvent('serviceworker');
   extensionId = worker.url().split('/')[2]!;
   page = await context.newPage();
@@ -265,7 +266,7 @@ test('scroll mirrors promptly even when the target site requests smooth scrollin
   await measureScrollSync('local fixture with CSS smooth scrolling');
 });
 
-test('balanced grid uses independent display scales and preserves saved manual zoom', async () => {
+test('smart fit uses uniform global scale preserving proportions and manual zoom', async () => {
   await page.setViewportSize({ width: 1920, height: 1080 });
   const cssSizes = await Promise.all(frames().map(frame => frame.evaluate(() => [innerWidth, innerHeight])));
   await page.getByRole('button', { name: /Fit to Screen/i }).click();
@@ -274,7 +275,7 @@ test('balanced grid uses independent display scales and preserves saved manual z
     const rect = frame.getBoundingClientRect();
     return { height: rect.height, x: rect.width / frame.clientWidth, y: rect.height / frame.clientHeight };
   }));
-  expect(Math.max(...scales.map(scale => scale.height)) / Math.min(...scales.map(scale => scale.height))).toBeLessThan(1.4);
+  expect(Math.max(...scales.map(scale => scale.x)) - Math.min(...scales.map(scale => scale.x))).toBeLessThan(0.01);
   for (const scale of scales) expect(Math.abs(scale.x - scale.y)).toBeLessThan(0.001);
   expect(await Promise.all(frames().map(frame => frame.evaluate(() => [innerWidth, innerHeight])))).toEqual(cssSizes);
   await page.locator('[data-viewport-id]').first().getByRole('button', { name: /device settings$/i }).click();
@@ -413,20 +414,34 @@ test('hard reload preserves application storage and URL', async () => {
   await page.getByRole('button', { name: /Hard reload/i }).click();
   await expect(page.locator('iframe[name^="viewgrid:"]')).toHaveCount(4);
   await expect.poll(()=>frames().filter(f=>f.url()===base+'/site').length).toBe(4);
-  expect(await frames()[0]!.evaluate(()=>localStorage.getItem('draft'))).toBe('keep-me');
-  expect(await frames()[0]!.evaluate(()=>sessionStorage.getItem('session-draft'))).toBe('keep-me');
+  // Pick the reloaded preview by URL: frame order is not stable while the previews re-attach.
+  const preview = frames().find(f=>f.url()===base+'/site')!;
+  expect(await preview.evaluate(()=>localStorage.getItem('draft'))).toBe('keep-me');
+  expect(await preview.evaluate(()=>sessionStorage.getItem('session-draft'))).toBe('keep-me');
 });
 test('captures the full logical device viewport and restores the workspace', async () => {
   const card = page.locator('[data-viewport-id]').first();
   const frame = frames()[0]!;
   const size = await frame.evaluate(()=>({width:innerWidth,height:innerHeight}));
-  const download = page.waitForEvent('download');
   await card.getByRole('button', { name: 'Screenshot (C)', exact: true }).click();
+  const bar = page.getByRole('status', { name: 'Screenshot ready' });
+  await expect(bar).toBeVisible();
+  const download = page.waitForEvent('download');
+  await bar.getByRole('button', { name: 'Download', exact: true }).click();
   const file = await download; const stream = await file.createReadStream();
   const chunks: Buffer[]=[]; for await(const chunk of stream!) chunks.push(chunk);
   const png = Buffer.concat(chunks);
   expect(png.subarray(1,4).toString()).toBe('PNG');
   expect(png.readUInt32BE(16)).toBe(size.width); expect(png.readUInt32BE(20)).toBe(size.height);
+  // The pixels must come from the page (white fixture), not from the dark workspace canvas behind it.
+  const luma = await page.evaluate(async (dataUrl) => {
+    const img = new Image(); img.src = dataUrl; await img.decode();
+    const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+    const ctx = c.getContext('2d')!; ctx.drawImage(img, 0, 0);
+    const [r, g, b] = ctx.getImageData(Math.round(img.naturalWidth / 2), Math.round(img.naturalHeight * 0.7), 1, 1).data;
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+  }, `data:image/png;base64,${png.toString('base64')}`);
+  expect(luma).toBeGreaterThan(200);
   await expect(page.locator('body')).not.toHaveAttribute('data-viewgrid-capture','true');
   await expect(frame.locator('h1')).toHaveText('ViewGrid fixture');
 });
@@ -486,7 +501,7 @@ test('CastPost loads from a worker-warmed profile, reopens and survives a browse
     if (phase === 'browser restart') {
       await context.close();
       const extension = path.resolve('dist/chromium');
-      context = await chromium.launchPersistentContext(profile, { channel: 'chromium', headless: false, viewport: null, args: ['--ozone-platform=x11', `--disable-extensions-except=${extension}`, `--load-extension=${extension}`] });
+      context = await chromium.launchPersistentContext(profile, { ...chromiumOptions, headless: false, viewport: null, args: [...headedChromiumArgs, `--disable-extensions-except=${extension}`, `--load-extension=${extension}`] });
     } else await page.close();
     page = await context.newPage();
   page.setDefaultTimeout(10000);

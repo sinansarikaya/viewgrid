@@ -12,22 +12,48 @@ import { collectMetrics } from './metrics';
 import { isSensitiveControl, carriesInputData } from '../core/security/sync';
 import { safeHttpUrl } from '../core/security/framing';
 import type { SyncEnvelope } from '../core/types';
+import { mountOverlayHost, unmountOverlayHost } from './overlay-host';
+import { OVERLAY_PAGE_VIEWPORT } from '../core/overlay/state';
+
+// The top frame joins sync only while its device overlay is open.
+let agentPaused = false;
+
+/** The parts of the extension API the agent uses; Firefox exposes `browser`, Chromium `chrome`. */
+interface AgentRuntime {
+  id?: string;
+  getURL(path: string): string;
+  sendMessage(message: unknown): Promise<unknown> | undefined;
+  onMessage?: { addListener(listener: (message: any) => unknown): void };
+}
+type AgentGlobal = typeof globalThis & {
+  browser?: { runtime?: AgentRuntime };
+  chrome?: { runtime?: AgentRuntime };
+  __viewgridAgentInstalled?: boolean;
+  __viewgridShortcutInstalled?: boolean;
+  __viewgridOverlayListener?: boolean;
+};
+const agentGlobal = globalThis as AgentGlobal;
+const extensionApi = () => agentGlobal.browser ?? agentGlobal.chrome;
 
 if (typeof window !== 'undefined' && window.top !== window) {
-  const extBrowser = (globalThis as any).browser || (globalThis as any).chrome;
+  const extBrowser = extensionApi();
   const extensionOrigin = extBrowser?.runtime?.getURL('')?.replace(/\/$/, '');
   const identify = (event: MessageEvent) => {
     if (event.source !== window.parent || event.origin !== extensionOrigin || event.data?.type !== 'vg/preview-identity') return;
     if (typeof event.data.viewportId !== 'string') return;
     window.removeEventListener('message', identify);
-    const g = globalThis as any;
+    const g = agentGlobal;
     if (!g.__viewgridAgentInstalled) { g.__viewgridAgentInstalled = true; initAgent(event.data.viewportId); }
   };
-  window.addEventListener('message', identify);
-  window.parent.postMessage({ type: 'vg/identify-preview' }, extensionOrigin);
+  // Without the extension API (an invalidated context) there is nobody to identify to.
+  if (extensionOrigin) {
+    window.addEventListener('message', identify);
+    window.parent.postMessage({ type: 'vg/identify-preview' }, extensionOrigin);
+  }
 } else if (typeof window !== 'undefined' && window.top === window) {
+  installOverlayListener();
   // In normal browser tabs, listen for keyboard shortcut to reliably open ViewGrid workspace
-  const g = globalThis as any;
+  const g = agentGlobal;
   if (!g.__viewgridShortcutInstalled) {
     g.__viewgridShortcutInstalled = true;
     window.addEventListener('keydown', (e) => {
@@ -51,15 +77,52 @@ if (typeof window !== 'undefined' && window.top !== window) {
             type: 'vg/open-workspace-tab',
             url: window.location.href,
           });
-        } catch {}
+        } catch {
+          // The extension was reloaded; this page's context can no longer reach it. Nothing to open.
+        }
       }
     }, { capture: true });
   }
 }
 
+/** Mounts and removes the device overlay on request of the background worker (a privileged channel). */
+function installOverlayListener() {
+  const g = agentGlobal;
+  if (g.__viewgridOverlayListener) return;
+  g.__viewgridOverlayListener = true;
+  const extBrowser = extensionApi();
+  extBrowser?.runtime?.onMessage?.addListener((msg: any) => {
+    if (msg?.type === 'vg/overlay-unmount') {
+      agentPaused = true;
+      unmountOverlayHost();
+      return;
+    }
+    if (msg?.type !== 'vg/overlay-mount' || typeof msg.nonce !== 'string') return;
+    const position = msg.position && Number.isFinite(msg.position.x) && Number.isFinite(msg.position.y) ? { x: msg.position.x, y: msg.position.y } : null;
+    const runtime = extBrowser?.runtime;
+    if (!runtime) return;
+    const mount = () => {
+      mountOverlayHost({
+        nonce: msg.nonce,
+        position,
+        extensionOrigin: runtime.getURL('').replace(/\/$/, ''),
+        overlayUrl: runtime.getURL('overlay.html'),
+        title: 'ViewGrid device preview',
+        onPosition: (next) => {
+          runtime.sendMessage({ type: 'vg/overlay-set', patch: { position: next } })?.catch?.(() => {});
+        },
+      });
+      agentPaused = false;
+      if (!g.__viewgridAgentInstalled) { g.__viewgridAgentInstalled = true; initAgent(OVERLAY_PAGE_VIEWPORT); }
+    };
+    if (document.documentElement) mount();
+    else document.addEventListener('DOMContentLoaded', mount, { once: true });
+    return Promise.resolve({ ok: true });
+  });
+}
+
 export function initAgent(viewportId: string) {
-  const g = globalThis as any;
-  const extBrowser = g.browser || g.chrome;
+  const extBrowser = extensionApi();
   const guard = new LoopGuard(Math.floor(performance.timeOrigin * 1000));
   let suppressUntil = 0;
   const suppress = (ms = 120) => {
@@ -71,7 +134,7 @@ export function initAgent(viewportId: string) {
 
   let seq = 0;
   const emit = (channel: SyncEnvelope['channel'], payload: Record<string, unknown>) => {
-    if (suppressed()) return;
+    if (agentPaused || suppressed()) return;
     seq += 1;
     const env: SyncEnvelope = {
       channel,
@@ -82,9 +145,10 @@ export function initAgent(viewportId: string) {
       payload: carriesInputData(channel) ? { ...payload, origin: location.origin } : payload,
     };
     try {
-      if (channel === 'scroll') {
+      const runtime = extBrowser?.runtime;
+      if (channel === 'scroll' && window.top !== window && runtime) {
         // One parent/child hop instead of two runtime hops through the worker.
-        window.parent.postMessage({ type: 'vg/scroll-event', env }, extBrowser.runtime.getURL('').replace(/\/$/, ''));
+        window.parent.postMessage({ type: 'vg/scroll-event', env }, runtime.getURL('').replace(/\/$/, ''));
       } else extBrowser?.runtime?.sendMessage?.({ type: 'vg/agent-event', env });
     } catch {
       /* context invalidated */
@@ -100,7 +164,9 @@ export function initAgent(viewportId: string) {
   void hello();
   window.addEventListener('pageshow', hello);
   let remoteReload = false;
-  try { remoteReload = sessionStorage.getItem(reloadKey) === '1'; sessionStorage.removeItem(reloadKey); } catch {}
+  try { remoteReload = sessionStorage.getItem(reloadKey) === '1'; sessionStorage.removeItem(reloadKey); } catch {
+    // Storage is blocked (sandboxed frame or site settings); the reload is then treated as the user's own.
+  }
   if (!remoteReload && (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'reload') {
     window.setTimeout(() => emit('reload', {}), 300);
   }
@@ -206,15 +272,46 @@ export function initAgent(viewportId: string) {
     true,
   );
 
+  /**
+   * Full-page capture support: reports the document's scroll geometry and moves the page to an offset.
+   * It answers to the extension origin only; the reply carries the requestId the workspace is waiting for.
+   */
+  function answerScrollRequest(cmd: string, msg: any) {
+    const extensionOrigin = extBrowser?.runtime?.getURL('')?.replace(/\/$/, '');
+    if (cmd === 'scrollTo' && typeof msg.y === 'number' && Number.isFinite(msg.y)) {
+      window.scrollTo({ top: Math.max(0, msg.y), left: window.scrollX, behavior: 'instant' as ScrollBehavior });
+    }
+    const root = document.documentElement;
+    if (extensionOrigin) {
+      window.parent.postMessage({
+        type: 'vg/agent-reply',
+        requestId: msg.requestId,
+        result: {
+          scrollHeight: root.scrollHeight,
+          clientHeight: root.clientHeight,
+          scrollY: window.scrollY,
+          innerWidth: window.innerWidth,
+          innerHeight: window.innerHeight,
+        },
+      }, extensionOrigin);
+    }
+  }
+
   function handleAgentDo(msg: any) {
     if (!msg || typeof msg !== 'object') return;
     const cmd = String(msg.cmd || '');
+    if (cmd === 'measure' || cmd === 'scrollTo') {
+      answerScrollRequest(cmd, msg);
+      return;
+    }
     // Appearance/configuration messages on iframe load must not discard the
     // user's first click or SPA transition. Only commands that move the page
     // need the replay suppression window.
     if (['reload', 'hardReload', 'back', 'forward', 'goto', 'scrollToTop', 'highlight'].includes(cmd)) suppress(250);
     if (cmd === 'reload' || cmd === 'hardReload') {
-      try { sessionStorage.setItem(reloadKey, '1'); } catch {}
+      try { sessionStorage.setItem(reloadKey, '1'); } catch {
+        // Storage is blocked; the peers may then mirror this reload once more, which is harmless.
+      }
       // Reload without clearing site data or altering the application URL.
       if (cmd === 'hardReload') (location.reload as (force?: boolean) => void)(true);
       else location.reload();
@@ -228,7 +325,9 @@ export function initAgent(viewportId: string) {
         if (u.protocol === 'http:' || u.protocol === 'https:') {
           location.assign(u.href);
         }
-      } catch {}
+      } catch {
+        // Not a URL: the command is ignored like any other invalid input.
+      }
     }
     else if (cmd === 'scrollToTop') window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
     else if (cmd === 'setColorScheme') applyColorScheme(String(msg.scheme || 'auto'));
@@ -291,7 +390,7 @@ export function initAgent(viewportId: string) {
     if (e.data && e.data.type === 'vg/agent-do') {
       const cmd = e.data.cmd;
       // Privileged navigation actions (goto, reload, back, forward) CANNOT be triggered via postMessage!
-      if (cmd === 'setColorScheme' || cmd === 'setTouchCursor' || cmd === 'scrollToTop') {
+      if (cmd === 'setColorScheme' || cmd === 'setTouchCursor' || cmd === 'scrollToTop' || cmd === 'measure' || cmd === 'scrollTo') {
         handleAgentDo(e.data);
       }
     }
@@ -366,9 +465,7 @@ export function initAgent(viewportId: string) {
           const dy = e.clientY - startY;
           if (Math.abs(dy) > 4 || Math.abs(dx) > 4) {
             hasScrolled = true;
-            try {
-              window.getSelection()?.removeAllRanges();
-            } catch {}
+            window.getSelection()?.removeAllRanges();
             window.scrollTo({
               left: scrollStartX - dx,
               top: scrollStartY - dy,
@@ -405,7 +502,8 @@ export function initAgent(viewportId: string) {
         }
       }, true);
 
-      window.addEventListener('mouseleave', () => {
+      // `mouseleave` is dispatched to the root element, never to window, when the pointer exits the frame.
+      document.documentElement.addEventListener('mouseleave', () => {
         if (touchCursorEl) touchCursorEl.style.display = 'none';
         isDragging = false;
       }, { passive: true });
@@ -507,24 +605,22 @@ export function initAgent(viewportId: string) {
       }
 
       // If site has naturally white background, check luminance and invert if necessary
-      try {
-        let bg = window.getComputedStyle(bodyEl || docEl).backgroundColor;
-        if (!bg || bg === 'transparent' || bg.startsWith('rgba(0, 0, 0, 0)')) {
-          bg = window.getComputedStyle(docEl).backgroundColor;
-        }
-        const isTransparent = !bg || bg === 'transparent' || bg.startsWith('rgba(0, 0, 0, 0)');
-        const rgb = bg.match(/\d+/g);
-        const lum = isTransparent
-          ? 1.0
-          : rgb && rgb.length >= 3 && rgb.slice(0, 3).some((c) => Number(c) > 0)
-            ? (0.299 * Number(rgb[0]) + 0.587 * Number(rgb[1]) + 0.114 * Number(rgb[2])) / 255
-            : 1.0;
-        if (lum > 0.5) {
-          docEl.classList.add('vg-force-invert');
-        } else {
-          docEl.classList.remove('vg-force-invert');
-        }
-      } catch {}
+      let bg = window.getComputedStyle(bodyEl || docEl).backgroundColor;
+      if (!bg || bg === 'transparent' || bg.startsWith('rgba(0, 0, 0, 0)')) {
+        bg = window.getComputedStyle(docEl).backgroundColor;
+      }
+      const isTransparent = !bg || bg === 'transparent' || bg.startsWith('rgba(0, 0, 0, 0)');
+      const rgb = bg.match(/\d+/g);
+      const lum = isTransparent
+        ? 1.0
+        : rgb && rgb.length >= 3 && rgb.slice(0, 3).some((c) => Number(c) > 0)
+          ? (0.299 * Number(rgb[0]) + 0.587 * Number(rgb[1]) + 0.114 * Number(rgb[2])) / 255
+          : 1.0;
+      if (lum > 0.5) {
+        docEl.classList.add('vg-force-invert');
+      } else {
+        docEl.classList.remove('vg-force-invert');
+      }
     } else if (scheme === 'light') {
       if (!styleEl) {
         styleEl = document.createElement('style');
@@ -556,22 +652,20 @@ export function initAgent(viewportId: string) {
       }
 
       // If site has hardcoded dark background, invert to light mode
-      try {
-        let bg = window.getComputedStyle(bodyEl || docEl).backgroundColor;
-        if (!bg || bg === 'transparent' || bg.startsWith('rgba(0, 0, 0, 0)')) {
-          bg = window.getComputedStyle(docEl).backgroundColor;
-        }
-        const rgb = bg.match(/\d+/g);
-        const lum =
-          rgb && rgb.length >= 3 && rgb.slice(0, 3).some((c) => Number(c) > 0)
-            ? (0.299 * Number(rgb[0]) + 0.587 * Number(rgb[1]) + 0.114 * Number(rgb[2])) / 255
-            : 1.0;
-        if (lum < 0.45) {
-          docEl.classList.add('vg-force-invert');
-        } else {
-          docEl.classList.remove('vg-force-invert');
-        }
-      } catch {}
+      let bg = window.getComputedStyle(bodyEl || docEl).backgroundColor;
+      if (!bg || bg === 'transparent' || bg.startsWith('rgba(0, 0, 0, 0)')) {
+        bg = window.getComputedStyle(docEl).backgroundColor;
+      }
+      const rgb = bg.match(/\d+/g);
+      const lum =
+        rgb && rgb.length >= 3 && rgb.slice(0, 3).some((c) => Number(c) > 0)
+          ? (0.299 * Number(rgb[0]) + 0.587 * Number(rgb[1]) + 0.114 * Number(rgb[2])) / 255
+          : 1.0;
+      if (lum < 0.45) {
+        docEl.classList.add('vg-force-invert');
+      } else {
+        docEl.classList.remove('vg-force-invert');
+      }
     } else {
       styleEl?.remove();
       for (const original of originalAppearance ?? []) {

@@ -4,10 +4,10 @@ const mock = vi.hoisted(() => {
   const listeners: { message?: (msg: any, sender: any) => any; updated?: (...args: any[]) => any; removed?: (id: number) => any } = {};
   const saved: {agentFrames?: unknown[]} = {};
   const tabs = [{ id: 42, url: 'chrome-extension://ours/workspace.html', active: true, windowId: 1 }, { id: 99, url: 'https://ordinary.test/workspace.html', active: true, windowId: 1 }];
-  return { saved, sent: vi.fn(async (..._args: any[]) => ({})), execute: vi.fn(async (..._args: any[]) => [{result:true,documentId:"direct-document"}]), rules, dynamic, listeners, tabs, removeWorkers: vi.fn(async (..._args: any[]) => {}), reload: vi.fn(async (..._args: any[]) => {}) };
+  return { saved, sent: vi.fn(async (..._args: any[]) => ({})), execute: vi.fn(async (..._args: any[]): Promise<Array<{ result: unknown; documentId: string }>> => [{result:true,documentId:"direct-document"}]), rules, dynamic, listeners, tabs, removeWorkers: vi.fn(async (..._args: any[]) => {}), reload: vi.fn(async (..._args: any[]) => {}) };
 });
 vi.mock('../../src/platform/browser', () => ({ b: {
-  runtime: { getURL: (p: string) => `chrome-extension://ours/${p}`, onMessage: { addListener: (fn: any) => { mock.listeners.message = fn; } } },
+  runtime: { id: 'ours', sendMessage: async () => undefined, getURL: (p: string) => `chrome-extension://ours/${p}`, onMessage: { addListener: (fn: any) => { mock.listeners.message = fn; } } },
   tabs: { query: async () => mock.tabs, get: async (id: number) => mock.tabs.find(t => t.id === id), reload: mock.reload, sendMessage: mock.sent, onUpdated: { addListener: (fn: any) => { mock.listeners.updated = fn; } }, onRemoved: { addListener: (fn: any) => { mock.listeners.removed = fn; } } },
   scripting: { executeScript: mock.execute },
   storage: { session: { get: async () => mock.saved, set: async (data: any) => { Object.assign(mock.saved,data); } } },
@@ -56,5 +56,40 @@ describe('actual background entrypoint', () => {
   });
   it('rejects content-script attempts at privileged workspace commands', async () => {
     expect(await mock.listeners.message!({ type: 'vg/hard-reload', tabId: 42 }, { url: 'https://fixture.test', tab: { id: 42 }, frameId: 3 })).toMatchObject({ ok: false });
+  });
+
+  it('page overlay: only the popup opens it, the page may only move it, and the nonce binds one frame', async () => {
+    const popup = { id: 'ours', url: 'chrome-extension://ours/popup.html' };
+    const web = { id: 'ours', url: 'https://ordinary.test/workspace.html', tab: { id: 99 }, frameId: 0 };
+    expect(await mock.listeners.message!({ type: 'vg/overlay-set', tabId: 99, patch: { open: true } }, { ...web, frameId: 2 })).toMatchObject({ ok: false });
+    mock.sent.mockClear();
+    expect(await mock.listeners.message!({ type: 'vg/overlay-set', tabId: 99, patch: { open: true } }, popup)).toMatchObject({ ok: true, state: { open: true } });
+    const mount = mock.sent.mock.calls.find(call => (call[1] as any)?.type === 'vg/overlay-mount');
+    expect(mount?.[2]).toEqual({ frameId: 0 });
+    const nonce = (mount![1] as any).nonce as string;
+    expect(mock.rules.mock.calls.at(-1)?.[0].addRules).toEqual(expect.arrayContaining([
+      expect.objectContaining({ condition: { resourceTypes: ['sub_frame'], tabIds: [99], requestDomains: ['ordinary.test'] } }),
+    ]));
+    // The page's own content agent may move or close the overlay, nothing else.
+    expect(await mock.listeners.message!({ type: 'vg/overlay-set', patch: { deviceId: 'pixel-8' } }, web)).toMatchObject({ ok: false, error: 'Not allowed' });
+    expect(await mock.listeners.message!({ type: 'vg/overlay-set', patch: { position: { x: 5, y: 6 } } }, web)).toMatchObject({ ok: true, state: { position: { x: 5, y: 6 } } });
+    expect(await mock.listeners.message!({ type: 'vg/overlay-set', tabId: 99, patch: { scale: 'big' } }, popup)).toMatchObject({ ok: false });
+    // The overlay page must present the nonce; afterwards only that frame is trusted.
+    const overlay = { id: 'ours', url: 'chrome-extension://ours/overlay.html', tab: { id: 99 } };
+    expect(await mock.listeners.message!({ type: 'vg/overlay-hello', nonce: 'forged' }, { ...overlay, frameId: 7 })).toMatchObject({ ok: false });
+    expect(await mock.listeners.message!({ type: 'vg/overlay-hello', nonce }, { ...overlay, frameId: 7 })).toMatchObject({ ok: true, tabId: 99 });
+    expect(await mock.listeners.message!({ type: 'vg/overlay-hello', nonce }, { ...overlay, frameId: 8 })).toMatchObject({ ok: false });
+    expect(await mock.listeners.message!({ type: 'vg/overlay-get' }, { ...overlay, frameId: 7 })).toMatchObject({ ok: true, tabId: 99 });
+    expect(await mock.listeners.message!({ type: 'vg/overlay-get' }, { ...overlay, frameId: 8 })).toMatchObject({ ok: false });
+    // The device frame joins sync only as a grandchild of the top frame.
+    mock.execute.mockResolvedValueOnce([{ result: { nested: true, parentOrigin: 'chrome-extension://ours' }, documentId: 'device-doc' }]);
+    expect(await mock.listeners.message!({ type: 'vg/agent-hello', viewportId: 'device' }, { tab: { id: 99 }, frameId: 9, url: 'https://ordinary.test/', documentId: 'device-doc' })).toMatchObject({ ok: true });
+    mock.execute.mockResolvedValueOnce([{ result: { nested: true, parentOrigin: 'https://evil.test' }, documentId: 'evil-doc' }]);
+    expect(await mock.listeners.message!({ type: 'vg/agent-hello', viewportId: 'device' }, { tab: { id: 99 }, frameId: 10, url: 'https://ordinary.test/', documentId: 'evil-doc' })).toMatchObject({ ok: false });
+    expect(await mock.listeners.message!({ type: 'vg/agent-hello', viewportId: 'page' }, { tab: { id: 99 }, frameId: 3, url: 'https://ordinary.test/' })).toMatchObject({ ok: false });
+    // Closing unmounts it in the page.
+    mock.sent.mockClear();
+    expect(await mock.listeners.message!({ type: 'vg/overlay-set', tabId: 99, patch: { open: false } }, popup)).toMatchObject({ ok: true, state: { open: false } });
+    expect(mock.sent.mock.calls.some(call => (call[1] as any)?.type === 'vg/overlay-unmount')).toBe(true);
   });
 });

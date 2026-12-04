@@ -1,5 +1,8 @@
 import type { LayoutMode } from '../types';
 
+/** Smallest zoom auto-fit will pick; below this previews are unreadable, so the canvas scrolls instead. */
+export const MIN_FIT_ZOOM = 0.25;
+
 /** Equal grid cells, independent uniform scales; CSS viewport sizes stay intact. */
 export function fitGridZooms(sizes: { width: number; height: number }[], area: { width: number; height: number }, chrome?: { fixedWidth: number; fixedHeight: number; scaledWidth: number; scaledHeight: number }[]): number[] {
   if (!sizes.length) return [];
@@ -11,7 +14,7 @@ export function fitGridZooms(sizes: { width: number; height: number }[], area: {
   const height = Math.max(1, (area.height - 24 - (rows - 1) * 16) / rows);
   return sizes.map((size, index) => {
     const frame = chrome?.[index] ?? { fixedWidth: 32, fixedHeight: 80, scaledWidth: 0, scaledHeight: 0 };
-    return Math.max(0.01, Math.min(3, Math.floor(Math.min(Math.max(1, width - frame.fixedWidth) / (size.width + frame.scaledWidth), Math.max(1, height - frame.fixedHeight) / (size.height + frame.scaledHeight)) * 100) / 100));
+    return Math.max(MIN_FIT_ZOOM, Math.min(3, Math.floor(Math.min(Math.max(1, width - frame.fixedWidth) / (size.width + frame.scaledWidth), Math.max(1, height - frame.fixedHeight) / (size.height + frame.scaledHeight)) * 100) / 100));
   });
 }
 
