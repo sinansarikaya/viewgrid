@@ -1,4 +1,4 @@
-# Store submission copy · 1.0.4
+# Store submission copy · 1.1.0
 
 Use the matching localized text for Chrome Web Store and Firefox AMO. These descriptions are prepared copy; this file does not publish a store update.
 
@@ -15,7 +15,8 @@ Telefon, tablet ve masaüstü düzenlerini tek sekmede yan yana test edin. ViewG
 Arayüz ve raporlar İngilizce, Türkçe ve Norveççe Bokmål destekler.
 
 Duyarlı tasarım testi
-- 21 cihaz profili, 5 hazır set, özel boyutlar ve 16'ya kadar görünüm.
+- 32 cihaz profili, 5 hazır set, özel boyutlar ve 16'ya kadar görünüm.
+- Sayfa üstü cihaz (Alt+Shift+D), video kayıt editörü, çerçeveli mockup ekran görüntüsü ve cihaz başına mobil sinyaller.
 - Grid, satır, sütun veya serbest yerleşim; yön değiştirme, zoom, hizalama ve odak modu.
 - Kaydırma, tıklama, gezinme, yenileme ve isteğe bağlı giriş/form/tuş senkronizasyonu; kanallar ayrı yönetilir.
 
@@ -45,7 +46,8 @@ Test phone, tablet and desktop layouts side by side in one tab. ViewGrid is a fr
 The interface and reports support English, Turkish and Norwegian Bokmål.
 
 Responsive testing
-- 21 device profiles, 5 preset sets, custom sizes and up to 16 viewports.
+- 32 device profiles, 5 preset sets, custom sizes and up to 16 viewports.
+- Device on the page (Alt+Shift+D), a video recording editor, framed mockup screenshots and per-device mobile signals.
 - Grid, row, column or free layouts; rotation, zoom, alignment and focus mode.
 - Scroll, click, navigation, reload and optional input/form/key synchronization, with independent channel controls.
 
@@ -75,7 +77,8 @@ Test oppsett for mobil, nettbrett og datamaskin side om side i én fane. ViewGri
 Grensesnittet og rapportene støtter engelsk, tyrkisk og norsk bokmål.
 
 Testing av responsivt design
-- 21 enhetsprofiler, 5 forhåndsdefinerte sett, egne størrelser og opptil 16 visninger.
+- 32 enhetsprofiler, 5 forhåndsdefinerte sett, egne størrelser og opptil 16 visninger.
+- Enhet over siden (Alt+Shift+D), videoopptaksredigerer, skjermbilder med enhetsramme og mobile signaler per enhet.
 - Rutenett, rad, kolonne eller fri plassering; rotasjon, zoom, justering og fokusmodus.
 - Synkronisering av rulling, klikk, navigasjon, oppdatering og valgfrie inndata/skjemaer/tastetrykk, med separate kanalvalg.
 
@@ -102,7 +105,8 @@ Unntak for innramming krever bekreftede arbeidsområdefaner. Firefox fjerner XFO
 
 - Use each short description in its matching locale (all are within 132 characters).
 - Upload the matching Chromium or Firefox package; provide the source ZIP for AMO review.
-- Verify manifest version 1.0.4 and SHA256SUMS; retain historical release assets.
+- Verify manifest version 1.1.0 and SHA256SUMS; retain historical release assets.
+- Answer the store privacy and permission questions from docs/PRIVACY.md (page overlay, framing exceptions, mobile signals, recording).
 - Link the privacy policy and retain Firefox/ESR and OS smoke-test evidence.
 - Store review/publication is independent of GitHub release publication.
 
