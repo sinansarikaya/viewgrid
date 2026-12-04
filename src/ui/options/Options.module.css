@@ -1,0 +1,66 @@
+:global(html),
+:global(body),
+:global(#root) {
+  height: auto;
+  min-height: 100%;
+  overflow: auto;
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 24px 16px;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 16px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.title {
+  margin: 0;
+  font-size: 16px;
+}
+
+.heading {
+  margin: 0;
+  font-size: 14px;
+}
+
+.list {
+  margin: 0;
+  padding-left: 18px;
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.9;
+  overflow-wrap: anywhere;
+}
+
+.muted,
+.error,
+.confirmText {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.muted { color: var(--text-dim); }
+.muted:empty,
+.error:empty { display: none; }
+.error { color: var(--error); }
+
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  width: 100%;
+}
+
+.confirm { min-width: 96px; }

@@ -1,5 +1,7 @@
 import { requestCapture } from './bridge';
 import { captureTiles } from '../../core/capture/tiles';
+import { computeMockupLayout, renderMockupToCanvas } from '../../core/capture/mockup';
+import type { DeviceProfile, Orientation } from '../../core/types';
 let busy = false;
 export function isCapturing() { return busy; }
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
@@ -21,7 +23,9 @@ export async function captureViewport(content: HTMLElement): Promise<Blob> {
   let ancestor: HTMLElement | null = frame;
   while (ancestor) { restored.set(ancestor, ancestor.getAttribute('style')); ancestor = ancestor.parentElement; }
   const sheet = document.createElement('style');
-  sheet.textContent = 'body[data-viewgrid-capture] * { visibility:hidden !important; } body[data-viewgrid-capture] iframe[data-viewgrid-capture-frame] { visibility:visible !important; }';
+  // Transitions outrank !important in the cascade, so a `transition: all` control would stay visible
+  // while it animates to hidden and leak into the capture. Disable transitions and animations first.
+  sheet.textContent = 'body[data-viewgrid-capture] * { visibility:hidden !important; transition:none !important; animation:none !important; } body[data-viewgrid-capture] iframe[data-viewgrid-capture-frame] { visibility:visible !important; }';
   document.head.appendChild(sheet);
   busy = true;
   const cancel = { value: false };
@@ -30,12 +34,15 @@ export async function captureViewport(content: HTMLElement): Promise<Blob> {
   try {
     document.body.dataset.viewgridCapture = 'true';
     for (const el of restored.keys()) {
-      for (const [k, v] of Object.entries({ overflow: 'visible', transform: 'none', filter: 'none', 'backdrop-filter': 'none', perspective: 'none', contain: 'none', 'clip-path': 'none', 'border-radius': '0' })) el.style.setProperty(k, v, 'important');
+      // Neutralise every ancestor property that either becomes the containing block of the fixed frame
+      // (transform, will-change, container-type, ...) or clips its painting (overflow, clip-path, masks);
+      // otherwise the capture shows the workspace canvas instead of the page.
+      for (const [k, v] of Object.entries({ overflow: 'visible', transform: 'none', filter: 'none', 'backdrop-filter': 'none', perspective: 'none', contain: 'none', 'container-type': 'normal', 'will-change': 'auto', 'clip-path': 'none', mask: 'none', '-webkit-mask-image': 'none', 'border-radius': '0' })) el.style.setProperty(k, v, 'important');
     }
     document.documentElement.style.setProperty('overflow', 'hidden', 'important');
     document.body.style.setProperty('overflow', 'hidden', 'important');
     frame.dataset.viewgridCaptureFrame = 'true';
-    for (const [k, v] of Object.entries({ position: 'fixed', left: '0', top: '0', margin: '0', border: '0', 'z-index': '2147483647', 'transform-origin': 'top left' })) frame.style.setProperty(k, v, 'important');
+    for (const [k, v] of Object.entries({ position: 'fixed', left: '0', top: '0', margin: '0', border: '0', width: `${width}px`, height: `${height}px`, 'z-index': '2147483647', 'transform-origin': 'top left' })) frame.style.setProperty(k, v, 'important');
     const canvas = document.createElement('canvas');
     let scale = 1;
     for (const tile of tiles) {
@@ -59,4 +66,45 @@ export async function captureViewport(content: HTMLElement): Promise<Blob> {
     delete frame.dataset.viewgridCaptureFrame; delete document.body.dataset.viewgridCapture;
     sheet.remove(); window.removeEventListener('keydown', onKey, true); busy = false;
   }
+}
+
+/** Wraps an already captured viewport PNG blob inside a high-resolution device frame mockup. */
+export async function composeFramedMockup(
+  screenBlob: Blob,
+  profile: Pick<DeviceProfile, 'id' | 'category' | 'deviceFrame'>,
+  orientation: Orientation,
+  finish?: string,
+): Promise<Blob> {
+  const url = URL.createObjectURL(screenBlob);
+  try {
+    const img = await loadImage(url);
+    const layout = computeMockupLayout({
+      screenWidth: img.naturalWidth,
+      screenHeight: img.naturalHeight,
+      profile,
+      orientation,
+    });
+    const canvas = document.createElement('canvas');
+    canvas.width = layout.canvasWidth;
+    canvas.height = layout.canvasHeight;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Canvas 2D context unavailable');
+    renderMockupToCanvas(ctx, img, layout, finish);
+    return await new Promise<Blob>((resolve, reject) =>
+      canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('PNG encoding failed'))), 'image/png'),
+    );
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+/** Captures a viewport and composites it inside its device mockup frame. */
+export async function captureFramedViewport(
+  content: HTMLElement,
+  profile: Pick<DeviceProfile, 'id' | 'category' | 'deviceFrame'>,
+  orientation: Orientation,
+  finish?: string,
+): Promise<Blob> {
+  const raw = await captureViewport(content);
+  return composeFramedMockup(raw, profile, orientation, finish);
 }

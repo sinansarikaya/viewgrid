@@ -119,7 +119,7 @@ export const Tooltip: React.FC<TooltipProps> = ({
   const trigger = React.cloneElement(children, {
     ref: (node: HTMLElement | null) => {
       triggerRef.current = node;
-      const originalRef = (children as any).ref;
+      const originalRef = (children as React.ReactElement & { ref?: React.RefCallback<HTMLElement> | React.MutableRefObject<HTMLElement | null> | null }).ref;
       if (typeof originalRef === 'function') {
         originalRef(node);
       } else if (originalRef && typeof originalRef === 'object') {

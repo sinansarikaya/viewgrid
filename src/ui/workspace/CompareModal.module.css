@@ -93,25 +93,9 @@
 }
 
 .selectGroup select {
-  background: var(--panel-2);
-  border: 1px solid var(--border);
-  color: var(--text);
-  border-radius: 6px;
-  padding: 4px 8px;
-  font-size: 12px;
   max-width: 170px;
-  outline: none;
-  color-scheme: dark;
 }
 
-:root[data-theme='light'] .selectGroup select {
-  color-scheme: light;
-}
-
-.selectGroup select option {
-  background-color: var(--panel-2);
-  color: var(--text);
-}
 
 .actionBtn {
   background: rgba(255, 255, 255, 0.08);
@@ -618,3 +602,38 @@
   max-width: 500px;
 }
 
+
+/* ==========================================================================
+   Geometry from the numeric custom properties set on the overlay (useGeometryClass).
+   ========================================================================== */
+.accentText { color: var(--accent); }
+.dropTitle { margin: 0; font-size: 16px; }
+.dropText { margin: 0; font-size: 12px; line-height: 1.5; color: var(--text-dim); }
+.inlineRow { display: flex; align-items: center; gap: 6px; }
+.snapPillActive { color: var(--accent); background: var(--accent-soft); border-color: var(--accent-border); font-weight: 700; }
+
+.liveFrame { display: block; border: 0; transform-origin: top left; }
+.overlay[data-dragging='true'] .liveFrame { pointer-events: none; }
+
+.paneA { width: calc(var(--vg-split) * 1%); }
+.paneB { width: calc((100 - var(--vg-split)) * 1%); }
+.dividerAt { left: calc(var(--vg-split) * 1%); }
+
+.splitBoxA { width: calc(var(--vg-a-w) * var(--vg-split-scale-a) * 1px); height: calc(var(--vg-a-h) * var(--vg-split-scale-a) * 1px); }
+.splitBoxB { width: calc(var(--vg-b-w) * var(--vg-split-scale-b) * 1px); height: calc(var(--vg-b-h) * var(--vg-split-scale-b) * 1px); }
+.frameSplitA { width: calc(var(--vg-a-w) * 1px); height: calc(var(--vg-a-h) * 1px); transform: scale(var(--vg-split-scale-a)); }
+.frameSplitB { width: calc(var(--vg-b-w) * 1px); height: calc(var(--vg-b-h) * 1px); transform: scale(var(--vg-split-scale-b)); }
+
+.sideBoxA,
+.figmaBox { width: calc(var(--vg-a-w) * var(--vg-side-scale-a) * 1px); height: calc(var(--vg-a-h) * var(--vg-side-scale-a) * 1px); }
+.sideBoxB { width: calc(var(--vg-b-w) * var(--vg-side-scale-b) * 1px); height: calc(var(--vg-b-h) * var(--vg-side-scale-b) * 1px); }
+.frameSideA { width: calc(var(--vg-a-w) * 1px); height: calc(var(--vg-a-h) * 1px); transform: scale(var(--vg-side-scale-a)); }
+.frameSideB { width: calc(var(--vg-b-w) * 1px); height: calc(var(--vg-b-h) * 1px); transform: scale(var(--vg-side-scale-b)); }
+
+.curtainSize { width: calc(var(--vg-curtain-w) * 1px); height: calc(var(--vg-curtain-h) * 1px); }
+.frameCurtainA { width: calc(var(--vg-a-w) * 1px); height: calc(var(--vg-curtain-h) / var(--vg-curtain-scale) * 1px); transform: scale(var(--vg-curtain-scale)); }
+.frameCurtainB { width: calc(var(--vg-b-w) * 1px); height: calc(var(--vg-curtain-h) / var(--vg-curtain-scale) * 1px); transform: scale(var(--vg-curtain-scale)); }
+
+.figmaOverlayFill { opacity: var(--vg-figma-opacity); }
+.overlay[data-blend='difference'] .figmaOverlayFill { mix-blend-mode: difference; }
+.overlay[data-blend='overlay'] .figmaOverlayFill { mix-blend-mode: overlay; }

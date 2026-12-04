@@ -1,11 +1,8 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Icon } from '../common/Icon';
 import { Tooltip } from '../common/Tooltip';
-import { useFitTracking } from './useFitTracking';
-import { useReorderMotion } from './useReorderMotion';
 import s from './styles.module.css';
 import { useStore } from './store';
-import { ViewportCard } from './ViewportCard';
 import { DevicePicker } from './DevicePicker';
 import { IssuesDrawer } from './IssuesDrawer';
 import {
@@ -15,28 +12,47 @@ import {
   grantHostAccess,
   injectAgents,
   sendAgentCmd,
+  workspaceHello,
+  workspaceMessage,
 } from './bridge';
 import { startScan } from './scan';
 import { groupIssues, primaryIssues } from '../../core/issues/report';
-import { captureViewport, isCapturing } from './capture';
+import { captureFramedViewport, captureViewport, isCapturing } from './capture';
+import { isRecording, startWorkspaceRecording, stopWorkspaceRecording, subscribeRecording } from './recording';
+import { saveFullPageCapture } from './fullpage';
+import { offerCapture } from './capture-actions';
+import { CaptureActionBar } from './CaptureActionBar';
+import { RecordingEditor } from './RecordingEditor';
 import { LoopGuard } from '../../core/sync/protocol';
-import { effectiveSize, gridColumns, canAutoAlignViewports, calculateSnapGuides, type GuideLine, type Bounds } from '../../core/workspace/layout';
-import type { AlignItemsMode, JustifyContentMode } from '../../core/types';
-import { ZOOM_PRESETS } from '../../core/types';
+import { effectiveSize, canAutoAlignViewports } from '../../core/workspace/layout';
+import {
+  DEFAULT_CANVAS_VIEW,
+  DEFAULT_GRID_CONFIGURATION,
+  DEFAULT_INSPECTOR_VIEW,
+  type AlignItemsMode,
+  type JustifyContentMode,
+} from '../../core/types';
+import { clampCanvasZoom } from '../../core/workspace/stage';
 import { getTranslation, type Language } from './i18n';
 import { Toast } from './Toast';
 import { SettingsModal } from './SettingsModal';
 import { BenchmarkModal } from './BenchmarkModal';
-import { workspaceHello, workspaceMessage } from './bridge';
 import { CompareModal } from './CompareModal';
 import { b } from '../../platform/browser';
+import { safeHttpUrl } from '../../core/security/framing';
 import { Button } from '../common/Button';
 import { WorkspaceSidebar } from './WorkspaceSidebar';
 import { WorkspaceActions } from './WorkspaceActions';
+import { WorkspaceCanvas } from './WorkspaceCanvas';
+import { InspectorPanel } from './InspectorPanel';
 import { AnalysisPanel } from './AnalysisPanel';
 import { AnimatedPresence } from '../common/AnimatedPresence';
 import { sanitizeReportScreenshot, MAX_REPORT_SCREENSHOT_BYTES, type ReportScreenshot } from '../../core/reports/screenshots';
 import { loadBuildFingerprint } from '../../lib/api/build-info';
+import { BUILTIN_PRESETS } from '../../core/devices/builtin';
+import { Select } from '../common/Select';
+import { Slider } from '../common/Slider';
+import { TextInput } from '../common/TextInput';
 
 function matchesShortcut(e: KeyboardEvent, comboStr?: string): boolean {
   if (!comboStr) return false;
@@ -56,79 +72,51 @@ function matchesShortcut(e: KeyboardEvent, comboStr?: string): boolean {
   return e.key.toLowerCase() === mainKey;
 }
 
+const QUICK_GRIDS: { label: string; columns: number; rows: number }[] = [
+  { label: '2×2', columns: 2, rows: 2 },
+  { label: '3×2', columns: 3, rows: 2 },
+  { label: '4×2', columns: 4, rows: 2 },
+  { label: '4×3', columns: 4, rows: 3 },
+];
+
 export function App({ hub: _hub }: { hub: LoopGuard }) {
   const st = useStore();
   const t = getTranslation(st.language);
-  useFitTracking();
-  React.useLayoutEffect(() => {
-    if (!st.starterFitPending) return;
-    st.fitToScreen();
-    useStore.setState({ starterFitPending: false });
-  }, [st.starterFitPending, st.fitToScreen]);
-  const canvasRef = useRef<HTMLDivElement>(null);
+  const recordingActive = useSyncExternalStore(subscribeRecording, isRecording);
+
+  const canvasRef = useRef<HTMLElement>(null);
   const contentRefs = useRef(new Map<string, HTMLElement>());
   const [menuOpen, setMenuOpen] = useState(false);
+  const [presetsMenuOpen, setPresetsMenuOpen] = useState(false);
   const [saveName, setSaveName] = useState('');
+  const [panMode, setPanMode] = useState(false);
+  const [fitRequest, setFitRequest] = useState(0);
   const [analysisSection, setAnalysisSection] = useState<'performance' | 'seo' | 'reports' | 'geo' | null>(null);
   const version = b.runtime.getManifest().version || 'unknown';
   const [build, setBuild] = useState('');
 
-  useEffect(() => {
-    let mounted = true;
-    void loadBuildFingerprint().then(fingerprint => {
-      if (mounted && fingerprint) setBuild(fingerprint);
-    });
-    return () => { mounted = false; };
+  const canvasState = st.model.canvas ?? DEFAULT_CANVAS_VIEW;
+  const gridConfig = st.model.grid ?? DEFAULT_GRID_CONFIGURATION;
+  const inspectorState = st.model.inspector ?? DEFAULT_INSPECTOR_VIEW;
+
+  const requestFit = useCallback(() => {
+    useStore.getState().setCanvasState({ autoFit: true });
+    setFitRequest((n) => n + 1);
   }, []);
 
-  // Enforce initial scroll to top on launch (prevents browser/iframe from yanking down)
-  const userInteracted = useRef(false);
+  React.useLayoutEffect(() => {
+    if (!st.starterFitPending) return;
+    setFitRequest((n) => n + 1);
+    useStore.setState({ starterFitPending: false });
+  }, [st.starterFitPending]);
 
   useEffect(() => {
-    if ('scrollRestoration' in window.history) {
-      window.history.scrollRestoration = 'manual';
-    }
-
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-
-    // Detect actual user intent to scroll
-    const onUserGesture = () => {
-      userInteracted.current = true;
-    };
-
-    canvas.addEventListener('wheel', onUserGesture, { passive: true });
-    canvas.addEventListener('pointerdown', onUserGesture, { passive: true });
-    canvas.addEventListener('touchstart', onUserGesture, { passive: true });
-    canvas.addEventListener('keydown', onUserGesture, { passive: true });
-
-    // If an iframe hash navigation or focus tries to scroll the canvas before user touches it, clamp back to top
-    const onScroll = () => {
-      if (!userInteracted.current) {
-        canvas.scrollTop = 0;
-        canvas.scrollLeft = 0;
-      }
-    };
-
-    canvas.addEventListener('scroll', onScroll, { passive: false });
-
-    // Also enforce initial 0 at milestones while iframes load
-    const timers = [0, 50, 150, 300, 600, 1000, 1500, 2500].map((ms) =>
-      window.setTimeout(() => {
-        if (!userInteracted.current && canvas) {
-          canvas.scrollTop = 0;
-          canvas.scrollLeft = 0;
-        }
-      }, ms)
-    );
-
+    let mounted = true;
+    void loadBuildFingerprint().then((fingerprint) => {
+      if (mounted && fingerprint) setBuild(fingerprint);
+    });
     return () => {
-      canvas.removeEventListener('wheel', onUserGesture);
-      canvas.removeEventListener('pointerdown', onUserGesture);
-      canvas.removeEventListener('touchstart', onUserGesture);
-      canvas.removeEventListener('keydown', onUserGesture);
-      canvas.removeEventListener('scroll', onScroll);
-      timers.forEach(window.clearTimeout);
+      mounted = false;
     };
   }, []);
 
@@ -143,10 +131,11 @@ export function App({ hub: _hub }: { hub: LoopGuard }) {
     else if (state.scannedAt || state.scanning) state.setDrawerOpen(true);
     else void startScan();
   }, []);
+
   const captureReportViewport = useCallback(async (): Promise<ReportScreenshot> => {
     const state = useStore.getState();
-    const visible = state.visibleViewports().filter(viewport => !viewport.minimized);
-    const viewport = visible.find(viewport => viewport.id === state.focusedId) ?? visible[0];
+    const visible = state.visibleViewports().filter((viewport) => !viewport.minimized);
+    const viewport = visible.find((viewport) => viewport.id === state.focusedId) ?? visible[0];
     const content = viewport && contentRefs.current.get(viewport.id);
     if (!viewport || !content || isCapturing()) throw new Error('REPORT_SCREENSHOT_UNAVAILABLE');
     const device = state.profileOf(viewport);
@@ -156,37 +145,77 @@ export function App({ hub: _hub }: { hub: LoopGuard }) {
     if (blob.size > MAX_REPORT_SCREENSHOT_BYTES) throw new Error('REPORT_SCREENSHOT_TOO_LARGE');
     const pngDataUrl = await new Promise<string>((resolve, reject) => {
       const reader = new FileReader();
-      reader.onload = () => typeof reader.result === 'string' ? resolve(reader.result) : reject(new Error('REPORT_SCREENSHOT_ENCODING_FAILED'));
+      reader.onload = () =>
+        typeof reader.result === 'string' ? resolve(reader.result) : reject(new Error('REPORT_SCREENSHOT_ENCODING_FAILED'));
       reader.onerror = () => reject(new Error('REPORT_SCREENSHOT_ENCODING_FAILED'));
       reader.readAsDataURL(blob);
     });
-    return sanitizeReportScreenshot({ viewportName: device.name, previewUrl: configuredUrl, cssWidth: size.width, cssHeight: size.height, capturedAt: new Date().toISOString(), pngDataUrl });
+    return sanitizeReportScreenshot({
+      viewportName: device.name,
+      previewUrl: configuredUrl,
+      cssWidth: size.width,
+      cssHeight: size.height,
+      capturedAt: new Date().toISOString(),
+      pngDataUrl,
+    });
   }, []);
+
   const shotOne = useCallback(async (viewportId: string) => {
-    const state = useStore.getState(), tr = getTranslation(state.language);
-    const v = state.model.viewports.find(v => v.id === viewportId), el = contentRefs.current.get(viewportId);
+    const state = useStore.getState();
+    const tr = getTranslation(state.language);
+    const v = state.model.viewports.find((vp) => vp.id === viewportId);
+    const el = contentRefs.current.get(viewportId);
     if (!v || !el || isCapturing()) return;
     try {
-      const blob = await captureViewport(el), p = state.profileOf(v);
+      const blob = await captureViewport(el);
+      const p = state.profileOf(v);
       const { width, height } = effectiveSize(p, v.orientation);
-      downloadBlob(blob, captureFileName({ device: p.name, w: width, h: height, ext: 'png' }));
+      offerCapture(blob, captureFileName({ device: p.name, w: width, h: height, ext: 'png' }));
       state.showToast(tr.screenshotSaved);
-    } catch (e) { state.showToast(`${tr.screenshotFailed}: ${(e as Error).message}`); }
+    } catch (e) {
+      state.showToast(`${tr.screenshotFailed}: ${(e as Error).message}`);
+    }
+  }, []);
+
+  const shotFramed = useCallback(async () => {
+    const state = useStore.getState();
+    const tr = getTranslation(state.language);
+    const visible = state.visibleViewports().filter((vp) => !vp.minimized);
+    const v = visible.find((vp) => vp.id === state.focusedId) ?? visible[0];
+    const el = v ? contentRefs.current.get(v.id) : undefined;
+    if (!v || !el || isCapturing()) {
+      if (!v) state.showToast(tr.compareSelectHint);
+      return;
+    }
+    try {
+      const p = state.profileOf(v);
+      const blob = await captureFramedViewport(el, p, v.orientation, v.frameFinish);
+      const { width, height } = effectiveSize(p, v.orientation);
+      offerCapture(blob, captureFileName({ device: `${p.name}-framed`, w: width, h: height, ext: 'png' }));
+      state.showToast(tr.framedScreenshotSaved);
+    } catch (e) {
+      state.showToast(`${tr.screenshotFailed}: ${(e as Error).message}`);
+    }
   }, []);
 
   const shotAll = useCallback(async () => {
     if (isCapturing()) return;
-    const state = useStore.getState(), tr = getTranslation(state.language);
+    const state = useStore.getState();
+    const tr = getTranslation(state.language);
     let completed = 0;
     try {
-      for (const v of state.visibleViewports().filter(v => !v.minimized)) {
-        const el = contentRefs.current.get(v.id); if (!el) continue;
-        const blob = await captureViewport(el), p = state.profileOf(v);
+      for (const v of state.visibleViewports().filter((vp) => !vp.minimized)) {
+        const el = contentRefs.current.get(v.id);
+        if (!el) continue;
+        const blob = await captureViewport(el);
+        const p = state.profileOf(v);
         const { width, height } = effectiveSize(p, v.orientation);
         downloadBlob(blob, captureFileName({ device: p.name, w: width, h: height, ext: 'png', index: completed++ }));
       }
       state.showToast(`${completed} ${tr.allScreenshotsSaved}`);
-    } catch (e) { state.showToast(`${tr.screenshotFailed} (${completed} saved): ${(e as Error).message}`); }
+    } catch (e) {
+      state.showToast(`${tr.screenshotFailed} (${completed} saved): ${(e as Error).message}`);
+    }
   }, []);
 
   const shotWorkspace = useCallback(async () => {
@@ -194,10 +223,45 @@ export function App({ hub: _hub }: { hub: LoopGuard }) {
     const tr = getTranslation(sState.language);
     try {
       const blob = await fullCaptureBlob('png');
-      downloadBlob(blob, captureFileName({ device: 'workspace', w: window.innerWidth, h: window.innerHeight, ext: 'png' }));
+      offerCapture(blob, captureFileName({ device: 'workspace', w: window.innerWidth, h: window.innerHeight, ext: 'png' }));
       sState.showToast(tr.workspaceScreenshotSaved);
     } catch (e) {
       sState.showToast(`${tr.screenshotFailed}: ${(e as Error).message}`);
+    }
+  }, []);
+
+  const toggleRecording = useCallback(async () => {
+    const sState = useStore.getState();
+    if (isRecording()) {
+      stopWorkspaceRecording();
+      return;
+    }
+    const message = await startWorkspaceRecording(sState.model.name || 'workspace', sState.language);
+    if (message) sState.showToast(message);
+  }, []);
+
+  const shotFullPage = useCallback(async () => {
+    const sState = useStore.getState();
+    const visible = sState.visibleViewports().filter((v) => !v.minimized);
+    const viewport = visible.find((v) => v.id === sState.focusedId) ?? visible[0];
+    const frame = viewport && contentRefs.current.get(viewport.id)?.querySelector('iframe');
+    if (!viewport || !frame) {
+      sState.showToast(
+        sState.language === 'tr' ? 'Önce bir cihaz seçin' : sState.language === 'no' ? 'Velg en enhet først' : 'Select a device first',
+      );
+      return;
+    }
+    try {
+      const { width, height } = await saveFullPageCapture(frame, sState.profileOf(viewport).name);
+      sState.showToast(
+        sState.language === 'tr'
+          ? `Tam sayfa kaydedildi (${width}×${height})`
+          : sState.language === 'no'
+          ? `Hel side lagret (${width}×${height})`
+          : `Full page saved (${width}×${height})`,
+      );
+    } catch (e) {
+      sState.showToast(`${getTranslation(sState.language).screenshotFailed}: ${(e as Error).message}`);
     }
   }, []);
 
@@ -207,18 +271,15 @@ export function App({ hub: _hub }: { hub: LoopGuard }) {
   }, []);
 
   const handleScrollToTopAll = useCallback(() => {
-    if (canvasRef.current) {
-      canvasRef.current.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
-    }
+    requestFit();
     sendAgentCmd('all', 'scrollToTop');
-  }, []);
+  }, [requestFit]);
 
-  // Ping background to register workspace tabId reliably
   useEffect(() => {
     void workspaceHello();
   }, [st.model.url]);
 
-  // —— keyboard map (docs/UX.md §6 MVP subset) ——
+  // Keyboard shortcuts
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (isCapturing()) return;
@@ -226,13 +287,45 @@ export function App({ hub: _hub }: { hub: LoopGuard }) {
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       const sState = useStore.getState();
       if (document.querySelector('[role="dialog"]') || sState.settingsOpen || sState.compareOpen || sState.pickerOpen || sState.benchmarkOpen) return;
+
       const key = e.key.toLowerCase();
+      const mod = e.ctrlKey || e.metaKey;
+
+      if (mod && key === 'z' && !e.shiftKey) {
+        e.preventDefault();
+        sState.undo();
+        return;
+      }
+      if ((mod && key === 'z' && e.shiftKey) || (mod && key === 'y')) {
+        e.preventDefault();
+        sState.redo();
+        return;
+      }
+      if (mod && (key === '=' || key === '+')) {
+        e.preventDefault();
+        const z = (sState.model.canvas ?? DEFAULT_CANVAS_VIEW).zoom;
+        sState.setCanvasZoom(clampCanvasZoom(Math.round((z + 0.1) * 100) / 100));
+        return;
+      }
+      if (mod && key === '-') {
+        e.preventDefault();
+        const z = (sState.model.canvas ?? DEFAULT_CANVAS_VIEW).zoom;
+        sState.setCanvasZoom(clampCanvasZoom(Math.round((z - 0.1) * 100) / 100));
+        return;
+      }
+      if (mod && key === '0') {
+        e.preventDefault();
+        sState.setCanvasState({ zoom: 1, pan: { x: 24, y: 24 }, autoFit: false });
+        return;
+      }
+
       if (e.key === 'Escape') {
         sState.setPickerOpen(false);
         sState.setDrawerOpen(false);
         sState.setCompareOpen(false);
         sState.setSettingsOpen(false);
         setMenuOpen(false);
+        setPresetsMenuOpen(false);
         return;
       }
 
@@ -243,7 +336,7 @@ export function App({ hub: _hub }: { hub: LoopGuard }) {
         sState.setCompareOpen(!sState.compareOpen);
       } else if (key === '?' || (e.shiftKey && key === '/')) {
         e.preventDefault();
-        sState.showToast('Shortcuts: [A] Add device • [D] Compare • [S] Sync • [G] Grid • [F] Focus • [O] Rotate • [C] Capture • [1-9] Select');
+        sState.showToast('Shortcuts: [A] Add • [D] Compare • [S] Sync • [G] Layout • [F] Focus • [O] Rotate • [C] Capture • [Ctrl+Z] Undo • [1-9] Select');
       } else if (matchesShortcut(e, sc.addDevice || 'a')) {
         e.preventDefault();
         sState.setPickerOpen(true);
@@ -288,201 +381,123 @@ export function App({ hub: _hub }: { hub: LoopGuard }) {
   }, [shotOne, shotAll, doScan, handleHardReload]);
 
   const visible = st.visibleViewports();
-  useReorderMotion(visible.map(viewport=>viewport.id).join('|'),st.model.layout);
-  const canvasClass =
-    st.model.layout === 'grid'
-      ? s.canvasGrid
-      : st.model.layout === 'row'
-      ? s.canvasRow
-      : st.model.layout === 'col'
-      ? s.canvasCol
-      : s.canvasFree;
-
-  const [dragState, setDragState] = useState<{
-    draggingId: string | null;
-    targetIndex: number | null;
-  }>({
-    draggingId: null,
-    targetIndex: null,
-  });
-  const dragRef=useRef(dragState);
-  const pointerCleanup=useRef<(()=>void)|null>(null);
-  useEffect(()=>()=>pointerCleanup.current?.(),[]);
-
-  const handleDragStart = useCallback((id: string) => {
-    dragRef.current={draggingId:id,targetIndex:null};setDragState(dragRef.current);
-  }, []);
-
-  const handleDragEnd = useCallback(() => {
-    dragRef.current={draggingId:null,targetIndex:null};setDragState(dragRef.current);
-  }, []);
-
-  const handleDragOverCard = useCallback((idx: number) => {
-    if(dragRef.current.targetIndex===idx)return;
-    dragRef.current={...dragRef.current,targetIndex:idx};setDragState(dragRef.current);
-  }, []);
-
-  const handleDropCard = useCallback((idx: number) => {
-    const state=useStore.getState(),target=state.visibleViewports()[idx];
-    if(state.model.layout!=='free' && target && dragRef.current.draggingId && target.id!==dragRef.current.draggingId) state.reorderById(dragRef.current.draggingId,target.id);
-    handleDragEnd();
-  }, [handleDragEnd]);
-
-  const handlePointerReorder=useCallback((id:string,event:React.PointerEvent<HTMLButtonElement>)=>{
-    if(event.button!==0)return;
-    event.preventDefault();event.stopPropagation();
-    pointerCleanup.current?.();
-    const handle=event.currentTarget,start={x:event.clientX,y:event.clientY};
-    handle.setPointerCapture(event.pointerId);
-    let moving=false;
-    const move=(pointer:PointerEvent)=>{
-      if(pointer.pointerId!==event.pointerId)return;
-      if(!moving && Math.hypot(pointer.clientX-start.x,pointer.clientY-start.y)<6)return;
-      if(!moving){moving=true;handleDragStart(id);}
-      const cards=[...document.querySelectorAll<HTMLElement>('main [data-viewport-id]')];
-      const index=cards.findIndex(card=>{const b=card.getBoundingClientRect();return pointer.clientX>=b.left && pointer.clientX<=b.right && pointer.clientY>=b.top && pointer.clientY<=b.bottom;});
-      handleDragOverCard(index);
-    };
-    const cleanup=()=>{
-      document.removeEventListener('pointermove',move);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',cancel);document.removeEventListener('keydown',key);
-      if(handle.hasPointerCapture(event.pointerId))handle.releasePointerCapture(event.pointerId);
-      pointerCleanup.current=null;
-    };
-    const up=(pointer:PointerEvent)=>{if(pointer.pointerId!==event.pointerId)return;cleanup();if(moving)handleDropCard(dragRef.current.targetIndex??-1);};
-    const abort=()=>{cleanup();handleDragEnd();};
-    const cancel=(pointer:PointerEvent)=>{if(pointer.pointerId===event.pointerId)abort();};
-    const key=(keyboard:KeyboardEvent)=>{if(keyboard.key==='Escape')abort();};
-    pointerCleanup.current=cleanup;
-    document.addEventListener('pointermove',move);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',cancel);document.addEventListener('keydown',key);
-  },[handleDragStart,handleDragOverCard,handleDropCard,handleDragEnd]);
-
-  const [activeGuides, setActiveGuides] = useState<GuideLine[]>([]);
-
-  const handleFreeDrag = useCallback(
-    (id: string, startEvent: React.MouseEvent<HTMLDivElement>) => {
-      const sState = useStore.getState();
-      const targetVp = sState.model.viewports.find((v) => v.id === id);
-      if (!targetVp) return;
-
-      const cardEl = contentRefs.current.get(id)?.closest(`.${s.card}`) as HTMLElement;
-      const canvasEl = canvasRef.current;
-      if (!canvasEl || !cardEl) return;
-
-      const canvasRect = canvasEl.getBoundingClientRect();
-      const cardRect = cardEl.getBoundingClientRect();
-
-      const initialX = targetVp.position?.x ?? Math.round(cardRect.left - canvasRect.left + canvasEl.scrollLeft);
-      const initialY = targetVp.position?.y ?? Math.round(cardRect.top - canvasRect.top + canvasEl.scrollTop);
-
-      const startMouseX = startEvent.clientX;
-      const startMouseY = startEvent.clientY;
-
-      const visibleVps = sState.visibleViewports();
-      const otherBounds: Bounds[] = [];
-      visibleVps.forEach((v) => {
-        if (v.id === id) return;
-        const el = contentRefs.current.get(v.id)?.closest(`.${s.card}`) as HTMLElement;
-        if (!el) return;
-        const r = el.getBoundingClientRect();
-        const vx = v.position?.x ?? Math.round(r.left - canvasRect.left + canvasEl.scrollLeft);
-        const vy = v.position?.y ?? Math.round(r.top - canvasRect.top + canvasEl.scrollTop);
-        otherBounds.push({ id: v.id, x: vx, y: vy, width: r.width, height: r.height });
-      });
-
-      const onMouseMove = (e: MouseEvent) => {
-        const dx = e.clientX - startMouseX;
-        const dy = e.clientY - startMouseY;
-        const candX = Math.max(0, initialX + dx);
-        const candY = Math.max(0, initialY + dy);
-
-        const targetBounds = { x: candX, y: candY, width: cardRect.width, height: cardRect.height };
-        const snapped = calculateSnapGuides(targetBounds, otherBounds, 12);
-
-        sState.setPosition(id, { x: snapped.x, y: snapped.y });
-        setActiveGuides(snapped.guides);
-      };
-
-      const onMouseUp = () => {
-        window.removeEventListener('mousemove', onMouseMove);
-        window.removeEventListener('mouseup', onMouseUp);
-        setActiveGuides([]);
-      };
-
-      window.addEventListener('mousemove', onMouseMove);
-      window.addEventListener('mouseup', onMouseUp);
+  const uiText = {
+    tr: {
+      rulers: 'Cetvel',
+      undo: 'Geri al',
+      redo: 'Yinele',
+      saveLayout: 'Düzeni Kaydet',
+      presets: 'Hazır Düzenler',
+      inspector: 'Denetleyici',
+      panMode: 'Tuval kaydırma modu',
+      zoomOut: 'Tuvali uzaklaştır',
+      zoomIn: 'Tuvali yakınlaştır',
+      resetZoom: '100% sıfırla',
+      fit: 'Sığdır',
+      focus: 'Odak',
     },
-    [],
-  );
-
-
-  // Dynamic CSSOM stylesheet manager (eliminates all inline style JSX)
-  useEffect(() => {
-    let styleEl = document.getElementById('viewgrid-dynamic-geometry') as HTMLStyleElement | null;
-    if (!styleEl) {
-      styleEl = document.createElement('style');
-      styleEl.id = 'viewgrid-dynamic-geometry';
-      document.head.appendChild(styleEl);
-    }
-
-    const rules: string[] = [];
-
-    // 2. Free-form card positions & guides
-    if (st.model.layout === 'free') {
-      visible.forEach((v) => {
-        const px = Number.isFinite(v.position?.x) ? v.position!.x : 24;
-        const py = Number.isFinite(v.position?.y) ? v.position!.y : 24;
-        rules.push(`[data-vp-pos="${CSS.escape(v.id)}"] { left: ${px}px !important; top: ${py}px !important; }`);
-      });
-
-      activeGuides.forEach((g, i) => {
-        if (!Number.isFinite(g.pos)) return;
-        if (g.type === 'v') {
-          rules.push(`[data-guide-v="${i}"] { left: ${g.pos}px !important; }`);
-        } else {
-          rules.push(`[data-guide-h="${i}"] { top: ${g.pos}px !important; }`);
-        }
-      });
-    }
-
-    styleEl.textContent = rules.join('\n');
-
-    return () => {
-      styleEl?.remove();
-    };
-  }, [st.model.layout, visible, activeGuides]);
+    en: {
+      rulers: 'Rulers',
+      undo: 'Undo',
+      redo: 'Redo',
+      saveLayout: 'Save Layout',
+      presets: 'Presets',
+      inspector: 'Inspector',
+      panMode: 'Pan canvas mode',
+      zoomOut: 'Zoom canvas out',
+      zoomIn: 'Zoom canvas in',
+      resetZoom: 'Reset to 100%',
+      fit: 'Fit',
+      focus: 'Focus',
+    },
+    no: {
+      rulers: 'Linjaler',
+      undo: 'Angre',
+      redo: 'Gjør om',
+      saveLayout: 'Lagre oppsett',
+      presets: 'Maler',
+      inspector: 'Inspektør',
+      panMode: 'Panoreringsmodus',
+      zoomOut: 'Zoom lerret ut',
+      zoomIn: 'Zoom lerret inn',
+      resetZoom: 'Tilbakestill til 100%',
+      fit: 'Tilpass',
+      focus: 'Fokus',
+    },
+  }[st.language];
 
   return (
     <div className={s.app}>
-      {/* —— Top Toolbar —— */}
+      {/* —— Global Toolbar —— */}
       <header className={s.toolbar}>
         <span className={s.brand}>
-          ViewGrid <small data-testid="extension-version" className={s.versionTag}>v{version}</small>
+          <span className={s.brandMark} aria-hidden="true">
+            <Icon name="brandHex" size={18} />
+          </span>
+          <span className={s.brandName}>ViewGrid</span>
+          <small data-testid="extension-version" className={s.versionTag}>v{version}</small>
         </span>
-        <Button variant="default" className={s.iconBtn} title={t.back} aria-label={t.back} onClick={() => sendAgentCmd('all', 'back')}><Icon name="arrowLeft" /></Button>
-        <Button variant="default" className={s.iconBtn} title={t.forward} aria-label={t.forward} onClick={() => sendAgentCmd('all', 'forward')}><Icon name="arrowRight" /></Button>
-        <Button variant="default" className={s.iconBtn} title={t.reloadAll} aria-label={t.reloadAll} onClick={() => sendAgentCmd('all', 'reload')}><Icon name="refresh" /></Button>
-        <Button variant="default" className={s.iconBtn} title={t.hardReloadAll} aria-label={t.hardReloadAll} onClick={() => void handleHardReload()}><Icon name="trash" /></Button>
 
         {/* URL Bar — Keep as the very first input on the page for E2E selector compliance */}
         <div className={s.url}>
-          <input
-            placeholder={t.urlPlaceholder}
-            aria-label={t.urlPlaceholder}
-            value={st.urlDraft}
-            onChange={(e) => st.setUrlDraft(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                st.applyUrl(st.urlDraft);
-                void injectAgents();
-              }
+          <div className={s.urlInputWrap}>
+            <span className={s.urlPrefixIcon} aria-hidden="true">
+              <Icon name="link" size={14} />
+            </span>
+            <TextInput
+              placeholder={t.urlPlaceholder}
+              aria-label={t.urlPlaceholder}
+              value={st.urlDraft}
+              onChange={(e) => st.setUrlDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  st.applyUrl(st.urlDraft);
+                  void injectAgents();
+                }
+              }}
+            />
+            {st.urlDraft.trim().length > 0 && (
+              <span className={s.urlStatusIcon} aria-hidden="true">
+                <Icon name="checkCircle" size={15} />
+              </span>
+            )}
+          </div>
+          <Button
+            variant="primary"
+            className={s.goBtn}
+            onClick={() => {
+              st.applyUrl(st.urlDraft);
+              void injectAgents();
             }}
-          />
-          <Button variant="primary" onClick={() => { st.applyUrl(st.urlDraft); void injectAgents(); }}>{t.go}</Button>
+          >
+            <Icon name="play" size={11} /> {t.go}
+          </Button>
         </div>
+
+        <Button variant="default" className={s.iconBtn} title={t.back} aria-label={t.back} onClick={() => sendAgentCmd('all', 'back')}>
+          <Icon name="arrowLeft" />
+        </Button>
+        <Button variant="default" className={s.iconBtn} title={t.forward} aria-label={t.forward} onClick={() => sendAgentCmd('all', 'forward')}>
+          <Icon name="arrowRight" />
+        </Button>
+        <Button variant="default" className={s.iconBtn} title={t.reloadAll} aria-label={t.reloadAll} onClick={() => sendAgentCmd('all', 'reload')}>
+          <Icon name="refresh" />
+        </Button>
+        <Button variant="default" className={s.iconBtn} title={t.hardReloadAll} aria-label={t.hardReloadAll} onClick={() => void handleHardReload()}>
+          <Icon name="trash" />
+        </Button>
 
         <div className={s.sep} />
 
-        {/* Runtime info & Local mode */}
+        <Button
+          variant="primary"
+          disabled={!safeHttpUrl(st.model.url)}
+          title={st.language === 'tr' ? 'Siteyi normal sekmede, cihaz sayfanın üstünde olacak şekilde aç' : st.language === 'no' ? 'Åpne nettstedet i en vanlig fane med enheten over siden' : 'Open the site in a normal tab with the device on top of the page'}
+          onClick={() => void b.runtime.sendMessage({ type: 'vg/open-overlay-tab', url: st.model.url }).catch(() => st.showToast(st.language === 'tr' ? 'Sekme açılamadı' : st.language === 'no' ? 'Kunne ikke åpne fanen' : 'Could not open the tab'))}
+        >
+          <Icon name="deviceMobile" /> {st.language === 'tr' ? 'Sayfa üstünde göster' : st.language === 'no' ? 'Vis over siden' : 'Show on page'}
+        </Button>
+
         <Button
           variant="default"
           className={s.localBenchmarkBtn}
@@ -491,44 +506,80 @@ export function App({ hub: _hub }: { hub: LoopGuard }) {
         >
           <Icon name="deviceDesktop" /> Local
         </Button>
+
         <details className={s.captureMenu}>
-          <Tooltip content={st.language === 'tr' ? 'Yakalama seçenekleri' : st.language === 'no' ? 'Skjermbildevalg' : 'Capture options'} placement="bottom"><summary><Icon name="camera" />{st.language === 'tr' ? 'Yakalama' : st.language === 'no' ? 'Skjermbilde' : 'Capture'}</summary></Tooltip>
+          <Tooltip content={st.language === 'tr' ? 'Yakalama seçenekleri' : st.language === 'no' ? 'Skjermbildevalg' : 'Capture options'} placement="bottom">
+            <summary>
+              <Icon name="camera" />
+              {st.language === 'tr' ? 'Yakalama' : st.language === 'no' ? 'Skjermbilde' : 'Capture'}
+            </summary>
+          </Tooltip>
           <div className={s.menu}>
-            <Button onClick={() => { if (st.focusedId) void shotOne(st.focusedId); else st.showToast(t.compareSelectHint); }}>{t.shotOne}</Button>
+            <Button
+              onClick={() => {
+                if (st.focusedId) void shotOne(st.focusedId);
+                else st.showToast(t.compareSelectHint);
+              }}
+            >
+              {t.shotOne}
+            </Button>
+            <Button onClick={() => void shotFramed()}>{t.shotFramed}</Button>
             <Button onClick={() => void shotAll()}>{t.shotAll}</Button>
             <Button onClick={() => void shotWorkspace()}>{t.shotWorkspace}</Button>
+            <Button onClick={() => void shotFullPage()}>
+              {st.language === 'tr' ? 'Tam sayfa (seçili cihaz)' : st.language === 'no' ? 'Hel side (valgt enhet)' : 'Full page (selected device)'}
+            </Button>
+            <Button onClick={() => void toggleRecording()}>
+              {recordingActive
+                ? st.language === 'tr'
+                  ? 'Kaydı durdur'
+                  : st.language === 'no'
+                  ? 'Stopp opptak'
+                  : 'Stop recording'
+                : st.language === 'tr'
+                ? 'Video kaydı'
+                : st.language === 'no'
+                ? 'Videoopptak'
+                : 'Record video'}
+            </Button>
           </div>
         </details>
 
         <div className={s.secondaryControls}>
-        {/* Theme Toggle */}
-        <Button variant="default" onClick={st.toggleTheme} title={t.theme} aria-label={t.theme}>
-          <Icon name={st.model.theme === "dark" ? "sun" : "moon"} />
-        </Button>
+          <Button variant="default" onClick={st.toggleTheme} title={t.theme} aria-label={t.theme}>
+            <Icon name={st.model.theme === 'dark' ? 'sun' : 'moon'} />
+          </Button>
 
-        {/* Language selector */}
-        <Icon name="globe" />
-        <select
-          value={st.language}
-          onChange={(e) => st.setLanguage(e.target.value as Language)}
-          title={t.language}
-          aria-label={t.language}
-          className={s.langSelect}
-        >
-          <option value="tr">TR</option>
-          <option value="en">EN</option>
-          <option value="no">NO</option>
-        </select>
+          <Icon name="globe" />
+          <Select
+            value={st.language}
+            onChange={(e) => st.setLanguage(e.target.value as Language)}
+            title={t.language}
+            aria-label={t.language}
+            className={s.langSelect}
+          >
+            <option value="tr">TR</option>
+            <option value="en">EN</option>
+            <option value="no">NO</option>
+          </Select>
 
-        {/* Settings & Workspace Menu */}
-        <Button variant="default" onClick={() => st.setSettingsOpen(true)} title="Ayarlar (Settings)" aria-label={st.language === 'tr' ? 'Ayarlar' : st.language === 'no' ? 'Innstillinger' : 'Settings'}><Icon name="settings" /></Button>
-        <Button variant="default" onClick={() => setMenuOpen(!menuOpen)} title={t.menu} aria-label={t.menu} aria-expanded={menuOpen}><Icon name="menu" /></Button>
+          <Button
+            variant="default"
+            onClick={() => st.setSettingsOpen(true)}
+            title="Ayarlar (Settings)"
+            aria-label={st.language === 'tr' ? 'Ayarlar' : st.language === 'no' ? 'Innstillinger' : 'Settings'}
+          >
+            <Icon name="settings" />
+          </Button>
+          <Button variant="default" onClick={() => setMenuOpen(!menuOpen)} title={t.menu} aria-label={t.menu} aria-expanded={menuOpen}>
+            <Icon name="menu" />
+          </Button>
         </div>
 
         <AnimatedPresence open={menuOpen} kind="menu">
           <div className={s.menu}>
             <div className={s.menuRow}>
-              <input
+              <TextInput
                 className={s.url}
                 placeholder={t.workspaceName}
                 value={saveName || st.model.name}
@@ -549,8 +600,24 @@ export function App({ hub: _hub }: { hub: LoopGuard }) {
               <div key={n} className={s.menuRow}>
                 <span>{n}</span>
                 <span>
-                  <Button variant="default" className={s.iconBtn} onClick={() => { st.loadSaved(n); setMenuOpen(false); }}>{t.load}</Button>
-                  <Button variant="danger" className={s.iconBtn} aria-label={`${st.language === 'tr' ? 'Çalışma alanını sil' : st.language === 'no' ? 'Slett arbeidsområde' : 'Delete workspace'}: ${n}`} onClick={() => st.deleteSaved(n)}><Icon name="close" /></Button>
+                  <Button
+                    variant="default"
+                    className={s.iconBtn}
+                    onClick={() => {
+                      st.loadSaved(n);
+                      setMenuOpen(false);
+                    }}
+                  >
+                    {t.load}
+                  </Button>
+                  <Button
+                    variant="danger"
+                    className={s.iconBtn}
+                    aria-label={`${st.language === 'tr' ? 'Çalışma alanını sil' : st.language === 'no' ? 'Slett arbeidsområde' : 'Delete workspace'}: ${n}`}
+                    onClick={() => st.deleteSaved(n)}
+                  >
+                    <Icon name="close" />
+                  </Button>
                 </span>
               </div>
             ))}
@@ -560,8 +627,11 @@ export function App({ hub: _hub }: { hub: LoopGuard }) {
                 onClick={async () => {
                   const ok = await grantHostAccess();
                   st.setGranted(ok);
-                  if (ok) { st.showToast(t.accessGrantedMsg); void injectAgents(); st.reloadAllFrames(); }
-                  else st.showToast(t.accessDeniedMsg);
+                  if (ok) {
+                    st.showToast(t.accessGrantedMsg);
+                    void injectAgents();
+                    st.reloadAllFrames();
+                  } else st.showToast(t.accessDeniedMsg);
                 }}
               >
                 {t.enableSiteAccess}
@@ -575,7 +645,9 @@ export function App({ hub: _hub }: { hub: LoopGuard }) {
       {!st.granted && (
         <div className={s.permissionBanner}>
           <div className={s.permissionBannerContent}>
-            <span className={s.permissionBannerIcon}><Icon name="shield" /></span>
+            <span className={s.permissionBannerIcon}>
+              <Icon name="shield" />
+            </span>
             <div>
               <div className={s.permissionBannerTitle}>{t.siteAccessRequiredTitle}</div>
               <div className={s.permissionBannerDesc}>{t.siteAccessRequiredDesc}</div>
@@ -601,15 +673,17 @@ export function App({ hub: _hub }: { hub: LoopGuard }) {
         </div>
       )}
 
-      {/* —— Main Layout with Collapsible Sidebar & Canvas Container —— */}
+      {/* —— Main Layout: Left Sidebar + Workspace Canvas + Right Inspector —— */}
       <div className={s.mainLayout}>
-        <WorkspaceSidebar
-          onScan={doScan}
-          onScrollToTop={handleScrollToTopAll}
-        ><WorkspaceActions onScan={doScan} onAnalysis={section => setAnalysisSection(current => current === section ? null : section)} /></WorkspaceSidebar>
+        <WorkspaceSidebar onScan={doScan} onScrollToTop={handleScrollToTopAll} onFitRequest={requestFit}>
+          <WorkspaceActions
+            onScan={doScan}
+            onAnalysis={(section) => setAnalysisSection((current) => (current === section ? null : section))}
+          />
+        </WorkspaceSidebar>
 
         <div className={s.canvasContainer}>
-          {/* Canvas Header: Layout Mode, Fit to Screen, Auto Align, Align/Justify */}
+          {/* Secondary Workspace Toolbar */}
           <div className={s.canvasHeader}>
             <div className={s.canvasHeaderLeft}>
               <div className={s.modeGroup} role="group" aria-label="Layout modes">
@@ -651,28 +725,64 @@ export function App({ hub: _hub }: { hub: LoopGuard }) {
                 </Button>
               </div>
 
+              <div className={s.toolbarDivider} aria-hidden="true" />
+
               <Button
                 variant="default"
+                className={s.autoAlignBtn}
                 onClick={() => st.autoAlignAll()}
                 disabled={!canAutoAlignViewports(st.model.layout, visible, st.profileOf)}
                 title={t.autoAlignGrid}
               >
-                <Icon name="gridAlign" /> {t.autoAlignGrid}
+                <span>{t.autoAlignGrid}</span>
+                <span
+                  className={`${s.miniToggle} ${canAutoAlignViewports(st.model.layout, visible, st.profileOf) ? s.miniToggleOn : ''}`}
+                  aria-hidden="true"
+                />
+              </Button>
+
+              <Button variant="default" onClick={requestFit} title={t.fitToScreen}>
+                <Icon name="cornerExpand" /> {t.fitToScreen}
               </Button>
 
               <Button
                 variant="default"
-                onClick={() => st.fitToScreen()}
-                title={t.fitToScreen}
+                className={canvasState.rulers ? s.toolbarBtnActive : ''}
+                onClick={() => st.setCanvasState({ rulers: !canvasState.rulers })}
+                title={uiText.rulers}
+                aria-pressed={canvasState.rulers}
               >
-                <Icon name="cornerExpand" /> {t.fitToScreen}
+                <Icon name="ruler" /> {uiText.rulers}
+              </Button>
+
+              <div className={s.sep} />
+
+              <Button
+                variant="default"
+                iconOnly
+                disabled={st.historyPast.length === 0}
+                onClick={() => st.undo()}
+                title={`${uiText.undo} (Ctrl+Z)`}
+                aria-label={uiText.undo}
+              >
+                <Icon name="undo" />
+              </Button>
+              <Button
+                variant="default"
+                iconOnly
+                disabled={st.historyFuture.length === 0}
+                onClick={() => st.redo()}
+                title={`${uiText.redo} (Ctrl+Shift+Z)`}
+                aria-label={uiText.redo}
+              >
+                <Icon name="redo" />
               </Button>
             </div>
 
             <div className={s.canvasHeaderRight}>
               {st.model.layout !== 'free' && (
                 <>
-                  <select
+                  <Select
                     value={st.model.alignItems || 'flex-start'}
                     onChange={(e) => st.setAlignItems(e.target.value as AlignItemsMode)}
                     title={t.alignItemsTitle}
@@ -680,8 +790,8 @@ export function App({ hub: _hub }: { hub: LoopGuard }) {
                     <option value="flex-start">{t.alignTop}</option>
                     <option value="center">{t.alignCenterV}</option>
                     <option value="flex-end">{t.alignBottom}</option>
-                  </select>
-                  <select
+                  </Select>
+                  <Select
                     value={st.model.justifyContent || 'flex-start'}
                     onChange={(e) => st.setJustifyContent(e.target.value as JustifyContentMode)}
                     title={t.justifyContentTitle}
@@ -690,104 +800,208 @@ export function App({ hub: _hub }: { hub: LoopGuard }) {
                     <option value="center">{t.alignCenterH}</option>
                     <option value="flex-end">{t.alignRight}</option>
                     <option value="space-between">{t.alignSpaceBetween}</option>
-                  </select>
+                  </Select>
                 </>
               )}
+
+              <Button
+                variant="default"
+                onClick={() => st.setInspectorState({ open: true, tab: 'layout', sections: { ...inspectorState.sections, presets: true } })}
+                title={uiText.saveLayout}
+              >
+                <Icon name="save" /> {uiText.saveLayout}
+              </Button>
+
+              <div className={s.presetsDropdownWrap}>
+                <Button
+                  variant="default"
+                  onClick={() => setPresetsMenuOpen((v) => !v)}
+                  aria-expanded={presetsMenuOpen}
+                  title={uiText.presets}
+                >
+                  <Icon name="layers" /> {uiText.presets}
+                </Button>
+                {presetsMenuOpen && (
+                  <div className={s.presetsPopover}>
+                    {Object.keys(st.savedWorkspaces).map((name) => (
+                      <Button
+                        key={name}
+                        onClick={() => {
+                          st.loadSaved(name);
+                          setPresetsMenuOpen(false);
+                        }}
+                      >
+                        {name}
+                      </Button>
+                    ))}
+                    {BUILTIN_PRESETS.map((p) => (
+                      <Button
+                        key={p.name}
+                        onClick={() => {
+                          st.addPreset(p.name);
+                          setPresetsMenuOpen(false);
+                        }}
+                      >
+                        {p.name}
+                      </Button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <Button
+                variant="default"
+                className={inspectorState.open ? s.toolbarBtnActive : ''}
+                onClick={() => st.setInspectorState({ open: !inspectorState.open })}
+                title={uiText.inspector}
+                aria-pressed={inspectorState.open}
+              >
+                <Icon name="sliders" /> {uiText.inspector}
+              </Button>
             </div>
           </div>
 
-          {/* Canvas Area */}
-          <main ref={canvasRef} className={s.canvas}>
-            {visible.length === 0 ? (
-              <div className={s.empty}>
-                <div>{t.noViewports}</div>
-                <Button variant="primary" onClick={() => st.setPickerOpen(true)}>{t.addDeviceBtn}</Button>
-                <div>{t.emptyHint}</div>
-              </div>
-            ) : (
-              <div
-                className={canvasClass}
-                data-layout={st.model.layout}
-                data-reordering={Boolean(dragState.draggingId)}
-                data-cols={gridColumns(visible.length, st.model.layout)}
-                data-align={st.model.alignItems || 'flex-start'}
-                data-justify={st.model.justifyContent || 'flex-start'}
-              >
-                {st.model.layout === 'free' &&
-                  activeGuides.map((g, i) => (
-                    <div
-                      key={i}
-                      data-guide-v={g.type === 'v' ? i : undefined}
-                      data-guide-h={g.type === 'h' ? i : undefined}
-                      className={g.type === 'v' ? s.guideLineV : s.guideLineH}
-                    />
-                  ))}
-                {visible.map((v, idx) => {
-                  if (st.model.layout === 'free') {
-                    return (
-                      <div
-                        key={v.id}
-                        data-vp-pos={v.id}
-                        className={s.cardFree}
-                      >
-                        <ViewportCard
-                          vp={v}
-                          index={idx}
-                          isFreeLayout
-                          onRegister={registerContent}
-                          onShot={() => void shotOne(v.id)}
-                          onInjected={() => void injectAgents()}
-                          onFreeDrag={handleFreeDrag}
-                        />
-                      </div>
-                    );
-                  }
-
-
-                  return (
-                    <React.Fragment key={v.id}>
-                      <ViewportCard
-                        vp={v}
-                        index={idx}
-                        isDragging={dragState.draggingId === v.id}
-                        isDropTarget={Boolean(dragState.draggingId) && dragState.targetIndex === idx && v.id !== dragState.draggingId}
-                        isReordering={Boolean(dragState.draggingId)}
-                        onRegister={registerContent}
-                        onShot={() => void shotOne(v.id)}
-                        onInjected={() => void injectAgents()}
-                        onDragStartCard={handleDragStart}
-                        onDragEndCard={handleDragEnd}
-                        onDragOverCard={handleDragOverCard}
-                        onDropCard={handleDropCard}
-                        onPointerReorder={handlePointerReorder}
-                      />
-                    </React.Fragment>
-                  );
-                })}
-              </div>
-            )}
-          </main>
+          <WorkspaceCanvas
+            canvasRef={canvasRef}
+            visible={visible}
+            panMode={panMode}
+            fitRequest={fitRequest}
+            onRegisterContent={registerContent}
+            onShot={(id) => void shotOne(id)}
+            onInjected={() => void injectAgents()}
+          />
         </div>
+
+        <InspectorPanel onFitRequest={requestFit} />
       </div>
 
       {/* —— Bottom Status Bar —— */}
       <footer className={s.statusBar}>
-        <span data-testid="extension-build">ViewGrid v{version}{build && ` · ${build}`}</span>
-        <span>{visible.length} {t.viewports}</span>
-        <span>{t.layout}: {st.model.layout === 'grid' ? t.layoutGrid : st.model.layout === 'row' ? t.layoutRow : st.model.layout === 'col' ? t.layoutCol : t.layoutFree}</span>
-        <span>{t.zoomPresets}: {ZOOM_PRESETS.map((z) => `${z * 100}%`).join(' / ')}</span>
-        <span>{t.issues}: {groupIssues(primaryIssues(st.issues)).length}</span>
-        <span>{st.granted ? t.siteAccessGranted : t.siteAccessLimited}</span>
-        <span>{st.language === 'tr' ? 'Yerel önizleme · analiz isteğe bağlı' : st.language === 'no' ? 'Lokal forhåndsvisning · valgfri analyse' : 'Local previews · optional analysis'}</span>
+        <div className={s.statusGroup}>
+          <span data-testid="extension-build">
+            ViewGrid v{version}
+            {build && ` · ${build}`}
+          </span>
+          <span>
+            {visible.length} {t.viewports}
+          </span>
+          <span>
+            {t.layout}: {st.model.layout === 'grid' ? t.layoutGrid : st.model.layout === 'row' ? t.layoutRow : st.model.layout === 'col' ? t.layoutCol : t.layoutFree}
+          </span>
+        </div>
+
+        <div className={s.statusZoomGroup}>
+          <Button
+            iconOnly
+            className={s.statusBtn}
+            onClick={() => st.setCanvasZoom(clampCanvasZoom(Math.round((canvasState.zoom - 0.1) * 100) / 100))}
+            title={uiText.zoomOut}
+            aria-label={uiText.zoomOut}
+          >
+            <Icon name="minus" size={12} />
+          </Button>
+          <Slider
+            className={s.statusZoomSlider}
+            min={10}
+            max={200}
+            step={5}
+            aria-label="Global canvas zoom"
+            value={Math.round(canvasState.zoom * 100)}
+            onChange={(e) => st.setCanvasZoom(Number(e.target.value) / 100)}
+          />
+          <Button
+            className={s.statusBtn}
+            onClick={() => st.setCanvasState({ zoom: 1, pan: { x: 24, y: 24 }, autoFit: false })}
+            title={uiText.resetZoom}
+          >
+            {Math.round(canvasState.zoom * 100)}%
+          </Button>
+          <Button
+            iconOnly
+            className={s.statusBtn}
+            onClick={() => st.setCanvasZoom(clampCanvasZoom(Math.round((canvasState.zoom + 0.1) * 100) / 100))}
+            title={uiText.zoomIn}
+            aria-label={uiText.zoomIn}
+          >
+            <Icon name="plus" size={12} />
+          </Button>
+          <Button className={s.statusBtn} onClick={requestFit} title={t.fitToScreen}>
+            <Icon name="cornerExpand" size={12} /> {uiText.fit}
+          </Button>
+        </div>
+
+        <div className={s.statusGridGroup}>
+          {QUICK_GRIDS.map((preset) => {
+            const active =
+              st.model.layout === 'grid' &&
+              ((gridConfig.columns === preset.columns && gridConfig.rows === preset.rows) ||
+                (gridConfig.columns === null && gridConfig.rows === null && preset.columns === 2 && preset.rows === 2 && visible.length === 4));
+            return (
+              <Button
+                key={preset.label}
+                className={`${s.statusBtn} ${active ? s.statusBtnActive : ''}`}
+                onClick={() => {
+                  st.setLayout('grid');
+                  st.setGridConfiguration({ columns: preset.columns, rows: preset.rows });
+                }}
+              >
+                {preset.label}
+              </Button>
+            );
+          })}
+          <Button
+            className={`${s.statusBtn} ${st.focusMode ? s.statusBtnActive : ''}`}
+            onClick={() => st.toggleFocusMode()}
+            title={uiText.focus}
+          >
+            <Icon name="focus" size={12} /> {uiText.focus}
+          </Button>
+          <Button
+            iconOnly
+            className={`${s.statusBtn} ${panMode ? s.statusBtnActive : ''}`}
+            onClick={() => setPanMode((v) => !v)}
+            title={uiText.panMode}
+            aria-label={uiText.panMode}
+            aria-pressed={panMode}
+          >
+            <Icon name="hand" size={12} />
+          </Button>
+        </div>
+
+        <div className={s.statusGroup}>
+          <span>
+            {t.issues}: {groupIssues(primaryIssues(st.issues)).length}
+          </span>
+          <span className={s.statusReady}>
+            <Icon name="checkCircle" size={13} /> {st.granted ? t.siteAccessGranted : t.siteAccessLimited}
+          </span>
+        </div>
       </footer>
 
-      <AnimatedPresence open={st.pickerOpen}><DevicePicker /></AnimatedPresence>
-      <AnimatedPresence open={st.drawerOpen} kind="drawer"><IssuesDrawer /></AnimatedPresence>
-      <AnimatedPresence open={st.compareOpen}><CompareModal /></AnimatedPresence>
-      <AnalysisPanel section={analysisSection ?? 'performance'} isOpen={analysisSection !== null} onClose={() => setAnalysisSection(null)} onCaptureViewport={captureReportViewport} />
-      <AnimatedPresence open={st.settingsOpen}><SettingsModal /></AnimatedPresence>
-      <AnimatedPresence open={st.benchmarkOpen}><BenchmarkModal /></AnimatedPresence>
+      <AnimatedPresence open={st.pickerOpen}>
+        <DevicePicker />
+      </AnimatedPresence>
+      <AnimatedPresence open={st.drawerOpen} kind="drawer">
+        <IssuesDrawer />
+      </AnimatedPresence>
+      <AnimatedPresence open={st.compareOpen}>
+        <CompareModal />
+      </AnimatedPresence>
+      <AnalysisPanel
+        section={analysisSection ?? 'performance'}
+        isOpen={analysisSection !== null}
+        onClose={() => setAnalysisSection(null)}
+        onCaptureViewport={captureReportViewport}
+      />
+      <AnimatedPresence open={st.settingsOpen}>
+        <SettingsModal />
+      </AnimatedPresence>
+      <AnimatedPresence open={st.benchmarkOpen}>
+        <BenchmarkModal />
+      </AnimatedPresence>
       <Toast message={st.toast} onClose={() => st.showToast('')} />
+      <CaptureActionBar />
+      <RecordingEditor />
     </div>
   );
 }

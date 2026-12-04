@@ -12,6 +12,14 @@ import {
   type ViewportState,
   type WorkspaceModel,
   MAX_VIEWPORTS,
+  DEFAULT_CANVAS_VIEW,
+  DEFAULT_GRID_CONFIGURATION,
+  DEFAULT_INSPECTOR_VIEW,
+  DEFAULT_VIEWPORT_APPEARANCE,
+  type CanvasViewState,
+  type GridConfiguration,
+  type InspectorViewState,
+  type ViewportAppearance,
 } from '../../core/types';
 import { BUILTIN_DEVICES, BUILTIN_PRESETS } from '../../core/devices/builtin';
 import { mergeDeviceDb } from '../../core/devices/merge';
@@ -32,9 +40,16 @@ import {
 import { defaultWorkspace, parseWorkspace } from '../../core/workspace/serialize';
 import { uid } from '../../core/util/id';
 import { b } from '../../platform/browser';
+import { detectBrowserLanguage } from '../common/language';
 import { hasHostAccess } from './bridge';
 import { fitGridZooms, fitWorkspaceZoom } from '../../core/workspace/fit';
+import { clampCanvasZoom } from '../../core/workspace/stage';
 import { BEFORE_REORDER } from './reorder-events';
+import {
+  duplicateDeviceGroup as duplicateDeviceGroupCore,
+  nextCopyName,
+  renameDeviceGroup as renameDeviceGroupCore,
+} from '../../core/devices/groups';
 
 export interface StoreState {
   model: WorkspaceModel;
@@ -45,9 +60,14 @@ export interface StoreState {
     toggleDeviceFavorite(id: string): void;
     saveDeviceGroup(name: string, ids: string[]): void;
     deleteDeviceGroup(name: string): void;
+    renameDeviceGroup(from: string, to: string): void;
+    duplicateDeviceGroup(name: string): void;
   savedWorkspaces: Record<string, WorkspaceModel>;
   focusedId: string | null;
   focusMode: boolean;
+  focusSnapshot: { layout: LayoutMode; canvas: CanvasViewState; focusedId: string | null } | null;
+  historyPast: WorkspaceModel[];
+  historyFuture: WorkspaceModel[];
   starterFitPending: boolean;
   fitZooms: Record<string, number>;
   issues: Issue[];
@@ -98,11 +118,28 @@ export interface StoreState {
   setAlignItems(mode: AlignItemsMode): void;
   setJustifyContent(mode: JustifyContentMode): void;
   setPosition(id: string, pos: { x: number; y: number }): void;
+  beginPositionHistory(): void;
+  updateViewportDevice(id: string, patch: { name?: string; width?: number; height?: number; devicePixelRatio?: number }): void;
+  applyViewportPreset(id: string, deviceId: string): void;
+  resetViewportToDefault(id: string): void;
+  resetLayout(): void;
   autoAlignAll(): void;
   reorder(from: number, to: number): void;
   reorderById(fromId: string, toId: string): void;
   focus(id: string | null): void;
   toggleFocusMode(): void;
+  setCanvasZoom(zoom: number): void;
+  setCanvasPan(pan: { x: number; y: number }): void;
+  setCanvasState(patch: Partial<CanvasViewState>): void;
+  setGridConfiguration(patch: Partial<GridConfiguration>): void;
+  setInspectorState(patch: Partial<InspectorViewState>): void;
+  openInspector(id?: string): void;
+  setViewportAppearance(id: string, patch: Partial<ViewportAppearance>): void;
+  setPrimaryViewport(id: string): void;
+  undo(): void;
+  redo(): void;
+  renameSaved(from: string, to: string): void;
+  duplicateSaved(name: string): void;
   setSync(channel: keyof WorkspaceModel['sync'], value: boolean): void;
   setAllSync(value: boolean): void;
   toggleTheme(): void;
@@ -127,6 +164,7 @@ export interface StoreState {
   bypassCacheOnLoad: boolean;
   setBypassCacheOnLoad(v: boolean): void;
   setColorScheme(id: string, scheme: 'auto' | 'dark' | 'light'): void;
+  setEmulateMobile(id: string, enabled: boolean): void;
   setFrameFinish(id: string, finish: string): void;
   toggleTouchCursor(): void;
   showToast(msg: string): void;
@@ -151,32 +189,21 @@ export const DEFAULT_SHORTCUTS: Record<string, string> = {
 
 const KEY = 'viewgrid.store.v1';
 
-export function detectBrowserLanguage(navLang?: string, navLangs?: readonly string[]): 'tr' | 'en' | 'no' {
-  const candidates: string[] = [];
-
-  if (navLang) {
-    candidates.push(navLang);
-  }
-  if (navLangs && Array.isArray(navLangs)) {
-    candidates.push(...navLangs);
-  }
-
-  // If no arguments were provided, read from environment navigator
-  if (candidates.length === 0 && typeof navigator !== 'undefined') {
-    if (navigator.language) candidates.push(navigator.language);
-    if (Array.isArray(navigator.languages)) candidates.push(...navigator.languages);
-  }
-
-  for (const raw of candidates) {
-    const l = (raw || '').toLowerCase().trim();
-    if (l.startsWith('tr')) return 'tr';
-    if (l.startsWith('no') || l.startsWith('nb') || l.startsWith('nn')) return 'no';
-    if (l.startsWith('en')) return 'en';
-  }
-
-  // Default fallback if browser is in any other language (de, fr, es, etc.)
-  return 'en';
+/** Shape of the stored record before validation; every field is checked where it is read. */
+interface PersistedStore {
+  model?: unknown;
+  customDevices?: unknown;
+  favoriteDeviceIds?: unknown;
+  recentDeviceIds?: unknown;
+  deviceGroups?: unknown;
+  savedWorkspaces?: unknown;
+  languageExplicitlySet?: unknown;
+  language?: unknown;
+  shortcuts?: unknown;
+  bypassCacheOnLoad?: unknown;
 }
+
+export { detectBrowserLanguage };
 
 function defaultLanguage(): 'tr' | 'en' | 'no' {
   return detectBrowserLanguage();
@@ -204,6 +231,16 @@ function schedulePersist(get: () => StoreState) {
   saveTimer = window.setTimeout(() => void get().persist(), 800);
 }
 
+function remember(state: StoreState) {
+  const serialized = JSON.stringify(state.model);
+  const previous = state.historyPast.at(-1);
+  if (previous && JSON.stringify(previous) === serialized) return;
+  useStore.setState({
+    historyPast: [...state.historyPast, structuredClone(state.model)].slice(-50),
+    historyFuture: [],
+  });
+}
+
 export const useStore = create<StoreState>((set, get) => ({
   model: defaultWorkspace(),
   customDevices: [],
@@ -213,6 +250,9 @@ export const useStore = create<StoreState>((set, get) => ({
   savedWorkspaces: {},
   focusedId: null,
   focusMode: false,
+  focusSnapshot: null,
+  historyPast: [],
+  historyFuture: [],
   starterFitPending: false,
   fitZooms: {},
   issues: [],
@@ -284,7 +324,7 @@ export const useStore = create<StoreState>((set, get) => ({
     let bypassCacheOnLoad = false;
     try {
       const raw = await b.storage!.local.get(KEY);
-      const data = raw[KEY] as any;
+      const data = raw[KEY] as PersistedStore | undefined;
       if (data) {
         const parsed = parseWorkspace(data.model);
         if (parsed.ok && parsed.model) model = parsed.model;
@@ -295,15 +335,22 @@ export const useStore = create<StoreState>((set, get) => ({
           if (data.deviceGroups && typeof data.deviceGroups === 'object') {
             deviceGroups = Object.fromEntries(Object.entries(data.deviceGroups).filter(([name]) => name.trim().length > 0 && name.length <= 60).slice(0, 20).map(([name, value]) => [name, ids(value).slice(0, 16)]));
           }
-        if (data.savedWorkspaces && typeof data.savedWorkspaces === 'object') savedWorkspaces = data.savedWorkspaces;
-        if (data.languageExplicitlySet && data.language && ['tr', 'en', 'no'].includes(data.language)) {
+        // Saved layouts pass the same validation as the active workspace; damaged entries are dropped.
+        if (data.savedWorkspaces && typeof data.savedWorkspaces === 'object') {
+          savedWorkspaces = Object.fromEntries(Object.entries(data.savedWorkspaces).flatMap(([name, value]) => {
+            const parsed = parseWorkspace(value);
+            return parsed.ok && parsed.model ? [[name, parsed.model]] : [];
+          }));
+        }
+        if (data.languageExplicitlySet && (data.language === 'tr' || data.language === 'en' || data.language === 'no')) {
           language = data.language;
           languageExplicitlySet = true;
         } else {
           language = defaultLanguage();
         }
         if (data.shortcuts && typeof data.shortcuts === 'object') {
-          shortcuts = { ...DEFAULT_SHORTCUTS, ...data.shortcuts };
+          const stored = Object.entries(data.shortcuts).filter((entry): entry is [string, string] => typeof entry[1] === 'string');
+          shortcuts = { ...DEFAULT_SHORTCUTS, ...Object.fromEntries(stored) };
         }
         if (typeof data.bypassCacheOnLoad === 'boolean') {
           bypassCacheOnLoad = data.bypassCacheOnLoad;
@@ -469,6 +516,19 @@ export const useStore = create<StoreState>((set, get) => ({
       set(s => ({ deviceGroups: Object.fromEntries([...Object.entries(s.deviceGroups).filter(([key]) => key !== safeName), [safeName, selected]].slice(-20)) }));
       schedulePersist(get);
     },
+    renameDeviceGroup(from, to) {
+      const next = renameDeviceGroupCore(get().deviceGroups, from, to);
+      if (next === get().deviceGroups) return;
+      set({ deviceGroups: next });
+      schedulePersist(get);
+    },
+    duplicateDeviceGroup(name) {
+      const copy = nextCopyName(get().deviceGroups, name);
+      const next = duplicateDeviceGroupCore(get().deviceGroups, name, copy);
+      if (next === get().deviceGroups) return;
+      set({ deviceGroups: next });
+      schedulePersist(get);
+    },
     deleteDeviceGroup(name) {
       set(s => ({ deviceGroups: Object.fromEntries(Object.entries(s.deviceGroups).filter(([key]) => key !== name)) }));
       schedulePersist(get);
@@ -539,13 +599,17 @@ export const useStore = create<StoreState>((set, get) => ({
   },
 
   toggleOrientation(id) {
-    set((s) => ({
-      model: { ...s.model, viewports: s.model.viewports.map((v) => (v.id === id ? rotated(v) : v)) },
-    }));
+    set((s) => {
+      remember(s);
+      return {
+        model: { ...s.model, viewports: s.model.viewports.map((v) => (v.id === id ? rotated(v) : v)) },
+      };
+    });
     schedulePersist(get);
   },
 
   setZoom(id, zoom) {
+    remember(get());
     set({ fitZooms: {} });
     const z = clampZoom(zoom);
     set((s) => ({
@@ -555,17 +619,17 @@ export const useStore = create<StoreState>((set, get) => ({
   },
 
   setLayout(mode) {
-    set((s) => ({ model: { ...s.model, layout: mode } }));
+    set((s) => { remember(s); return { model: { ...s.model, layout: mode } }; });
     schedulePersist(get);
   },
 
   setAlignItems(mode) {
-    set((s) => ({ model: { ...s.model, alignItems: mode } }));
+    set((s) => { remember(s); return { model: { ...s.model, alignItems: mode } }; });
     schedulePersist(get);
   },
 
   setJustifyContent(mode) {
-    set((s) => ({ model: { ...s.model, justifyContent: mode } }));
+    set((s) => { remember(s); return { model: { ...s.model, justifyContent: mode } }; });
     schedulePersist(get);
   },
 
@@ -579,10 +643,118 @@ export const useStore = create<StoreState>((set, get) => ({
     schedulePersist(get);
   },
 
+  beginPositionHistory() {
+    remember(get());
+  },
+
+  updateViewportDevice(id, patch) {
+    const state = get();
+    const target = state.model.viewports.find((v) => v.id === id);
+    if (!target) return;
+    remember(state);
+    const base = state.profileOf(target);
+    const clampDim = (val: number | undefined, fallback: number) =>
+      val !== undefined && Number.isFinite(val) ? Math.max(120, Math.min(4096, Math.round(val))) : fallback;
+    const clampDpr = (val: number | undefined, fallback: number) =>
+      val !== undefined && Number.isFinite(val) ? Math.max(1, Math.min(4, Math.round(val * 10) / 10)) : fallback;
+    const isLandscape = target.orientation === 'landscape';
+    const nextWidth = patch.width !== undefined ? clampDim(patch.width, isLandscape ? base.height : base.width) : undefined;
+    const nextHeight = patch.height !== undefined ? clampDim(patch.height, isLandscape ? base.width : base.height) : undefined;
+    const portraitWidth = isLandscape ? (nextHeight ?? base.width) : (nextWidth ?? base.width);
+    const portraitHeight = isLandscape ? (nextWidth ?? base.height) : (nextHeight ?? base.height);
+    const nextName = patch.name !== undefined ? patch.name.trim().slice(0, 60) || base.name : base.name;
+    const nextProfile: DeviceProfile = {
+      ...base,
+      name: nextName,
+      width: portraitWidth,
+      height: portraitHeight,
+      devicePixelRatio: clampDpr(patch.devicePixelRatio, base.devicePixelRatio),
+      custom: true,
+    };
+    set((s) => ({
+      model: {
+        ...s.model,
+        viewports: s.model.viewports.map((v) => (v.id === id ? { ...v, custom: nextProfile } : v)),
+      },
+    }));
+    schedulePersist(get);
+  },
+
+  applyViewportPreset(id, deviceId) {
+    const state = get();
+    const { devices } = mergeDeviceDb(state.customDevices);
+    const preset = devices.find((d) => d.id === deviceId);
+    if (!preset) return;
+    remember(state);
+    set((s) => ({
+      model: {
+        ...s.model,
+        viewports: s.model.viewports.map((v) =>
+          v.id === id
+            ? {
+                ...v,
+                deviceId: preset.id,
+                custom: preset.custom ? preset : undefined,
+                orientation: preset.defaultOrientation,
+              }
+            : v,
+        ),
+      },
+    }));
+    schedulePersist(get);
+  },
+
+  resetViewportToDefault(id) {
+    const state = get();
+    const target = state.model.viewports.find((v) => v.id === id);
+    if (!target) return;
+    remember(state);
+    const builtin = BUILTIN_DEVICES.find((d) => d.id === target.deviceId);
+    set((s) => ({
+      fitZooms: {},
+      model: {
+        ...s.model,
+        viewports: s.model.viewports.map((v) =>
+          v.id === id
+            ? {
+                ...v,
+                custom: builtin ? undefined : v.custom,
+                orientation: builtin ? builtin.defaultOrientation : v.orientation,
+                zoom: 0.5,
+                appearance: { ...DEFAULT_VIEWPORT_APPEARANCE },
+                colorScheme: 'auto',
+                emulateMobile: undefined,
+              }
+            : v,
+        ),
+      },
+    }));
+    schedulePersist(get);
+  },
+
+  resetLayout() {
+    const state = get();
+    remember(state);
+    set((s) => ({
+      fitZooms: {},
+      model: {
+        ...s.model,
+        layout: 'grid',
+        alignItems: 'center',
+        justifyContent: 'center',
+        grid: { ...DEFAULT_GRID_CONFIGURATION },
+        canvas: { ...DEFAULT_CANVAS_VIEW },
+        viewports: s.model.viewports.map((v) => ({ ...v, position: undefined })),
+      },
+    }));
+    schedulePersist(get);
+  },
+
   autoAlignAll() {
     const sState = get();
     const visible = sState.visibleViewports();
     if (visible.length === 0) return;
+    remember(sState);
 
     const boundsList = visible.map((v) => {
       const p = sState.profileOf(v);
@@ -608,6 +780,7 @@ export const useStore = create<StoreState>((set, get) => ({
   },
 
   reorder(from, to) {
+    remember(get());
     if(typeof document!=='undefined')document.dispatchEvent(new Event(BEFORE_REORDER));
     set((s) => ({ model: { ...s.model, viewports: moveViewport(s.model.viewports, from, to) } }));
     schedulePersist(get);
@@ -618,6 +791,7 @@ export const useStore = create<StoreState>((set, get) => ({
     const from = list.findIndex((v) => v.id === fromId);
     const to = list.findIndex((v) => v.id === toId);
     if (from !== -1 && to !== -1 && from !== to) {
+      remember(get());
       if(typeof document!=='undefined')document.dispatchEvent(new Event(BEFORE_REORDER));
       set((s) => ({ model: { ...s.model, viewports: moveViewport(s.model.viewports, from, to) } }));
       schedulePersist(get);
@@ -628,7 +802,111 @@ export const useStore = create<StoreState>((set, get) => ({
     set({ focusedId: id });
   },
   toggleFocusMode() {
-    set((s) => ({ focusMode: !s.focusMode }));
+    const state = get();
+    if (!state.focusMode) {
+      const focusedId = state.focusedId ?? state.model.viewports.find(v => !v.hidden)?.id ?? null;
+      if (!focusedId) return;
+      set({
+        focusSnapshot: { layout: state.model.layout, canvas: structuredClone(state.model.canvas ?? DEFAULT_CANVAS_VIEW), focusedId: state.focusedId },
+        focusMode: true,
+        focusedId,
+        model: { ...state.model, canvas: { ...(state.model.canvas ?? DEFAULT_CANVAS_VIEW), autoFit: true } },
+      });
+    } else {
+      const snapshot = state.focusSnapshot;
+      set({
+        focusMode: false,
+        focusSnapshot: null,
+        focusedId: snapshot?.focusedId ?? state.focusedId,
+        model: snapshot ? { ...state.model, layout: snapshot.layout, canvas: structuredClone(snapshot.canvas) } : state.model,
+      });
+    }
+    schedulePersist(get);
+  },
+
+  setCanvasZoom(zoom) {
+    set(s => ({ model: { ...s.model, canvas: { ...(s.model.canvas ?? DEFAULT_CANVAS_VIEW), zoom: clampCanvasZoom(zoom), autoFit: false } } }));
+    schedulePersist(get);
+  },
+  setCanvasPan(pan) {
+    if (!Number.isFinite(pan.x) || !Number.isFinite(pan.y)) return;
+    set(s => ({ model: { ...s.model, canvas: { ...(s.model.canvas ?? DEFAULT_CANVAS_VIEW), pan } } }));
+    schedulePersist(get);
+  },
+  setCanvasState(patch) {
+    set(s => ({ model: { ...s.model, canvas: { ...(s.model.canvas ?? DEFAULT_CANVAS_VIEW), ...patch, ...(patch.zoom !== undefined ? { zoom: clampCanvasZoom(patch.zoom) } : {}) } } }));
+    schedulePersist(get);
+  },
+  setGridConfiguration(patch) {
+    set(s => {
+      remember(s);
+      const current = s.model.grid ?? DEFAULT_GRID_CONFIGURATION;
+      const clean = (value: number | null | undefined, fallback: number | null) => value === undefined ? fallback : value === null ? null : Math.max(1, Math.min(16, Math.round(value)));
+      return { model: { ...s.model, grid: { columns: clean(patch.columns, current.columns), rows: clean(patch.rows, current.rows) } } };
+    });
+    schedulePersist(get);
+  },
+  setInspectorState(patch) {
+    set(s => ({ model: { ...s.model, inspector: { ...(s.model.inspector ?? DEFAULT_INSPECTOR_VIEW), ...patch, width: Math.max(240, Math.min(480, patch.width ?? s.model.inspector?.width ?? DEFAULT_INSPECTOR_VIEW.width)) } } }));
+    schedulePersist(get);
+  },
+  openInspector(id) {
+    if (id) set({ focusedId: id });
+    get().setInspectorState({ open: true });
+  },
+  setViewportAppearance(id, patch) {
+    set(s => {
+      remember(s);
+      return { model: { ...s.model, viewports: s.model.viewports.map(v => v.id === id ? { ...v, appearance: { ...DEFAULT_VIEWPORT_APPEARANCE, ...v.appearance, ...patch } } : v) } };
+    });
+    schedulePersist(get);
+  },
+  setPrimaryViewport(id) {
+    const index = get().model.viewports.findIndex(v => v.id === id);
+    if (index < 0) return;
+    if (index > 0) get().reorder(index, 0);
+    set({ focusedId: id });
+  },
+  undo() {
+    const state = get();
+    const previous = state.historyPast.at(-1);
+    if (!previous) return;
+    set({
+      historyPast: state.historyPast.slice(0, -1),
+      historyFuture: [structuredClone(state.model), ...state.historyFuture].slice(0, 50),
+      model: structuredClone(previous),
+      fitZooms: {},
+    });
+    schedulePersist(get);
+  },
+  redo() {
+    const state = get();
+    const next = state.historyFuture[0];
+    if (!next) return;
+    set({
+      historyPast: [...state.historyPast, structuredClone(state.model)].slice(-50),
+      historyFuture: state.historyFuture.slice(1),
+      model: structuredClone(next),
+      fitZooms: {},
+    });
+    schedulePersist(get);
+  },
+  renameSaved(from, to) {
+    const target = to.trim();
+    const source = get().savedWorkspaces[from];
+    if (!source || !target || target === from) return;
+    set(s => ({ savedWorkspaces: { ...Object.fromEntries(Object.entries(s.savedWorkspaces).filter(([name]) => name !== from)), [target]: { ...structuredClone(source), name: target } } }));
+    schedulePersist(get);
+  },
+  duplicateSaved(name) {
+    const source = get().savedWorkspaces[name];
+    if (!source) return;
+    let index = 2;
+    let copy = `${name} copy`;
+    while (get().savedWorkspaces[copy]) copy = `${name} copy ${index++}`;
+    get().saveAs(copy);
+    set(s => ({ savedWorkspaces: { ...s.savedWorkspaces, [copy]: structuredClone(source) }, model: { ...s.model, name } }));
+    schedulePersist(get);
   },
 
   setSync(channel, value) {
@@ -695,6 +973,15 @@ export const useStore = create<StoreState>((set, get) => ({
       model: {
         ...s.model,
         viewports: s.model.viewports.map((v) => (v.id === id ? { ...v, colorScheme: scheme } : v)),
+      },
+    }));
+    schedulePersist(get);
+  },
+  setEmulateMobile(id, enabled) {
+    set((s) => ({
+      model: {
+        ...s.model,
+        viewports: s.model.viewports.map((v) => (v.id === id ? { ...v, emulateMobile: enabled } : v)),
       },
     }));
     schedulePersist(get);

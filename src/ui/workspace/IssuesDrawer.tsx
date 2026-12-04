@@ -9,6 +9,8 @@ import { issuesText } from './issues-i18n';
 import { downloadBlob, sendAgentCmd } from './bridge';
 import { b } from '../../platform/browser';
 import { startScan, cancelScan } from './scan';
+import { Select } from '../common/Select';
+import { TextInput } from '../common/TextInput';
 
 export function IssuesDrawer() {
   const st = useStore(), t = issuesText(st.language);
@@ -48,10 +50,10 @@ export function IssuesDrawer() {
     </div>
     <div className={s.actions}><Button disabled={!st.scannedAt || st.scanning} onClick={() => downloadBlob(new Blob([reportDocument(filtered, name, context)], { type: 'text/html;charset=utf-8' }), 'viewgrid-scan-report.html')}>{t.html}</Button></div>
     <div className={s.filters}>
-      <input aria-label={t.search} placeholder={t.search} value={query} onChange={e => setQuery(e.target.value)} />
-      <select aria-label={t.allDevices} value={device} onChange={e => setDevice(e.target.value)}><option value="all">{t.allDevices}</option>{st.model.viewports.map(v => <option key={v.id} value={v.id}>{name(v.id)}</option>)}</select>
-      <select aria-label={t.allRules} value={rule} onChange={e => setRule(e.target.value)}><option value="all">{t.allRules}</option>{['horizontal-overflow', 'text-clipping', 'vertical-text-clipping', 'out-of-viewport', 'target-spacing', 'small-tap-target'].map(r => <option key={r}>{r}</option>)}</select>
-      <select aria-label={t.allSeverities} value={severity} onChange={e => setSeverity(e.target.value)}><option value="all">{t.allSeverities}</option>{['critical', 'major', 'minor'].map(r => <option key={r}>{r}</option>)}</select>
+      <TextInput aria-label={t.search} placeholder={t.search} value={query} onChange={e => setQuery(e.target.value)} />
+      <Select aria-label={t.allDevices} value={device} onChange={e => setDevice(e.target.value)}><option value="all">{t.allDevices}</option>{st.model.viewports.map(v => <option key={v.id} value={v.id}>{name(v.id)}</option>)}</Select>
+      <Select aria-label={t.allRules} value={rule} onChange={e => setRule(e.target.value)}><option value="all">{t.allRules}</option>{['horizontal-overflow', 'text-clipping', 'vertical-text-clipping', 'out-of-viewport', 'target-spacing', 'small-tap-target'].map(r => <option key={r}>{r}</option>)}</Select>
+      <Select aria-label={t.allSeverities} value={severity} onChange={e => setSeverity(e.target.value)}><option value="all">{t.allSeverities}</option>{['critical', 'major', 'minor'].map(r => <option key={r}>{r}</option>)}</Select>
     </div>
     <div className={s.body} aria-live="polite">
       {st.scanning && <p role="status">{t.pending}: {st.scanPending.length}</p>}

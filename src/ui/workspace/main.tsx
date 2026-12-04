@@ -7,6 +7,7 @@ import { listenAgents, workspaceHello, injectAgents, sendSyncApply } from './bri
 import { acceptScanResult } from './scan';
 import type { SyncEnvelope } from '../../core/types';
 import { LoopGuard } from '../../core/sync/protocol';
+import { buildMobileEmulationConfig } from '../../core/emulation/mobile';
 
 const hub = new LoopGuard();
 let navigationFence = 0;
@@ -41,14 +42,23 @@ async function boot() {
   window.addEventListener('message', event => {
     if (!['vg/identify-preview', 'vg/scroll-event'].includes(event.data?.type)) return;
     const frame = [...document.querySelectorAll<HTMLIFrameElement>('iframe[name^="viewgrid:"]')].find(frame => frame.contentWindow === event.source);
-    if (!frame || !useStore.getState().model.viewports.some(v => frame.name === `viewgrid:${v.id}`)) return;
+    const state = useStore.getState();
+    const viewport = frame ? state.model.viewports.find(v => frame.name === `viewgrid:${v.id}`) : undefined;
+    if (!frame || !viewport) return;
     if (event.data.type === 'vg/identify-preview') {
-      frame.contentWindow?.postMessage({ type: 'vg/preview-identity', viewportId: frame.name.slice('viewgrid:'.length) }, event.origin);
+      const profile = state.profileOf(viewport);
+      frame.contentWindow?.postMessage(
+        {
+          type: 'vg/preview-identity',
+          viewportId: viewport.id,
+          emulation: buildMobileEmulationConfig(profile, Boolean(viewport.emulateMobile), viewport.orientation),
+        },
+        event.origin,
+      );
       return;
     }
     const env = event.data.env as SyncEnvelope;
-    const state = useStore.getState();
-    if (!state.model.sync.scroll || env?.channel !== 'scroll' || env.sourceViewportId !== frame.name.slice('viewgrid:'.length) || env.epoch < navigationFence || !hub.accept(env)) return;
+    if (!state.model.sync.scroll || env?.channel !== 'scroll' || env.sourceViewportId !== viewport.id || env.epoch < navigationFence || !hub.accept(env)) return;
     for (const target of document.querySelectorAll<HTMLIFrameElement>('iframe[name^="viewgrid:"]')) {
       if (target === frame || !state.model.viewports.some(v => target.name === `viewgrid:${v.id}`)) continue;
       target.contentWindow?.postMessage({ type: 'vg/scroll-apply', env }, '*');

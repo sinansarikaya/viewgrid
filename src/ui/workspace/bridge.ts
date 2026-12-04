@@ -119,6 +119,33 @@ export async function cropToBlob(dataUrl: string, cssRect: Rect, format: 'png' |
   });
 }
 
+/** Crops a capture to RGBA pixels, optionally scaled to a shared size so two crops can be compared. */
+export async function cropToImageData(dataUrl: string, cssRect: Rect, target?: { width: number; height: number }): Promise<ImageData> {
+  const img = await loadImage(dataUrl);
+  const scale = imageScale(img.naturalWidth, window.innerWidth);
+  const crop = cropRectInImage(img.naturalWidth, img.naturalHeight, cssRect, scale);
+  if (!crop) throw new Error('viewport is not in the visible capture area');
+  const expectedW = Math.round(cssRect.width * scale), expectedH = Math.round(cssRect.height * scale);
+  if (Math.abs(crop.width - expectedW) > 1 || Math.abs(crop.height - expectedH) > 1) throw new Error('Capture is clipped. Fit the viewport on screen and retry.');
+  const width = target?.width ?? crop.width, height = target?.height ?? crop.height;
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+  ctx.drawImage(img, crop.x, crop.y, crop.width, crop.height, 0, 0, width, height);
+  return ctx.getImageData(0, 0, width, height);
+}
+
+export function imageDataToBlob(data: { width: number; height: number; rgba: Uint8ClampedArray }): Promise<Blob> {
+  const canvas = document.createElement('canvas');
+  canvas.width = data.width;
+  canvas.height = data.height;
+  canvas.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(data.rgba), data.width, data.height), 0, 0);
+  return new Promise((resolve, reject) => {
+    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('encode failed'))), 'image/png');
+  });
+}
+
 export async function fullCaptureBlob(format: 'png' | 'jpeg' = 'png'): Promise<Blob> {
   const dataUrl = await requestCapture(format);
   const img = await loadImage(dataUrl);

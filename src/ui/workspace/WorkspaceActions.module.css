@@ -2,10 +2,10 @@
   display: flex;
   flex-shrink: 0;
   flex-direction: column;
-  gap: 12px;
-  padding: 10px;
+  gap: 10px;
+  padding: 8px;
   border-top: 1px solid var(--border);
-  background: var(--bg-soft);
+  background: var(--panel);
 }
 
 .group {
@@ -15,10 +15,10 @@
 }
 
 .groupTitle {
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.6px;
   color: var(--text-dim);
   padding: 0 4px 2px 4px;
   display: flex;
@@ -29,10 +29,10 @@
 .actionBtn {
   width: 100% !important;
   justify-content: flex-start !important;
-  min-height: 32px !important;
-  height: 32px !important;
+  min-height: 30px !important;
+  height: 30px !important;
   font-size: 12px !important;
-  padding: 0 10px !important;
+  padding: 0 9px !important;
   box-sizing: border-box !important;
   background: var(--panel-2) !important;
   border: 1px solid var(--border) !important;
@@ -40,11 +40,20 @@
   color: var(--text) !important;
   text-align: left !important;
   gap: 8px !important;
+  overflow: hidden !important;
+  white-space: nowrap !important;
+}
+
+.btnLabel {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .actionBtn:hover {
-  border-color: rgba(56, 189, 248, 0.4) !important;
-  background: rgba(255, 255, 255, 0.05) !important;
+  border-color: var(--accent-border) !important;
+  background: var(--accent-soft) !important;
 }
 
 .syncDetails {
@@ -56,17 +65,24 @@
 
 .syncSummary {
   cursor: pointer;
-  padding: 6px 10px;
+  padding: 0 9px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--text);
   user-select: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
   list-style: none;
-  min-height: 32px;
+  min-height: 30px;
+  height: 30px;
   box-sizing: border-box;
+}
+
+.syncSummaryLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .syncSummary::-webkit-details-marker {
@@ -110,16 +126,19 @@
 }
 
 .betaBadge {
-  font-size: 11px;
+  font-size: 9.5px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.5px;
-  padding: 1px 5px;
+  padding: 1px 6px;
   border-radius: 999px;
-  background: rgba(56, 189, 248, 0.15);
-  border: 1px solid rgba(56, 189, 248, 0.4);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
   color: var(--accent);
   margin-left: auto;
+  flex-shrink: 0;
+  white-space: nowrap;
+  line-height: 1.4;
 }
 
 .failureBadge {
