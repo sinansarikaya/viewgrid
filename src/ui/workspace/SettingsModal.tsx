@@ -32,6 +32,13 @@ export function SettingsModal() {
   const removal = siteDataRemoval([st.model.url, ...st.model.viewports.map((v) => v.url)], isFirefoxWorkspace(location.href));
   const hosts = removal ? removal.hosts.join(', ') : '';
 
+  // Some browsers never focus a clicked button, so blur alone cannot disarm the confirm step.
+  useEffect(() => {
+    if (!confirmClear) return;
+    const timer = window.setTimeout(() => setConfirmClear(false), 4000);
+    return () => window.clearTimeout(timer);
+  }, [confirmClear]);
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {

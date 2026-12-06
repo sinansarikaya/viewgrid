@@ -72,7 +72,7 @@ const tr: typeof en = {
   clearBtn: 'Site verilerini temizle',
   clearConfirm: 'Onaylamak için tekrar tıklayın',
   clearDone: 'Site verileri temizlendi. Görünümler yenileniyor.',
-  clearFailed: 'Site verileri temizlenemedi. ViewGrid’i yeniden yükleyip browsingData iznini verin.',
+  clearFailed: "Site verileri temizlenemedi. ViewGrid'i yeniden yükleyip browsingData iznini verin.",
   appearance: 'Görünüm ve cihazlar',
   framesTitle: 'Cihaz çerçeveleri',
   framesDesc: 'iPhone, iPad ve MacBook modelleri için donanım çerçevelerini gösterir.',
