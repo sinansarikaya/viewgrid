@@ -14,9 +14,9 @@ const languages = ['en', 'tr', 'no'];
 const copy = JSON.parse(readFileSync(path.join(root, 'website/src/data/discovery.json'), 'utf8'));
 const change = JSON.parse(readFileSync(path.join(root, 'website/src/data/changelog.json'), 'utf8'));
 const metadata = {
-  en: { title: 'ViewGrid — Responsive Testing and Local SEO Checks', description: 'Compare phone, tablet and desktop layouts in Chrome and Firefox. Synchronized previews, local SEO and accessibility checks, and Markdown reports.' },
-  tr: { title: 'ViewGrid — Duyarlı Tasarım Testi ve Yerel SEO Analizi', description: 'Chrome ve Firefox’ta mobil, tablet ve masaüstü düzenlerini karşılaştırın. Senkron önizlemeler, yerel SEO ve erişilebilirlik kontrolleri, Markdown raporları.' },
-  no: { title: 'ViewGrid — Responsiv testing og lokal SEO-analyse', description: 'Sammenlign mobil, nettbrett og desktop i Chrome og Firefox. Synkroniserte visninger, lokale SEO- og tilgjengelighetssjekker og Markdown-rapporter.' }
+  en: { title: 'ViewGrid - Responsive Testing and Local SEO Checks', description: 'Compare 32 phone, tablet, watch and desktop layouts in Chrome and Firefox. Synchronized previews, on-page overlay, recording editor, local SEO and accessibility checks, and Markdown reports.' },
+  tr: { title: 'ViewGrid - Duyarlı Tasarım Testi ve Yerel SEO Analizi', description: 'Chrome ve Firefox’ta 32 mobil, tablet, saat ve masaüstü düzenini karşılaştırın. Senkron önizlemeler, sayfa katmanı, kayıt düzenleyici, yerel SEO ve erişilebilirlik kontrolleri, Markdown raporları.' },
+  no: { title: 'ViewGrid - Responsiv testing og lokal SEO-analyse', description: 'Sammenlign 32 mobil-, nettbrett-, klokke- og desktopoppsett i Chrome og Firefox. Synkroniserte visninger, sideoverlegg, opptaksredigering, lokale SEO- og tilgjengelighetssjekker og Markdown-rapporter.' }
 };
 function dictionary() {
   const dom = new JSDOM(readFileSync(path.join(root, 'website/index.html'), 'utf8'));
@@ -60,7 +60,7 @@ function enrich(html, urlPath, locale, section, dictionaries) {
   const video = doc.querySelector('#promo-video'); if (video) video.poster = `/videos/poster-${videoLocale}.jpg`;
   for (const track of doc.querySelectorAll('#promo-video track')) { if (track.srclang === locale) track.setAttribute('default', ''); else track.removeAttribute('default'); }
   const meta = metadata[locale];
-  const title = section === 'changelog' ? `${change.labels[locale].title || 'Changelog'} — ViewGrid` : section ? `${section[0].toUpperCase() + section.slice(1)} — ViewGrid` : meta.title;
+  const title = section === 'changelog' ? `${change.labels[locale].title || 'Changelog'} - ViewGrid` : section ? `${section[0].toUpperCase() + section.slice(1)} - ViewGrid` : meta.title;
   const description = section ? doc.querySelector('meta[name="description"]')?.content || meta.description : meta.description;
   doc.title = title;
   const setMeta = (attr, name, value) => {

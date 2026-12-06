@@ -7,17 +7,17 @@ const showcaseData = [
       "en": {
         "title": "Workspace",
         "caption": "CastPost on four device sizes in one workspace.",
-        "desc": "ViewGrid 1.0.4 · Real preview of castpost.app/en. Analysis runs locally without an external analysis API."
+        "desc": "ViewGrid 1.1.0 · Real preview of castpost.app/en. Analysis runs locally without an external analysis API."
       },
       "tr": {
         "title": "Çalışma Alanı",
         "caption": "CastPost’u dört cihaz boyutunda tek çalışma alanında görün.",
-        "desc": "ViewGrid 1.0.4 · castpost.app/en gerçek önizlemesi. Analiz dış analiz API’si olmadan yerel çalışır."
+        "desc": "ViewGrid 1.1.0 · castpost.app/en gerçek önizlemesi. Analiz dış analiz API’si olmadan yerel çalışır."
       },
       "no": {
         "title": "Arbeidsområde",
         "caption": "Se CastPost i fire enhetsstørrelser i ett arbeidsområde.",
-        "desc": "ViewGrid 1.0.4 · Ekte forhåndsvisning av castpost.app/en. Analysen kjører lokalt uten ekstern analyse-API."
+        "desc": "ViewGrid 1.1.0 · Ekte forhåndsvisning av castpost.app/en. Analysen kjører lokalt uten ekstern analyse-API."
       }
     }
   },
@@ -28,17 +28,17 @@ const showcaseData = [
       "en": {
         "title": "Compare",
         "caption": "Compare the same page at mobile and desktop widths.",
-        "desc": "ViewGrid 1.0.4 · Real preview of castpost.app/en. Analysis runs locally without an external analysis API."
+        "desc": "ViewGrid 1.1.0 · Real preview of castpost.app/en. Analysis runs locally without an external analysis API."
       },
       "tr": {
         "title": "Karşılaştırma",
         "caption": "Aynı sayfayı mobil ve masaüstü genişliklerinde karşılaştırın.",
-        "desc": "ViewGrid 1.0.4 · castpost.app/en gerçek önizlemesi. Analiz dış analiz API’si olmadan yerel çalışır."
+        "desc": "ViewGrid 1.1.0 · castpost.app/en gerçek önizlemesi. Analiz dış analiz API’si olmadan yerel çalışır."
       },
       "no": {
         "title": "Sammenligning",
         "caption": "Sammenlign samme side i mobil- og desktopbredde.",
-        "desc": "ViewGrid 1.0.4 · Ekte forhåndsvisning av castpost.app/en. Analysen kjører lokalt uten ekstern analyse-API."
+        "desc": "ViewGrid 1.1.0 · Ekte forhåndsvisning av castpost.app/en. Analysen kjører lokalt uten ekstern analyse-API."
       }
     }
   },
@@ -49,17 +49,17 @@ const showcaseData = [
       "en": {
         "title": "Local Performance",
         "caption": "Local loading observations for mobile and desktop.",
-        "desc": "ViewGrid 1.0.4 · Real preview of castpost.app/en. Analysis runs locally without an external analysis API."
+        "desc": "ViewGrid 1.1.0 · Real preview of castpost.app/en. Analysis runs locally without an external analysis API."
       },
       "tr": {
         "title": "Yerel Performans",
         "caption": "Mobil ve masaüstü için yerel yükleme gözlemleri.",
-        "desc": "ViewGrid 1.0.4 · castpost.app/en gerçek önizlemesi. Analiz dış analiz API’si olmadan yerel çalışır."
+        "desc": "ViewGrid 1.1.0 · castpost.app/en gerçek önizlemesi. Analiz dış analiz API’si olmadan yerel çalışır."
       },
       "no": {
         "title": "Lokal ytelse",
         "caption": "Lokale innlastingsobservasjoner for mobil og datamaskin.",
-        "desc": "ViewGrid 1.0.4 · Ekte forhåndsvisning av castpost.app/en. Analysen kjører lokalt uten ekstern analyse-API."
+        "desc": "ViewGrid 1.1.0 · Ekte forhåndsvisning av castpost.app/en. Analysen kjører lokalt uten ekstern analyse-API."
       }
     }
   },
@@ -70,17 +70,17 @@ const showcaseData = [
       "en": {
         "title": "SEO & Accessibility",
         "caption": "SEO and accessibility checks with clear result states.",
-        "desc": "ViewGrid 1.0.4 · Real preview of castpost.app/en. Analysis runs locally without an external analysis API."
+        "desc": "ViewGrid 1.1.0 · Real preview of castpost.app/en. Analysis runs locally without an external analysis API."
       },
       "tr": {
         "title": "SEO ve Erişilebilirlik",
         "caption": "Durumları açıkça gösteren SEO ve erişilebilirlik kontrolleri.",
-        "desc": "ViewGrid 1.0.4 · castpost.app/en gerçek önizlemesi. Analiz dış analiz API’si olmadan yerel çalışır."
+        "desc": "ViewGrid 1.1.0 · castpost.app/en gerçek önizlemesi. Analiz dış analiz API’si olmadan yerel çalışır."
       },
       "no": {
         "title": "SEO og tilgjengelighet",
         "caption": "SEO- og tilgjengelighetssjekker med tydelige resultater.",
-        "desc": "ViewGrid 1.0.4 · Ekte forhåndsvisning av castpost.app/en. Analysen kjører lokalt uten ekstern analyse-API."
+        "desc": "ViewGrid 1.1.0 · Ekte forhåndsvisning av castpost.app/en. Analysen kjører lokalt uten ekstern analyse-API."
       }
     }
   },
@@ -91,17 +91,17 @@ const showcaseData = [
       "en": {
         "title": "Reports",
         "caption": "Local history and section-specific Markdown reports.",
-        "desc": "ViewGrid 1.0.4 · Real preview of castpost.app/en. Analysis runs locally without an external analysis API."
+        "desc": "ViewGrid 1.1.0 · Real preview of castpost.app/en. Analysis runs locally without an external analysis API."
       },
       "tr": {
         "title": "Raporlar",
         "caption": "Yerel geçmiş ve bölüme özel Markdown raporları.",
-        "desc": "ViewGrid 1.0.4 · castpost.app/en gerçek önizlemesi. Analiz dış analiz API’si olmadan yerel çalışır."
+        "desc": "ViewGrid 1.1.0 · castpost.app/en gerçek önizlemesi. Analiz dış analiz API’si olmadan yerel çalışır."
       },
       "no": {
         "title": "Rapporter",
         "caption": "Lokal historikk og Markdown-rapporter for hver analysedel.",
-        "desc": "ViewGrid 1.0.4 · Ekte forhåndsvisning av castpost.app/en. Analysen kjører lokalt uten ekstern analyse-API."
+        "desc": "ViewGrid 1.1.0 · Ekte forhåndsvisning av castpost.app/en. Analysen kjører lokalt uten ekstern analyse-API."
       }
     }
   }
@@ -178,7 +178,7 @@ const showcaseData = [
       if (modal && lbImg && item) {
         lbImg.src = item.src;
         lbImg.alt = item.caption;
-        if (lbCap) lbCap.innerText = `${item.title} — ${item.caption}`;
+        if (lbCap) lbCap.innerText = `${item.title} - ${item.caption}`;
         modal.classList.add('active');
       }
     }

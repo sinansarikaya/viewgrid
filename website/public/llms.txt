@@ -2,9 +2,9 @@
 
 > Free, open-source responsive website testing extension for Chromium and Firefox. Maintained by Sinan Sarıkaya. Interface and reports support English, Turkish and Norwegian Bokmål.
 
-ViewGrid compares loaded previews at different CSS viewport sizes. It offers synchronized interactions, visual comparison, screenshots, local DOM-based SEO checks, selected axe accessibility checks and experimental GEO readiness signals. Analysis is packaged in the extension and requires no external analysis API. Previewed websites still make ordinary network requests.
+ViewGrid (v1.1.0) compares loaded previews across 32 built-in device profiles (phones, tablets, laptops, desktops, watches, and wide screens) and 5 preset sets in a dedicated workspace or directly over the active tab via the on-page overlay (Alt+Shift+D). It offers synchronized interactions, visual comparison with pixel-diff and annotations, viewport/full-page/framed-mockup screenshots, a local recording editor (trim, 1x/1.5x/2x speed, WebM/MP4 export), local DOM-based SEO checks, selected axe accessibility checks and experimental GEO readiness signals. Analysis is packaged in the extension and requires no external analysis API. Previewed websites still make ordinary network requests.
 
-Local timings are observations, not Lighthouse scores or real-user Core Web Vitals. Device profiles do not emulate real mobile hardware. There is no whole-site crawl, DAST scan, compliance certification or guarantee of AI/search visibility. Human review is necessary.
+Local timings are observations, not Lighthouse scores or real-user Core Web Vitals. Mobile device profiles apply JavaScript mobile signals only (HTTP request headers and CSS media queries are not altered) and do not emulate real mobile hardware. Framing exceptions are scoped to verified workspace tabs and active page overlay sessions; normal browsing tabs keep their protections. There is no whole-site crawl, DAST scan, compliance certification or guarantee of AI/search visibility. Human review is necessary.
 
 ## Product and documentation
 - [English](https://viewgrid.sinansarikaya.dev/)

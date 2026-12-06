@@ -13,11 +13,11 @@
     "accessibilityContact": "If you cannot use part of this site, tell us the page, your browser and assistive technology:",
     "maintainerInfo": "Created and maintained by Sinan Sarıkaya. ViewGrid is free and open source. Source code, release history and issue reports are available on GitHub.",
     "handoffTitle": "Compare exported designs with rendered pages.",
-    "handoffText": "Use an exported PNG or SVG as a visual reference. Review alignment, spacing and layout manually; ViewGrid does not produce an automatic pixel-difference score.",
+    "handoffText": "Use an exported PNG or SVG as a visual reference. Compare alignment and spacing with the split curtain, opacity controls, pixel-diff highlight and annotation tools; no Figma API connection is required.",
     "handoffPillTitle": "Design review:",
     "handoffPillText": "Compare exported mockups and rendered pages →",
     "idxLocalDesc": "Analysis runs locally. Previewed websites make their own ordinary network requests. No external analysis API or cloud proxy is required.",
-    "iframeText": "Preview framing exceptions apply only to verified ViewGrid workspace tabs. Firefox removes XFO and CSP frame-ancestors for direct previews. Chromium removes XFO and complete CSP response headers in workspace subframes, including nested frames. Ordinary tabs keep their protections. Authentication and sandbox rules can still prevent a preview.",
+    "iframeText": "Preview framing exceptions apply only to verified ViewGrid workspace tabs and active page overlay sessions. Firefox removes XFO and CSP frame-ancestors for direct previews. Chromium removes XFO and complete CSP response headers in workspace and overlay subframes, including nested frames. Ordinary tabs keep their protections. Authentication and sandbox rules can still prevent a preview.",
     "videoNote": "Silent visual tour · Written alternative below",
     "tourHeading": "Explore ViewGrid previews and reports.",
     "featuresHeading": "Tools for responsive testing and local analysis.",
@@ -31,8 +31,8 @@
     "highlightsLabel": "Product highlights",
     "shortcutTitle": "ViewGrid keyboard shortcuts",
     "shortcutButton": "Keyboard shortcuts",
-    "hfCard1Title": "Comparison curtain and opacity",
-    "hfCard1Desc": "Compare layouts visually using the curtain and opacity controls. Differences are reviewed manually; no automatic pixel score is produced."
+    "hfCard1Title": "Comparison curtain, pixel-diff and annotations",
+    "hfCard1Desc": "Compare layouts with split curtain, opacity, pixel-diff highlighting and built-in annotation tools before exporting comparison snapshots."
   },
   "tr": {
     "comparisonControl": "Karşılaştırma ayırıcısının konumu",
@@ -48,11 +48,11 @@
     "accessibilityContact": "Sitenin bir bölümünü kullanamıyorsanız sayfayı, tarayıcınızı ve kullandığınız yardımcı teknolojiyi bildirin:",
     "maintainerInfo": "Sinan Sarıkaya tarafından geliştirilir. ViewGrid ücretsiz ve açık kaynaklıdır. Kaynak kod, sürüm geçmişi ve sorun kayıtları GitHub’da bulunur.",
     "handoffTitle": "Dışa aktarılan tasarımları canlı sayfalarla karşılaştırın.",
-    "handoffText": "PNG veya SVG dosyasını görsel referans olarak kullanın. Hizalama, boşluk ve düzeni elle inceleyin; ViewGrid otomatik piksel farkı puanı üretmez.",
+    "handoffText": "PNG veya SVG dosyasını görsel referans olarak kullanın. Perde, saydamlık, piksel farkı vurgulama ve not alma araçlarıyla hizalama ve boşlukları inceleyin; Figma API bağlantısı gerekmez.",
     "handoffPillTitle": "Tasarım incelemesi:",
     "handoffPillText": "Dışa aktarılan tasarımları canlı sayfayla karşılaştırın →",
     "idxLocalDesc": "Analiz yerel çalışır. Önizlenen siteler kendi olağan ağ isteklerini yapar. Dış analiz API’si veya bulut proxy gerekmez.",
-    "iframeText": "Çerçeveleme istisnaları yalnız doğrulanmış ViewGrid çalışma alanı sekmelerinde uygulanır. Firefox doğrudan önizlemelerde XFO ve CSP frame-ancestors kaldırır. Chromium, iç içe çerçeveler dahil çalışma alanı alt çerçevelerinde XFO ve tüm CSP yanıt başlıklarını kaldırır. Normal sekmeler korunur. Oturum açma ve sandbox kuralları yine önizlemeyi engelleyebilir.",
+    "iframeText": "Çerçeveleme istisnaları yalnız doğrulanmış ViewGrid çalışma alanı sekmelerinde ve etkin sayfa katmanı oturumlarında uygulanır. Firefox doğrudan önizlemelerde XFO ve CSP frame-ancestors kaldırır. Chromium, iç içe çerçeveler dahil çalışma alanı ve sayfa katmanı alt çerçevelerinde XFO ve tüm CSP yanıt başlıklarını kaldırır. Normal sekmeler korunur. Oturum açma ve sandbox kuralları yine önizlemeyi engelleyebilir.",
     "videoNote": "Sessiz görsel tur · Yazılı alternatif aşağıda",
     "tourHeading": "ViewGrid önizlemelerini ve raporlarını keşfedin.",
     "featuresHeading": "Duyarlı tasarım testi ve yerel analiz araçları.",
@@ -66,8 +66,8 @@
     "highlightsLabel": "Ürün özellikleri",
     "shortcutTitle": "ViewGrid klavye kısayolları",
     "shortcutButton": "Klavye kısayolları",
-    "hfCard1Title": "Karşılaştırma perdesi ve saydamlık",
-    "hfCard1Desc": "Perde ve saydamlık kontrolleriyle düzenleri görsel olarak karşılaştırın. Farklar elle incelenir; otomatik piksel puanı üretilmez."
+    "hfCard1Title": "Karşılaştırma perdesi, piksel farkı ve notlar",
+    "hfCard1Desc": "Perde, saydamlık, piksel farkı vurgulama ve yerleşik not alma araçlarıyla düzen farklarını inceleyin ve karşılaştırma görüntüsü kaydedin."
   },
   "no": {
     "comparisonControl": "Plassering av sammenligningsskillet",
@@ -83,11 +83,11 @@
     "accessibilityContact": "Hvis du ikke kan bruke en del av nettstedet, oppgi siden, nettleseren og hjelpemiddelteknologien din:",
     "maintainerInfo": "Utviklet og vedlikeholdt av Sinan Sarıkaya. ViewGrid er gratis og har åpen kildekode. Kildekode, utgivelseshistorikk og feilrapporter finnes på GitHub.",
     "handoffTitle": "Sammenlign eksporterte design med gjengitte sider.",
-    "handoffText": "Bruk PNG eller SVG som visuell referanse. Vurder justering, avstand og oppsett manuelt; ViewGrid gir ikke en automatisk pikselforskjellscore.",
+    "handoffText": "Bruk PNG eller SVG som visuell referanse. Undersøk justering og avstand med gardin, gjennomsiktighet, pikselforskjell-markering og merknadsverktøy; ingen tilkobling til Figma API kreves.",
     "handoffPillTitle": "Designkontroll:",
     "handoffPillText": "Sammenlign eksporterte skisser og gjengitte sider →",
     "idxLocalDesc": "Analysen kjører lokalt. Forhåndsviste nettsteder gjør sine egne vanlige nettverksforespørsler. Ingen ekstern analyse-API eller skyproxy kreves.",
-    "iframeText": "Unntak for innramming gjelder bare bekreftede ViewGrid-arbeidsområdefaner. Firefox fjerner XFO og CSP frame-ancestors for direkte visninger. Chromium fjerner XFO og hele CSP-svarhoder i arbeidsområdets underrammer, også nestede rammer. Vanlige faner beholder vernene sine. Innlogging og sandbox-regler kan fortsatt hindre forhåndsvisning.",
+    "iframeText": "Unntak for innramming gjelder bare bekreftede ViewGrid-arbeidsområdefaner og aktive sideoverlegg. Firefox fjerner XFO og CSP frame-ancestors for direkte visninger. Chromium fjerner XFO og hele CSP-svarhoder i underrammer i arbeidsområdet og sideoverlegget, også nestede rammer. Vanlige faner beholder vernene sine. Innlogging og sandbox-regler kan fortsatt hindre forhåndsvisning.",
     "videoNote": "Lydløs visuell omvisning · Skriftlig alternativ nedenfor",
     "tourHeading": "Utforsk ViewGrid-visninger og rapporter.",
     "featuresHeading": "Verktøy for responsiv testing og lokal analyse.",
@@ -101,7 +101,7 @@
     "highlightsLabel": "Produktegenskaper",
     "shortcutTitle": "ViewGrid-tastatursnarveier",
     "shortcutButton": "Tastatursnarveier",
-    "hfCard1Title": "Sammenligningsgardin og gjennomsiktighet",
-    "hfCard1Desc": "Sammenlign oppsett visuelt med gardin og gjennomsiktighet. Forskjeller vurderes manuelt; ingen automatisk pikselpoengsum beregnes."
+    "hfCard1Title": "Sammenligningsgardin, pikselforskjell og merknader",
+    "hfCard1Desc": "Sammenlign oppsett med gardin, gjennomsiktighet, pikselforskjell-markering og innebygde merknadsverktøy før du eksporterer."
   }
 }

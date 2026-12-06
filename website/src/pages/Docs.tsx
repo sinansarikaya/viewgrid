@@ -27,12 +27,14 @@ export function Docs() {
             <div className="sidebar-group">
               <span className="sidebar-title">Core Concepts</span>
               <ul className="sidebar-links">
-                <li><a href="#viewports">Viewports & Devices</a></li>
+                <li><a href="#viewports">Viewports &amp; Devices</a></li>
+                <li><a href="#overlay">On-Page Overlay</a></li>
                 <li><a href="#sync">Interaction Synchronization</a></li>
-                <li><a href="#compare">Visual Diff & Compare</a></li>
+                <li><a href="#compare">Visual Diff &amp; Compare</a></li>
+                <li><a href="#recording">Recording &amp; Captures</a></li>
                 <li><a href="#local-analysis">Local Analysis (EN / TR / NO)</a></li>
-                <li><a href="#headers">XFO / CSP Header Relaxer</a></li>
-                <li><a href="#ua">User-Agent Spoofing</a></li>
+                <li><a href="#headers">XFO / CSP Header Handling</a></li>
+                <li><a href="#ua">Mobile JS Signals</a></li>
               </ul>
             </div>
 
@@ -128,55 +130,87 @@ export function Docs() {
               <h2>Quickstart</h2>
               <ol className="step-list">
                 <li>
-                  <strong>Open the workspace:</strong> Click the ViewGrid extension icon in your browser toolbar, or press <kbd>Alt+Shift+V</kbd> (<kbd>Cmd+Shift+V</kbd> on macOS).
+                  <strong>Open the popup panel or launch directly:</strong> Click the ViewGrid toolbar icon to open the popup panel, where you can launch the full workspace or toggle the on-page overlay. You can also press <kbd>Alt+Shift+V</kbd> (<kbd>Cmd+Shift+V</kbd> on macOS) for the workspace, or <kbd>Alt+Shift+D</kbd> for the on-page overlay.
                 </li>
                 <li>
-                  <strong>Enter your target URL:</strong> Type any local URL (e.g. <code>http://localhost:5173</code>) or live web address in the top input box and press <kbd>Enter</kbd>.
+                  <strong>Enter your target URL:</strong> Type any local URL (e.g. <code>http://localhost:5173</code>) or live web address in the workspace address bar and press <kbd>Enter</kbd>.
                 </li>
                 <li>
-                  <strong>Pick devices or presets:</strong> Choose from presets like <em>Standard Responsive</em> or click <em>＋ Add Device</em> to select individual devices.
+                  <strong>Pick devices or presets:</strong> Choose from 5 built-in preset sets or 32 built-in devices (watches, phones, tablets, laptops, desktops, and wide screens), or add custom pixel dimensions.
                 </li>
                 <li>
-                  <strong>Interact & Sync:</strong> Scroll, click buttons, or test forms in any viewport. All active viewports mirror your actions seamlessly.
+                  <strong>Interact &amp; Sync:</strong> Scroll, click buttons, or test forms in any viewport. Active viewports mirror your actions without echo loops.
                 </li>
               </ol>
             </section>
 
             {/* 4. Viewports */}
             <section id="viewports" className="docs-section">
-              <h2>Viewports & Device Profiles</h2>
+              <h2>Viewports &amp; Redesigned Workspace</h2>
               <p>
-                Each viewport in ViewGrid represents an independent responsive canvas configured with:
+                Each viewport in ViewGrid renders an independent responsive canvas inside a zoomable, pannable workspace:
               </p>
               <ul>
-                <li><strong>Resolution:</strong> Physical pixel width and height.</li>
-                <li><strong>Device Pixel Ratio (DPR):</strong> High-DPI screen emulation (e.g. 2x, 3x retina scaling).</li>
-                <li><strong>Orientation:</strong> Instant toggle between portrait and landscape mode.</li>
-                <li><strong>Hardware Bezels:</strong> Realistic phone and tablet shells (toggleable with <kbd>F</kbd>).</li>
-                <li><strong>Scale Slider:</strong> Zoom in/out without distorting CSS media query breakpoints.</li>
+                <li><strong>32 Built-In Devices:</strong> Watches, phones, tablets, laptops, desktops, and wide screens, plus custom pixel width, height, and DPR.</li>
+                <li><strong>Canvas Controls:</strong> Zoom and pan the workspace, switch to focus mode on a single device, navigate with the board map, inspect properties in the Inspector panel, and adjust canvas colour.</li>
+                <li><strong>Orientation &amp; Bezels:</strong> Rotate between portrait and landscape, and toggle realistic device shells with <kbd>F</kbd>.</li>
               </ul>
+            </section>
+
+            {/* 4b. On-Page Overlay */}
+            <section id="overlay" className="docs-section">
+              <h2>On-Page Responsive Overlay</h2>
+              <p>
+                Need a quick responsive check without leaving the current tab? Toggle the on-page overlay with <kbd>Alt+Shift+D</kbd>, from the toolbar popup panel, or via the right-click context menu.
+              </p>
+              <p>
+                The overlay mounts responsive preview frames directly over the active page using tab-scoped framing rules and a nonce-bound agent handshake. You can jump from the overlay into the full workspace at any time, and closing the overlay cleans up its temporary framing rules immediately.
+              </p>
+            </section>
+
+            {/* 4c. Interaction Synchronization */}
+            <section id="sync" className="docs-section">
+              <h2>Interaction Synchronization</h2>
+              <p>
+                ViewGrid mirrors scrolling, clicks, same-origin navigation, and optional form input across active viewports through an epoch-fenced synchronization hub. Each event carries a monotonic sequence ID and suppression window so receiving frames apply updates without echoing them back.
+              </p>
+              <p>
+                Sensitive inputs (such as password fields) are excluded from input mirroring, and synchronization only runs across verified same-origin preview frames.
+              </p>
             </section>
 
             {/* 5. Compare Engine */}
             <section id="compare" className="docs-section">
-              <h2>Visual Diff & Compare Modes</h2>
+              <h2>Visual Diff, Pixel-Diff &amp; Annotations</h2>
               <p>
-                Click <strong>⚖ Compare</strong> in the workspace toolbar to inspect two viewports simultaneously:
+                Click <strong>⚖ Compare</strong> in the workspace toolbar to inspect two viewports or compare a live viewport against an exported PNG or SVG design mockup (no Figma API connection required):
               </p>
               <div className="compare-mode-cards">
                 <div className="mode-card">
                   <h3>⫴ Dual-Split Slider</h3>
-                  <p>Displays both devices side-by-side with an interactive draggable divider handle. Easily test how flexible containers behave.</p>
+                  <p>Displays both devices side-by-side with an interactive draggable divider handle to test flexible containers.</p>
                 </div>
                 <div className="mode-card">
-                  <h3>▥ Overlay Curtain Diff</h3>
-                  <p>Overlays Device B directly on top of Device A with a vertical reveal curtain. Spot subtle padding shifts and font size discrepancies immediately.</p>
+                  <h3>▥ Overlay Curtain &amp; Pixel-Diff</h3>
+                  <p>Overlays Device B or a PNG/SVG mockup on top of Device A with curtain, opacity, and pixel-diff highlighting to spot spacing and typography shifts.</p>
                 </div>
                 <div className="mode-card">
-                  <h3>⫿ Side-by-Side Dual View</h3>
-                  <p>Comfortable dual view designed for deep comparative inspection across wide desktop monitors.</p>
+                  <h3>✎ Annotations &amp; Side-by-Side</h3>
+                  <p>Inspect side-by-side and mark layout issues directly with the built-in annotation editor before exporting a snapshot.</p>
                 </div>
               </div>
+            </section>
+
+            {/* 5b. Recording & Captures */}
+            <section id="recording" className="docs-section">
+              <h2>Recording Editor &amp; Captures</h2>
+              <p>
+                Capture visual proof directly from your local browser session without third-party tools:
+              </p>
+              <ul>
+                <li><strong>Recording Editor:</strong> Record viewport interactions, trim start and end points, set playback speed (<code>1x</code>, <code>1.5x</code>, <code>2x</code>), and export as WebM or MP4.</li>
+                <li><strong>Screenshots &amp; Mockups:</strong> Export single viewport PNGs, stitched full-page captures, framed device mockups, or the full workspace canvas.</li>
+              </ul>
             </section>
 
             {/* 6. Keyboard Shortcuts */}
@@ -190,6 +224,10 @@ export function Docs() {
                 <div className="s-row">
                   <code>Alt + Shift + V</code>
                   <span>Open ViewGrid workspace from any tab (<kbd>Cmd+Shift+V</kbd> on macOS)</span>
+                </div>
+                <div className="s-row">
+                  <code>Alt + Shift + D</code>
+                  <span>Toggle the on-page responsive overlay on the active tab</span>
                 </div>
                 <div className="s-row">
                   <code>A</code>
@@ -210,9 +248,9 @@ export function Docs() {
               </div>
             </section>
 
-            {/* 7. XFO & CSP Header Relaxer */}
+            {/* 7. XFO & CSP Header Handling */}
             <section id="headers" className="docs-section">
-              <h2>X-Frame-Options & CSP Handling</h2>
+              <h2>X-Frame-Options &amp; CSP Handling</h2>
               <p>
                 Many websites specify security response headers to prevent clickjacking:
               </p>
@@ -221,10 +259,40 @@ export function Docs() {
 Content-Security-Policy: frame-ancestors 'none'</code>
               </pre>
               <p>
-                When you navigate inside a ViewGrid workspace tab, the extension registers a temporary session rule via DeclarativeNetRequest (Chromium) or webRequest (Firefox) to strip these headers strictly for sub_frame requests originating inside your workspace tab.
+                When you preview a site inside a verified ViewGrid workspace tab or an active page overlay session, the extension registers temporary tab-scoped rules via DeclarativeNetRequest (Chromium) or webRequest (Firefox) for sub_frame requests originating inside that tab.
               </p>
               <p>
-                Framing exceptions apply within workspace tabs. Chromium removes XFO and CSP response headers for subframes; Firefox removes XFO and the frame-ancestors directive for direct previews. Normal tabs retain their framing headers. Preparing a preview can remove the selected site’s service-worker registrations, including those used by normal tabs; a later visit can register them again.
+                Chromium removes XFO and CSP response headers for workspace and overlay subframes (including nested frames); Firefox removes XFO and only the <code>frame-ancestors</code> directive for direct previews. Normal browsing tabs retain their framing headers. Preparing a preview can remove the selected site&apos;s service-worker registrations, including those used by normal tabs; a later visit can register them again.
+              </p>
+            </section>
+
+            {/* 8. Mobile JS Signals */}
+            <section id="ua" className="docs-section">
+              <h2>Mobile JS Signals</h2>
+              <p>
+                Mobile device profiles inject JavaScript-level mobile signals (such as <code>navigator.userAgent</code> and touch properties like <code>maxTouchPoints</code>) inside preview frames so client-side mobile feature detection responds appropriately.
+              </p>
+              <p>
+                ViewGrid does <strong>not</strong> modify HTTP request headers (so server-side user-agent redirects are unaffected) and does <strong>not</strong> alter CSS media queries such as <code>(pointer: coarse)</code> or <code>(hover: none)</code>.
+              </p>
+            </section>
+
+            {/* 9. Built-In Presets */}
+            <section id="presets" className="docs-section">
+              <h2>Built-In Presets &amp; 32 Devices</h2>
+              <p>
+                ViewGrid ships with 32 built-in device profiles organized across watches, phones, tablets, laptops, desktops, and wide screens, plus 5 ready-to-use preset sets for common responsive workflows. You can also save custom device dimensions locally.
+              </p>
+            </section>
+
+            {/* 10. FAQ & Security */}
+            <section id="faq-link" className="docs-section">
+              <h2>FAQ &amp; Security</h2>
+              <p>
+                Have questions about browser support, local development servers, or permission scope? Read the <a href="/#faq">Frequently Asked Questions</a> or inspect the full <a href="/privacy/">Privacy &amp; Permission Policy</a>.
+              </p>
+              <p>
+                For vulnerability reports, email <a href="mailto:security@sinansarikaya.dev">security@sinansarikaya.dev</a> or review the public source code on <a href={product.repositoryUrl} target="_blank" rel="noopener noreferrer">GitHub</a>.
               </p>
             </section>
           </article>

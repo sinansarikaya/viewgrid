@@ -3,9 +3,9 @@
     "en": {
       "title": "Every update. Every detail.",
       "eyebrow": "CHANGELOG",
-      "intro": "Improvements, fixes and the decisions behind them. The current extension version is 1.0.4.",
+      "intro": "Improvements, fixes and the decisions behind them. The current extension version is 1.1.0.",
       "current": "Current version",
-      "same": "Local analysis. A calmer workspace.",
+      "same": "On-page overlay, recording editor and 32 devices.",
       "build": "The build ID in the workspace identifies the installed package.",
       "download": "Get the latest tested build",
       "source": "Full changelog on GitHub",
@@ -16,9 +16,9 @@
     "tr": {
       "title": "Her güncelleme. Her ayrıntı.",
       "eyebrow": "DEĞİŞİKLİK GÜNLÜĞÜ",
-      "intro": "İyileştirmeler, düzeltmeler ve bunların arkasındaki kararlar. Güncel eklenti sürümü 1.0.4.",
+      "intro": "İyileştirmeler, düzeltmeler ve bunların arkasındaki kararlar. Güncel eklenti sürümü 1.1.0.",
       "current": "Güncel sürüm",
-      "same": "Yerel analiz. Daha sakin çalışma alanı.",
+      "same": "Sayfa katmanı, kayıt düzenleyici ve 32 cihaz.",
       "build": "Çalışma alanındaki derleme kimliği, yüklediğiniz paketi gösterir.",
       "download": "Test edilmiş güncel paketi indir",
       "source": "GitHub’da tüm değişiklikler",
@@ -29,9 +29,9 @@
     "no": {
       "title": "Hver oppdatering. Hver detalj.",
       "eyebrow": "ENDRINGSLOGG",
-      "intro": "Forbedringer, rettelser og valgene bak dem. Gjeldende utvidelsesversjon er 1.0.4.",
+      "intro": "Forbedringer, rettelser og valgene bak dem. Gjeldende utvidelsesversjon er 1.1.0.",
       "current": "Gjeldende versjon",
-      "same": "Lokal analyse. Et roligere arbeidsområde.",
+      "same": "Sideoverlegg, opptaksredigering og 32 enheter.",
       "build": "Bygg-ID-en i arbeidsområdet viser hvilken pakke du har installert.",
       "download": "Last ned nyeste testede bygg",
       "source": "Full endringslogg på GitHub",
@@ -41,6 +41,43 @@
     }
   },
   "entries": [
+    {
+      "version": "1.1.0",
+      "date": "2026-12-02",
+      "en": {
+        "title": "On-page overlay, redesigned workspace and recording editor",
+        "points": [
+          "Added an on-page responsive overlay (Alt+Shift+D, popup panel, or context menu) with tab-scoped framing rules so you can inspect breakpoints directly over the active tab.",
+          "Redesigned the workspace with canvas zoom and pan, an Inspector panel, focus mode, a board map, and customizable canvas colour.",
+          "Expanded the built-in device library from 21 to 32 devices (adding watches and wide screens) alongside 5 preset sets.",
+          "Added a local recording editor with clip trimming, playback speed control (1x, 1.5x, 2x), and WebM or MP4 export.",
+          "Added framed device mockups, stitched full-page capture, and pixel-diff highlighting plus annotations inside Compare mode.",
+          "Clarified mobile viewport signals: mobile frames apply JavaScript signals only (such as navigator.userAgent and touch properties) without modifying HTTP request headers or CSS media queries."
+        ]
+      },
+      "tr": {
+        "title": "Sayfa katmanı, yenilenen çalışma alanı ve kayıt düzenleyici",
+        "points": [
+          "Etkin sekmenin üzerinde kırılma noktalarını doğrudan incelemek için sekmeye özel çerçeveleme kurallı sayfa katmanı eklendi (Alt+Shift+D, açılır pencere veya sağ tık menüsü).",
+          "Çalışma alanı tuval yakınlaştırma/kaydırma, Denetçi paneli, odak modu, pano haritası ve özelleştirilebilir tuval rengiyle yenilendi.",
+          "Yerleşik cihaz kütüphanesi 21'den 32 cihaza çıkarıldı (akıllı saatler ve geniş ekranlar eklendi); 5 hazır set korundu.",
+          "Klip kırpma, oynatma hızı seçimi (1x, 1.5x, 2x) ve WebM veya MP4 dışa aktarma özellikli yerel kayıt düzenleyici eklendi.",
+          "Çerçeveli cihaz maketleri, tam sayfa ekran görüntüsü ve Karşılaştırma penceresinde piksel farkı vurgulama ile not alma araçları eklendi.",
+          "Mobil görünüm sinyalleri netleştirildi: mobil çerçeveler HTTP istek başlıklarını veya CSS medya sorgularını değiştirmeden yalnız JavaScript sinyallerini (navigator.userAgent ve dokunma özellikleri gibi) uygular."
+        ]
+      },
+      "no": {
+        "title": "Sideoverlegg, nytt arbeidsområde og opptaksredigering",
+        "points": [
+          "La til et responsivt sideoverlegg (Alt+Shift+D, hurtigvindu eller høyreklikkmeny) med faneavgrensede innrammingsregler slik at du kan inspisere brytepunkter direkte over aktiv fane.",
+          "Fornyet arbeidsområdet med zooming og panorering på lerretet, Inspektør-panel, fokusmodus, tavlekart og valgfri lerretsfarge.",
+          "Utvidet enhetsbiblioteket fra 21 til 32 innebygde enheter (inkludert smartklokker og brede skjermer) sammen med 5 forhåndsvalgte sett.",
+          "La til lokal opptaksredigering med klipping, avspillingshastighet (1x, 1.5x, 2x) og eksport til WebM eller MP4.",
+          "La til innrammede enhetsmodeller, helside-skjermbilde samt pikselforskjell-markering og merknader i Sammenlign-modus.",
+          "Tydeliggjorde mobilsignaler: mobilvisninger setter bare JavaScript-signaler (som navigator.userAgent og berøringsegenskaper) uten å endre HTTP-forespørselshoder eller CSS-mediespørringer."
+        ]
+      }
+    },
     {
       "version": "1.0.4",
       "date": "2026-10-14",

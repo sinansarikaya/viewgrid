@@ -7,17 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [1.1.0] - 2026-12-02
+## [1.1.0] - 2026-12-06
 
-Device on the page, a redesigned workspace and a recording editor. Not yet submitted to the stores.
+Device on the page, a redesigned workspace and a recording editor. Not yet submitted to the stores. Full notes: [Türkçe · English · Norsk bokmål](docs/RELEASE_NOTES_1.1.0.md).
 
 ### Türkçe
 
 - Sayfa üstü cihaz: ziyaret edilen sitenin üstünde tek, sürüklenebilir cihaz. Eklenti panelinden, Alt+Shift+D ile veya sağ tık menüsünden açılır; cihazın kendi araç çubuğu ve panel aynı ayarları paylaşır (cihaz, yön, boyut, sayfayla senkron, mobil sinyaller, kasa, ekran görüntüsü, panoya kopyalama, Workspace'te aç).
 - Eklenti ikonu artık paneli açar. Workspace panelden veya üst çubuktaki "Sayfa üstünde göster" ile iki mod arasında geçilir. Güncellemeden sonra ikonda "NEW" rozeti görünür.
-- Workspace yeniden tasarlandı: cihaz odaklı tuval, yakınlaştırma ve kaydırma, Denetleyici paneli, odak modu, tuval haritası ve tuval rengi.
+- Workspace yeniden tasarlandı: 32 hazır cihaz profili (telefon, tablet, dizüstü, masaüstü, saat ve geniş ekran), cihaz odaklı tuval, yakınlaştırma ve kaydırma, Denetleyici paneli, odak modu, tuval haritası, cihaz grupları ve tuval rengi.
 - Video kaydı bitince editör açılır: kırpma, 1x/1.5x/2x hız, WebM veya MP4 (MP4 yalnız destekleyen tarayıcılarda).
-- Çerçeveli mockup ekran görüntüsü; cihaz başına mobil tarayıcı sinyalleri (navigator.userAgent, platform, ekran ölçüsü, dokunma ve pointer/hover matchMedia). HTTP başlıkları ve CSS medya sorguları değişmez.
+- Çerçeveli mockup ve tam sayfa görünüm ekran görüntüleri; karşılaştırma penceresinde piksel farkı görünümü ve not ekleme editörü.
+- Cihaz başına mobil tarayıcı sinyalleri (navigator.userAgent, platform, ekran ölçüsü, dokunma ve pointer/hover matchMedia). HTTP başlıkları ve CSS medya sorguları değişmez.
 - Düzeltmeler: ekran görüntüsünde tuvalin veya düğmelerin görünmesi, dokunmatik imlecin görüntüde kalması.
 - Tutarlılık: tüm form alanları ortak bileşenlerden gelir; satır içi stil kaldırıldı; kayıtlı düzenler okunurken doğrulanır; ayarlarda veri silme onay ister.
 
@@ -25,9 +26,10 @@ Device on the page, a redesigned workspace and a recording editor. Not yet submi
 
 - Device on the page: one draggable device over the visited site. Open it from the extension panel, with Alt+Shift+D or from the context menu; the device toolbar and the panel share the same settings (device, orientation, size, page sync, mobile signals, frame, screenshot, copy to clipboard, open in workspace).
 - The toolbar icon now opens the panel. Switch between the two modes from the panel or with "Show on page" in the workspace top bar. A "NEW" badge marks the icon after an update.
-- Redesigned workspace: device-first canvas, zoom and pan, Inspector panel, focus mode, board map and canvas colour.
+- Redesigned workspace: 32 built-in device profiles (phones, tablets, laptops, desktops, watches and wide screens), device-first canvas, zoom and pan, Inspector panel, focus mode, board map, device groups and canvas colour.
 - Finished video recordings open an editor: trim, 1x/1.5x/2x speed, WebM or MP4 (MP4 only where the browser can write it).
-- Framed mockup screenshots; per-device mobile browser signals (navigator.userAgent, platform, screen size, touch and pointer/hover matchMedia). HTTP headers and CSS media queries are not changed.
+- Framed mockup and full-page viewport screenshots; pixel-diff view and screenshot annotation editor inside Compare.
+- Per-device mobile browser signals (navigator.userAgent, platform, screen size, touch and pointer/hover matchMedia). HTTP headers and CSS media queries are not changed.
 - Fixes: screenshots showing the canvas or controls, the touch cursor remaining in screenshots.
 - Consistency: every form field comes from shared components; inline styles removed; saved layouts are validated when read; deleting data in settings asks for confirmation.
 
@@ -35,9 +37,10 @@ Device on the page, a redesigned workspace and a recording editor. Not yet submi
 
 - Enhet over siden: én flyttbar enhet over nettstedet du besøker. Åpnes fra utvidelsespanelet, med Alt+Shift+D eller fra høyreklikkmenyen; enhetens verktøylinje og panelet deler de samme innstillingene (enhet, retning, størrelse, synkronisering med siden, mobile signaler, ramme, skjermbilde, kopier til utklippstavlen, åpne i arbeidsområdet).
 - Verktøylinjeikonet åpner nå panelet. Bytt mellom modusene fra panelet eller med «Vis over siden» i arbeidsområdets topplinje. Et «NEW»-merke vises etter en oppdatering.
-- Nytt arbeidsområde: enhetsfokusert lerret, zoom og panorering, inspektørpanel, fokusmodus, tavlekart og lerretsfarge.
+- Nytt arbeidsområde: 32 innebygde enhetsprofiler (mobil, nettbrett, bærbar, stasjonær, klokke og bredskjerm), enhetsfokusert lerret, zoom og panorering, inspektørpanel, fokusmodus, tavlekart, enhetsgrupper og lerretsfarge.
 - Ferdige videoopptak åpner en editor: klipp, 1x/1,5x/2x hastighet, WebM eller MP4 (MP4 bare der nettleseren kan skrive det).
-- Skjermbilder med enhetsramme; mobile nettlesersignaler per enhet (navigator.userAgent, plattform, skjermstørrelse, berøring og pointer/hover i matchMedia). HTTP-hoder og CSS-mediespørringer endres ikke.
+- Skjermbilder med enhetsramme og helsideopptak av visninger; pikselforskjell-visning og merknadseditor i sammenligningsvinduet.
+- Mobile nettlesersignaler per enhet (navigator.userAgent, plattform, skjermstørrelse, berøring og pointer/hover i matchMedia). HTTP-hoder og CSS-mediespørringer endres ikke.
 - Rettelser: skjermbilder som viste lerretet eller kontrollene, berøringsmarkøren som ble liggende i skjermbilder.
 - Konsistens: alle skjemafelt kommer fra felles komponenter; innebygde stiler er fjernet; lagrede layouter valideres ved lesing; sletting av data i innstillingene ber om bekreftelse.
 

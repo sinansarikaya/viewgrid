@@ -1,4 +1,4 @@
-# ViewGrid privacy — version 1.1.0
+# ViewGrid privacy (version 1.1.0)
 
 ViewGrid does not send analytics, crash reports, screenshots, issue results or workspace settings to a ViewGrid server. There is no cloud proxy, account service or AI provider integration in this release.
 
@@ -24,7 +24,13 @@ Video recording uses the browser's own screen-share picker. The recording and th
 
 Mobil sinyaller `navigator.userAgent`, `navigator.platform`, ekran ölçüsü, dokunma ve pointer/hover medya sorgularını yalnızca önizleme içinde değiştirir. HTTP başlıkları ve CSS medya sorguları değişmez; sunucu tarafında karar veren bir site gerçek tarayıcınızı görmeye devam eder.
 
-Video kaydı tarayıcının kendi ekran paylaşım seçicisini kullanır. Kayıt ve kırpma/hız editörü cihazınızda bellekte kalır; dosya yalnızca siz indirince oluşur.
+Video kaydı tarayıcının kendi ekran paylaşım seçicisini kullanır. Kayıt ve kırpma/hız editörü cihazınızda bellekte kalır; dosya yalnızca siz indirince oluşur. Panoya kopyalanan veya çerçeveli mockup olarak kaydedilen ekran görüntüleri de aynı kurala uyar.
+
+**Norsk bokmål.** Enhet over siden tegner én enhet over nettstedet i den åpne fanen. Den laster en ekstra kopi av siden inne i enhetsrammen, slik at nettstedet mottar én ekstra vanlig forespørsel og dets cookies og regler gjelder som normalt. I Chromium fjerner ViewGrid `X-Frame-Options` og Content-Security-Policy-svarhoder bare for underrammer på det overliggende nettstedet i den fanen. Den fjerner også `X-Frame-Options` for forespørsler til det nettstedet som startes av utvidelsen eller nettstedet selv. Firefox bruker egne avgrensede regler. Reglene fjernes når overlegget lukkes. Ingenting sendes til en ViewGrid-server.
+
+Mobile nettlesersignaler endrer `navigator.userAgent`, `navigator.platform`, skjermstørrelse, berøring og pointer/hover-mediespørringer bare inne i forhåndsvisningen. HTTP-forespørselshoder og CSS-mediespørringer endres ikke, så en server som tar valg på serversiden ser fortsatt den ekte nettleseren din.
+
+Videoopptak bruker nettleserens egen skjermdelingsvelger. Opptaket og klippe-/hastighetseditoren blir i minnet på enheten din; en fil opprettes først når du laster den ned. Skjermbilder som kopieres til utklippstavlen eller lagres med enhetsramme følger samme regel.
 
 ## Data on your device
 
@@ -37,9 +43,9 @@ Previews load your selected websites directly. Those sites make ordinary browsin
 
 ## Permissions and isolation
 
-Host access allows the content agent to synchronize and inspect preview frames. Storage saves preferences; tabs identifies workspaces; downloads exports files; context menus opens a selected page/link. Framing permissions are used within verified workspace tabs.
+Host access allows the content agent to synchronize and inspect preview frames. Storage saves preferences; tabs identifies workspaces; scripting verifies frame topology and binds overlay/preview frames; downloads exports files; context menus opens a selected page, link or page overlay. `overlay.html` and its static assets are exposed as web-accessible resources so the page overlay can mount over a visited tab, bound with a one-time nonce so arbitrary pages cannot drive it. Framing permissions are used within verified workspace tabs and active page overlays.
 
-Firefox removes XFO and CSP frame-ancestors while retaining other response policy directives. Chromium cannot edit an individual CSP directive using DNR, so CSP response headers are removed on subframes in workspace tabs, including nested frames and page-initiated navigations. Normal tabs are outside the workspace exception; the page overlay has its own narrower one (see 1.1.0 below). Firefox scopes its exceptions to direct previews.
+Firefox removes XFO and CSP frame-ancestors while retaining other response policy directives. Chromium cannot edit an individual CSP directive using DNR, so CSP response headers are removed on subframes in workspace tabs, including nested frames and page-initiated navigations. Normal tabs are outside the workspace exception; the page overlay has its own narrower one (see 1.1.0 above). Firefox scopes its exceptions to direct previews.
 
 Before loading a preview, ViewGrid waits for tab-scoped framing rules and removes service-worker registrations only for the selected site's origin (Chromium) or hostname (Firefox). This can also remove that site's worker registrations used by normal tabs; a normal visit can register them again. Cookies, localStorage, sessionStorage, IndexedDB and CacheStorage are not requested for removal, and no browser-wide cache cleanup is used. Preview agents prevent worker re-registration after workspace verification. Preview documents bypass stale HTTP cache headers. Browser third-party cookie and authentication policies still apply.
 

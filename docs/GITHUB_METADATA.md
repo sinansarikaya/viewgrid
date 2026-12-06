@@ -1,18 +1,18 @@
-# GitHub Repository Presentation & Metadata — ViewGrid
+# GitHub Repository Presentation & Metadata (ViewGrid)
 
-This guide specifies the optimal metadata configuration for the [sinansarikaya/viewgrid](https://github.com/sinansarikaya/viewgrid) GitHub repository to maximize discoverability, developer trust, and conversion.
+This guide defines the metadata configuration for the [sinansarikaya/viewgrid](https://github.com/sinansarikaya/viewgrid) GitHub repository.
 
 ---
 
-## 📌 Repository "About" Section
+## Repository "About" Section
 
-Navigate to the repository home page and click the gear icon (⚙️) next to the "About" heading on the right sidebar.
+Navigate to the repository home page and click the gear icon next to the "About" heading on the right sidebar.
 
 ### Description
-> Test every breakpoint at once. Multi-viewport responsive testing workspace for Chrome and Firefox with synchronized scrolling, Figma design diffing, and zero telemetry.
+> Multi-viewport responsive testing workspace and page overlay for Chrome and Firefox with synced interactions, local SEO/accessibility checks, recording editor and zero telemetry.
 
-*(Alternative shorter version if character limit is tight:)*
-> Multi-viewport responsive testing workspace for Chrome & Firefox with synchronized scrolling, Figma diffing, and zero telemetry.
+*(Shorter alternative if character limit is tight:)*
+> Responsive testing workspace & page overlay for Chrome and Firefox with synced previews, local SEO/a11y checks and zero telemetry.
 
 ### Website URL
 ```text
@@ -27,9 +27,9 @@ https://viewgrid.sinansarikaya.dev
 
 ---
 
-## 🏷️ Recommended Repository Topics
+## Recommended Repository Topics
 
-Copy and paste these relevant, high-traffic topics into the "Topics" field:
+Copy and paste these topics into the "Topics" field:
 
 ```text
 browser-extension
@@ -46,28 +46,28 @@ typescript
 ```
 
 ### Why These Topics?
-1. **`browser-extension` / `chrome-extension` / `firefox-extension`**: Captures developers looking specifically for in-browser extensions rather than heavy Electron desktop apps.
-2. **`responsive-design` / `responsive-testing` / `responsive-design-tools`**: Core search terms used by frontend developers when searching GitHub for viewport testing solutions.
-3. **`developer-tools` / `web-development` / `frontend`**: High-level developer taxonomy that places ViewGrid in GitHub Explore and trending lists.
-4. **`manifest-v3` / `typescript`**: Highlights modern WebExtension architecture and clean open-source TypeScript codebase.
+1. **`browser-extension` / `chrome-extension` / `firefox-extension`**: Targets developers looking for in-browser extensions rather than desktop apps.
+2. **`responsive-design` / `responsive-testing` / `responsive-design-tools`**: Core search terms for responsive viewport testing.
+3. **`developer-tools` / `web-development` / `frontend`**: Broad developer taxonomy on GitHub.
+4. **`manifest-v3` / `typescript`**: Reflects the extension runtime and TypeScript codebase.
 
 ---
 
-## 🚀 Social Preview Card (Open Graph Image)
+## Social Preview Card (Open Graph Image)
 
 Under repository **Settings → General → Social preview**:
-- Recommended image: `website/public/screenshots/workspace.png` (or a dedicated 1280×640 PNG composite of the multi-viewport workspace).
+- Recommended image: `website/public/screenshots/workspace.png` (or a dedicated 1280×640 PNG of the multi-viewport workspace).
 - Shows real UI instead of an empty repository avatar when shared on GitHub, X, LinkedIn, or Discord.
 
 ---
 
-## 📦 Releases
+## Releases
 
-Ensure the latest release matches `v1.0.3`:
-- **Tag:** `v1.0.3`
-- **Release Title:** `ViewGrid v1.0.3 — Chrome Reload Regression, Firefox Framing & Current Browser Builds`
+Ensure the latest release matches `v1.1.0`:
+- **Tag:** `v1.1.0`
+- **Release Title:** `ViewGrid v1.1.0: Device on the Page, Redesigned Workspace & Recording Editor`
 - **Attached Binaries:**
-  - `viewgrid-1.0.3-chromium.zip`
-  - `viewgrid-1.0.3-firefox.zip`
-  - `viewgrid-1.0.3-source.zip`
+  - `viewgrid-1.1.0-chromium.zip`
+  - `viewgrid-1.1.0-firefox.zip`
+  - `viewgrid-1.1.0-source.zip`
   - `SHA256SUMS`
