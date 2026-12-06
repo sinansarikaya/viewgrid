@@ -28,6 +28,39 @@ import { Select } from '../common/Select';
 import { Slider } from '../common/Slider';
 import { TextInput } from '../common/TextInput';
 
+const DIMENSION_MIN = 120;
+const DIMENSION_MAX = 4096;
+
+/** Keeps typed digits as a draft and commits on Enter or blur, so partial values never resize the device. */
+function DimensionInput({ label, value, onCommit }: { label: string; value: number; onCommit(v: number): void }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const commit = () => {
+    if (draft === null) return;
+    const n = Math.round(Number(draft));
+    setDraft(null);
+    if (draft.trim() && Number.isFinite(n) && n !== value) onCommit(Math.min(DIMENSION_MAX, Math.max(DIMENSION_MIN, n)));
+  };
+  return (
+    <TextInput
+      type="number"
+      min={DIMENSION_MIN}
+      max={DIMENSION_MAX}
+      className={`${ps.input} ${ps.monoInput}`}
+      aria-label={label}
+      value={draft ?? value}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') commit();
+        if (e.key === 'Escape' && draft !== null) {
+          e.stopPropagation();
+          setDraft(null);
+        }
+      }}
+    />
+  );
+}
+
 interface Props {
   onFitRequest: () => void;
 }
@@ -390,29 +423,15 @@ export function InspectorPanel({ onFitRequest }: Props) {
                     <div className={ps.field}>
                       <span className={ps.fieldLabel}>{copy.viewport}</span>
                       <div className={ps.grid2}>
-                        <TextInput
-                          type="number"
-                          min={120}
-                          max={4096}
-                          className={`${ps.input} ${ps.monoInput}`}
-                          aria-label="Viewport width"
+                        <DimensionInput
+                          label="Viewport width"
                           value={logical.width}
-                          onChange={(e) => {
-                            const val = Number(e.target.value);
-                            if (val >= 120) st.updateViewportDevice(selected.id, { width: val });
-                          }}
+                          onCommit={(width) => st.updateViewportDevice(selected.id, { width })}
                         />
-                        <TextInput
-                          type="number"
-                          min={120}
-                          max={4096}
-                          className={`${ps.input} ${ps.monoInput}`}
-                          aria-label="Viewport height"
+                        <DimensionInput
+                          label="Viewport height"
                           value={logical.height}
-                          onChange={(e) => {
-                            const val = Number(e.target.value);
-                            if (val >= 120) st.updateViewportDevice(selected.id, { height: val });
-                          }}
+                          onCommit={(height) => st.updateViewportDevice(selected.id, { height })}
                         />
                       </div>
                     </div>
