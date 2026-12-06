@@ -76,19 +76,17 @@ function applyMobileEmulation(config: MobileEmulationConfig) {
 // the isolated agent verifies this is our workspace, then use network previews.
 // Ordinary tabs are untouched; no cookies or CacheStorage are cleared.
 if (window.top !== window && (location.ancestorOrigins?.length ? /^(chrome|moz)-extension:\/\//.test(location.ancestorOrigins[0]!) : window.name.startsWith('viewgrid:'))) {
-  // `keepWorkers` is set by the page overlay: its device frame shares the visited site's own service
-  // worker, which must not be blocked or unregistered there.
-  const verified = new Promise<{ ok: boolean; emulation: MobileEmulationConfig | null; keepWorkers: boolean }>(resolve => {
+  const verified = new Promise<{ ok: boolean; emulation: MobileEmulationConfig | null }>(resolve => {
     const receive = (event: MessageEvent) => {
       if (event.source !== window.parent || !/^(chrome|moz)-extension:\/\//.test(event.origin) || event.data?.type !== 'vg/preview-identity') return;
       window.removeEventListener('message', receive);
       const emulation = (event.data?.emulation as MobileEmulationConfig | undefined) ?? null;
       if (emulation?.enabled) applyMobileEmulation(emulation);
-      resolve({ ok: true, emulation, keepWorkers: event.data?.keepServiceWorkers === true });
+      resolve({ ok: true, emulation });
     };
     window.addEventListener('message', receive);
     // Fail open if the agent is unavailable; normal registration is retained.
-    window.setTimeout(() => { window.removeEventListener('message', receive); resolve({ ok: false, emulation: null, keepWorkers: false }); }, 2000);
+    window.setTimeout(() => { window.removeEventListener('message', receive); resolve({ ok: false, emulation: null }); }, 2000);
   });
 
   if ('serviceWorker' in navigator) {
@@ -96,11 +94,11 @@ if (window.top !== window && (location.ancestorOrigins?.length ? /^(chrome|moz)-
     const original = container.register.bind(container);
     Object.defineProperty(container, 'register', { configurable: true, value: async (...args: Parameters<typeof original>) => {
       const identity = await verified;
-      if (identity.ok && !identity.keepWorkers) throw new DOMException('Service workers are disabled in ViewGrid network previews.', 'SecurityError');
+      if (identity.ok) throw new DOMException('Service workers are disabled in ViewGrid network previews.', 'SecurityError');
       return original(...args);
     } });
-    void verified.then(async ({ ok, keepWorkers }) => {
-      if (!ok || keepWorkers) return;
+    void verified.then(async ({ ok }) => {
+      if (!ok) return;
       const controlled = !!container.controller;
       const registrations = await container.getRegistrations();
       await Promise.all(registrations.map(registration => registration.unregister()));

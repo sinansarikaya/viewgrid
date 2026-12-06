@@ -42,6 +42,7 @@ export function OverlayApp({ tabId, initial, copy, customDevices }: { tabId: num
   const [status, setStatus] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
   const [connectedKey, setConnectedKey] = useState('');
+  const [preparedKey, setPreparedKey] = useState('');
   const [blocked, setBlocked] = useState(false);
   const [fitScale, setFitScale] = useState(initial.scale);
   const shellRef = useRef<HTMLDivElement>(null);
@@ -151,7 +152,6 @@ export function OverlayApp({ tabId, initial, copy, customDevices }: { tabId: num
           type: 'vg/preview-identity',
           viewportId: OVERLAY_DEVICE_VIEWPORT,
           emulation: buildMobileEmulationConfig(findDevice(all, current.deviceId), current.emulateMobile, current.orientation),
-          keepServiceWorkers: true,
         }, event.origin);
       } else if (event.data?.type === 'vg/scroll-event' && event.data.env?.sourceViewportId === OVERLAY_DEVICE_VIEWPORT) {
         forward(event.data.env as SyncEnvelope);
@@ -260,13 +260,29 @@ export function OverlayApp({ tabId, initial, copy, customDevices }: { tabId: num
   const toggleMenu = (next: Exclude<Menu, null>) => setMenu(current => (current === next ? null : next));
   const iframeKey = `${state.url}|${reloadKey}|${state.emulateMobile ? state.deviceId : ''}|${state.emulateMobile}`;
   iframeKeyRef.current = iframeKey;
+  // A site's service worker answers the device frame's navigation with the site's own framing
+  // headers, which the framing rules cannot change. Unregister this site's workers before each
+  // load (the site registers them again on its next visit); load anyway if that fails, the
+  // blocked notice then explains the empty device.
+  useEffect(() => {
+    let canceled = false;
+    const key = iframeKey;
+    if (!state.url) {
+      setPreparedKey(key);
+      return;
+    }
+    void Promise.resolve(b.runtime.sendMessage({ type: 'vg/prepare-preview', url: state.url }))
+      .catch(() => undefined)
+      .then(() => { if (!canceled) setPreparedKey(key); });
+    return () => { canceled = true; };
+  }, [iframeKey, state.url]);
   // The device agent announces itself once the site's document runs; silence means the frame was refused.
   useEffect(() => {
     setBlocked(false);
-    if (connectedKey === iframeKey) return;
+    if (connectedKey === iframeKey || preparedKey !== iframeKey) return; // the frame loads once prepared
     const timer = window.setTimeout(() => setBlocked(true), 12_000);
     return () => window.clearTimeout(timer);
-  }, [iframeKey, connectedKey]);
+  }, [iframeKey, connectedKey, preparedKey]);
 
   return (
     <div ref={shellRef} className={s.shell}>
@@ -345,7 +361,7 @@ export function OverlayApp({ tabId, initial, copy, customDevices }: { tabId: num
               className={s.preview}
               name={`viewgrid:${OVERLAY_DEVICE_VIEWPORT}`}
               title={profile.name}
-              src={state.url || 'about:blank'}
+              src={state.url && preparedKey === iframeKey ? state.url : 'about:blank'}
             />
           </div>
         </DeviceFrame>

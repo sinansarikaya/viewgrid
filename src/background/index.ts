@@ -283,6 +283,11 @@ b.runtime.onMessage.addListener((msg: any, sender: any) => {
     }
     if (msg.type === 'vg/prepare-preview') {
       if (!safeHttpUrl(msg.url)) return { ok: false, error: 'Invalid preview URL' };
+      // An overlay only prepares the site of the tab it is drawn on.
+      if (overlayTabOf(sender) !== undefined) {
+        const site = overlays.get(tabId)?.url;
+        if (!safeHttpUrl(site) || new URL(site).origin !== new URL(msg.url).origin) return { ok: false, error: 'Preview URL does not match this tab' };
+      }
       try { await preparePreview(tabId, msg.url); return { ok: true }; }
       catch (error) { return { ok: false, error: (error as Error).message }; }
     }
