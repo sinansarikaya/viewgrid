@@ -88,75 +88,82 @@ export function applyScrollRatios(
   win.scrollTo({ left: Math.round(xRatio * maxX), top: Math.round(yRatio * maxY), behavior: 'instant' });
 }
 
-/** Viewport fraction where the scroll anchor is probed (below most sticky headers). */
-export const SCROLL_PROBE = 0.3;
+type AnchorWin = Pick<Window, 'scrollY' | 'getComputedStyle'> & { document: Document };
 
 /**
- * Scroll offset that puts `progress` (0..1) of an anchor element at `probeY` px from the
- * viewport top. rectTop/rectHeight are the anchor's current client rect.
+ * Section blocks in document order: the children of the deepest wrapper that holds nearly the
+ * whole page (body > main > ...). Responsive layouts keep the same DOM, so the same blocks are
+ * found in every viewport even when page heights differ a lot. Fixed/sticky layers and hidden
+ * elements are skipped.
  */
-export function anchorScrollTop(scrollY: number, rectTop: number, rectHeight: number, progress: number, probeY: number): number {
-  return scrollY + rectTop + progress * rectHeight - probeY;
-}
-
-const SECTION_TAGS = new Set(['SECTION', 'ARTICLE', 'HEADER', 'FOOTER', 'ASIDE', 'NAV']);
-
-type AnchorWin = Pick<Window, 'innerWidth' | 'innerHeight' | 'getComputedStyle'> & { document: Document };
-
-/**
- * Section-level element under the probe line, with how far the probe sits inside it.
- * Responsive layouts keep the same DOM, so the same section is found in every viewport even
- * when page heights differ a lot (a phone page is often 2-3x a desktop page). Fixed and
- * sticky layers (headers, chat widgets) are skipped.
- */
-export function scrollAnchor(win: AnchorWin): { anchor: string; anchorProgress: number } | null {
+function sectionBlocks(win: AnchorWin): Element[] {
   const doc = win.document;
-  const probeY = win.innerHeight * SCROLL_PROBE;
-  const pinned = (el: Element) => {
-    for (let n: Element | null = el; n && n !== doc.body; n = n.parentElement) {
-      const pos = win.getComputedStyle(n).position;
-      if (pos === 'fixed' || pos === 'sticky') return true;
-    }
-    return false;
+  const visible = (el: Element) => {
+    const pos = win.getComputedStyle(el).position;
+    return pos !== 'fixed' && pos !== 'sticky' && el.getBoundingClientRect().height > 0;
   };
-  const hit = doc.elementsFromPoint(win.innerWidth / 2, probeY).find(el => el !== doc.documentElement && el !== doc.body && !pinned(el));
-  if (!hit) return null;
-  // Climb to a section-level block: a landmark/section or an element at least 60% of the
-  // viewport tall, but never into the page-wide wrapper (that would degrade to ratio sync).
-  const pageHeight = doc.documentElement.scrollHeight;
-  let el: Element = hit;
-  while (el.parentElement && el.parentElement !== doc.body) {
-    const height = el.getBoundingClientRect().height;
-    if (SECTION_TAGS.has(el.tagName) || height >= win.innerHeight * 0.6) break;
-    if (el.parentElement.getBoundingClientRect().height >= pageHeight * 0.8) break;
-    el = el.parentElement;
+  let container: Element | null = doc.body;
+  for (let depth = 0; container && depth < 12; depth++) {
+    const height: number = container.getBoundingClientRect().height;
+    const kids: Element[] = Array.from(container.children).filter(visible);
+    const big: Element | undefined = kids.find((k) => k.getBoundingClientRect().height >= height * 0.9);
+    if (!big || kids.length === 0) break;
+    container = big;
   }
-  const rect = el.getBoundingClientRect();
-  if (rect.height <= 0) return null;
-  const anchor = fullSelectorPath(el);
-  if (!anchor) return null;
-  return { anchor, anchorProgress: Math.min(1, Math.max(0, (probeY - rect.top) / rect.height)) };
+  return container ? Array.from(container.children).filter(visible) : [];
+}
+
+const docTop = (win: AnchorWin, el: Element) => el.getBoundingClientRect().top + win.scrollY;
+
+/**
+ * Where the reading position sits between two section blocks. The reading position is
+ * `yRatio` of the document height (viewport top at the page top, viewport bottom at the page
+ * end), so the page top and end always map to each other. The result is continuous: crossing
+ * a block edge never moves another viewport.
+ */
+export function scrollAnchor(win: AnchorWin, yRatio: number): { anchor: string; anchorEnd: string; anchorProgress: number } | null {
+  const height = win.document.documentElement.scrollHeight;
+  if (height <= 0) return null;
+  const y = Math.min(1, Math.max(0, yRatio)) * height;
+  const blocks = sectionBlocks(win).map((el) => ({ el, top: docTop(win, el) }));
+  let start = 0;
+  let startEl: Element | null = null;
+  let end = height;
+  let endEl: Element | null = null;
+  for (const b of blocks) {
+    if (b.top <= y && b.top >= start) { start = b.top; startEl = b.el; }
+    else if (b.top > y && b.top < end) { end = b.top; endEl = b.el; }
+  }
+  const anchor = startEl ? fullSelectorPath(startEl) : '';
+  const anchorEnd = endEl ? fullSelectorPath(endEl) : '';
+  return { anchor, anchorEnd, anchorProgress: end > start ? (y - start) / (end - start) : 0 };
 }
 
 /**
- * Apply a scroll envelope: anchor-based when the same section exists here, otherwise
- * ratio-based. The top and bottom of the page always map to top and bottom.
+ * Apply a scroll envelope: section-anchored when both edge blocks exist here, otherwise
+ * ratio-based. An empty anchor means the page top, an empty anchorEnd the page end.
  */
-export function applyScrollSync(win: AnchorWin & Pick<Window, 'scrollTo' | 'scrollY'>, payload: Record<string, unknown>): void {
+export function applyScrollSync(win: AnchorWin & Pick<Window, 'scrollTo'>, payload: Record<string, unknown>): void {
   const doc = win.document;
   const root = doc.documentElement;
   const maxY = Math.max(0, root.scrollHeight - root.clientHeight);
-  const yRatio = Number(payload.yRatio) || 0;
-  const anchor = typeof payload.anchor === 'string' && payload.anchor.length <= 2000 ? payload.anchor : '';
+  const height = root.scrollHeight;
   const progress = Number(payload.anchorProgress);
-  if (anchor && Number.isFinite(progress) && yRatio > 0.001 && yRatio < 0.999) {
+  const edge = (key: 'anchor' | 'anchorEnd', fallback: number): number | null => {
+    const sel = payload[key];
+    if (sel === '') return fallback;
+    if (typeof sel !== 'string' || sel.length > 2000) return null;
     let el: Element | null = null;
-    try { el = doc.querySelector(anchor); } catch { el = null; } // a malformed selector falls back to ratios
-    const rect = el?.getBoundingClientRect();
-    if (rect && rect.height > 0) {
-      const top = anchorScrollTop(win.scrollY, rect.top, rect.height, Math.min(1, Math.max(0, progress)), win.innerHeight * SCROLL_PROBE);
+    try { el = doc.querySelector(sel); } catch { el = null; } // a malformed selector falls back to ratios
+    return el && el.getBoundingClientRect().height > 0 ? docTop(win, el) : null;
+  };
+  if (Number.isFinite(progress) && height > 0) {
+    const start = edge('anchor', 0);
+    const end = edge('anchorEnd', height);
+    if (start !== null && end !== null && end >= start) {
+      const y = start + Math.min(1, Math.max(0, progress)) * (end - start);
       const maxX = Math.max(0, root.scrollWidth - root.clientWidth);
-      win.scrollTo({ left: Math.round((Number(payload.xRatio) || 0) * maxX), top: Math.round(Math.min(maxY, Math.max(0, top))), behavior: 'instant' });
+      win.scrollTo({ left: Math.round((Number(payload.xRatio) || 0) * maxX), top: Math.round(Math.min(1, y / height) * maxY), behavior: 'instant' });
       return;
     }
   }

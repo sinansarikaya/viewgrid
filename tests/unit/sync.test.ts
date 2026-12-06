@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { LoopGuard, SCROLL_PROBE, anchorScrollTop, applyScrollSync, scrollRatios, selectorPath } from '../../src/core/sync/protocol';
+import { LoopGuard, applyScrollSync, scrollRatios, selectorPath } from '../../src/core/sync/protocol';
 
 describe('LoopGuard', () => {
   it('rejects events from self', () => {
@@ -74,49 +74,56 @@ describe('selectorPath', () => {
 });
 
 describe('anchor-based scroll sync', () => {
-  const makeWin = (opts: { anchorTop?: number; anchorHeight?: number; querySelector?: (s: string) => unknown }) => {
+  // Target page: 10800px tall, 800px viewport, scrolled to 1000. Blocks keyed by selector
+  // with their client-rect tops (document top = rect top + 1000).
+  const makeWin = (blocks: Record<string, number>, opts: { throws?: boolean } = {}) => {
     const scrollTo = vi.fn();
-    const rect = { top: opts.anchorTop ?? 0, height: opts.anchorHeight ?? 0 };
     const win = {
-      innerWidth: 400,
-      innerHeight: 800,
       scrollY: 1000,
       scrollTo,
       getComputedStyle: () => ({ position: 'static' }),
       document: {
         documentElement: { scrollWidth: 400, clientWidth: 400, scrollHeight: 10800, clientHeight: 800 },
-        querySelector: opts.querySelector ?? (() => ({ getBoundingClientRect: () => rect })),
+        querySelector: (sel: string) => {
+          if (opts.throws) throw new Error('SyntaxError');
+          return sel in blocks ? { getBoundingClientRect: () => ({ top: blocks[sel], height: 500 }) } : null;
+        },
       },
     } as unknown as Parameters<typeof applyScrollSync>[0];
     return { win, scrollTo };
   };
+  const topFor = (docY: number) => Math.round((docY / 10800) * 10000);
 
-  it('computes the offset that puts the same point of the anchor under the probe line', () => {
-    // anchor starts 300px below the viewport top, 1000px tall; 40% into it must sit at y=240
-    expect(anchorScrollTop(1000, 300, 1000, 0.4, 240)).toBe(1000 + 300 + 400 - 240);
+  it('lands at the same point between the same two sections', () => {
+    const { win, scrollTo } = makeWin({ '#a': 1000, '#b': 3000 }); // doc tops 2000 and 4000
+    applyScrollSync(win, { xRatio: 0, yRatio: 0.3, anchor: '#a', anchorEnd: '#b', anchorProgress: 0.25 });
+    expect(scrollTo).toHaveBeenCalledWith({ left: 0, top: topFor(2500), behavior: 'instant' });
   });
 
-  it('lands on the same section even when page heights differ', () => {
-    const { win, scrollTo } = makeWin({ anchorTop: 300, anchorHeight: 1000 });
-    applyScrollSync(win, { xRatio: 0, yRatio: 0.2, anchor: 'main:nth-of-type(1)', anchorProgress: 0.4 });
-    expect(scrollTo).toHaveBeenCalledWith({ left: 0, top: 1000 + 300 + 400 - 800 * SCROLL_PROBE, behavior: 'instant' });
+  it('is continuous across a section edge', () => {
+    const blocks = { '#a': 1000, '#b': 3000, '#c': 6000 };
+    const before = makeWin(blocks);
+    applyScrollSync(before.win, { yRatio: 0.4, anchor: '#a', anchorEnd: '#b', anchorProgress: 1 });
+    const after = makeWin(blocks);
+    applyScrollSync(after.win, { yRatio: 0.4, anchor: '#b', anchorEnd: '#c', anchorProgress: 0 });
+    expect(before.scrollTo.mock.calls[0]?.[0].top).toBe(after.scrollTo.mock.calls[0]?.[0].top);
   });
 
-  it('falls back to ratios when the anchor is missing or the selector is malformed', () => {
-    const missing = makeWin({ querySelector: () => null });
-    applyScrollSync(missing.win, { xRatio: 0, yRatio: 0.5, anchor: 'section:nth-of-type(9)', anchorProgress: 0.1 });
-    expect(missing.scrollTo).toHaveBeenCalledWith({ left: 0, top: 5000, behavior: 'instant' });
-    const bad = makeWin({ querySelector: () => { throw new Error('SyntaxError'); } });
-    applyScrollSync(bad.win, { xRatio: 0, yRatio: 0.5, anchor: '>>', anchorProgress: 0.1 });
-    expect(bad.scrollTo).toHaveBeenCalledWith({ left: 0, top: 5000, behavior: 'instant' });
-  });
-
-  it('keeps page top and bottom exact', () => {
-    const top = makeWin({ anchorTop: 300, anchorHeight: 1000 });
-    applyScrollSync(top.win, { xRatio: 0, yRatio: 0, anchor: 'main', anchorProgress: 0.4 });
+  it('maps empty edges to the page top and end', () => {
+    const top = makeWin({ '#a': 1000 });
+    applyScrollSync(top.win, { yRatio: 0, anchor: '', anchorEnd: '#a', anchorProgress: 0 });
     expect(top.scrollTo).toHaveBeenCalledWith({ left: 0, top: 0, behavior: 'instant' });
-    const bottom = makeWin({ anchorTop: 300, anchorHeight: 1000 });
-    applyScrollSync(bottom.win, { xRatio: 0, yRatio: 1, anchor: 'main', anchorProgress: 0.4 });
+    const bottom = makeWin({ '#a': 1000 });
+    applyScrollSync(bottom.win, { yRatio: 1, anchor: '#a', anchorEnd: '', anchorProgress: 1 });
     expect(bottom.scrollTo).toHaveBeenCalledWith({ left: 0, top: 10000, behavior: 'instant' });
+  });
+
+  it('falls back to ratios when a section is missing or the selector is malformed', () => {
+    const missing = makeWin({ '#a': 1000 });
+    applyScrollSync(missing.win, { xRatio: 0, yRatio: 0.5, anchor: '#a', anchorEnd: '#gone', anchorProgress: 0.1 });
+    expect(missing.scrollTo).toHaveBeenCalledWith({ left: 0, top: 5000, behavior: 'instant' });
+    const bad = makeWin({}, { throws: true });
+    applyScrollSync(bad.win, { xRatio: 0, yRatio: 0.5, anchor: '>>', anchorEnd: '', anchorProgress: 0.1 });
+    expect(bad.scrollTo).toHaveBeenCalledWith({ left: 0, top: 5000, behavior: 'instant' });
   });
 });

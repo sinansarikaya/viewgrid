@@ -216,7 +216,8 @@ export function initAgent(viewportId: string) {
         scrollPending = false;
         lastScrollX = window.scrollX;
         lastScrollY = window.scrollY;
-        emit('scroll', { ...scrollRatios(window.scrollX, window.scrollY, maxScrollX(), maxScrollY()), ...scrollAnchor(window) });
+        const ratios = scrollRatios(window.scrollX, window.scrollY, maxScrollX(), maxScrollY());
+        emit('scroll', { ...ratios, ...scrollAnchor(window, ratios.yRatio) });
       });
     },
     { passive: true, capture: true },
