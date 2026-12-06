@@ -6,7 +6,7 @@
  * Reports: scroll / click / nav  ·  Applies: same + commands (reload/back/forward/goto)
  * Scans: page metrics → core detectors → results to workspace.
  */
-import { LoopGuard, applyScrollRatios, scrollRatios, selectorPath } from '../core/sync/protocol';
+import { LoopGuard, applyScrollSync, scrollAnchor, scrollRatios, selectorPath } from '../core/sync/protocol';
 import { runCoreDetectors } from '../core/issues/detectors';
 import { collectMetrics } from './metrics';
 import { isSensitiveControl, carriesInputData } from '../core/security/sync';
@@ -216,7 +216,7 @@ export function initAgent(viewportId: string) {
         scrollPending = false;
         lastScrollX = window.scrollX;
         lastScrollY = window.scrollY;
-        emit('scroll', scrollRatios(window.scrollX, window.scrollY, maxScrollX(), maxScrollY()));
+        emit('scroll', { ...scrollRatios(window.scrollX, window.scrollY, maxScrollX(), maxScrollY()), ...scrollAnchor(window) });
       });
     },
     { passive: true, capture: true },
@@ -517,7 +517,7 @@ export function initAgent(viewportId: string) {
       case 'scroll':
         // Suppress the replay echo, but do not lock a user's new gesture for 120ms.
         userInteracted = false;
-        applyScrollRatios(window, p);
+        applyScrollSync(window, p);
         lastScrollX = window.scrollX; lastScrollY = window.scrollY;
         break;
       case 'click': {

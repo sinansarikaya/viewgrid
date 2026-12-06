@@ -29,9 +29,16 @@ async function measureScrollSync(label: string) {
   await expect.poll(async () => (await Promise.all(previews.slice(1).map(frame => frame.evaluate(() => (window as any).__vgScrollLatencies.length)))).every(count => count >= 5)).toBe(true);
   const latencies = (await Promise.all(previews.slice(1).map(frame => frame.evaluate(() => (window as any).__vgScrollLatencies as number[])))).flat().sort((a, b) => a - b);
   const p95 = latencies[Math.floor((latencies.length - 1) * 0.95)]!;
+  // Followers land on the same content as the source: the same top-level block sits under the
+  // sync probe line (30% of the viewport), even when page heights differ between viewports.
   await expect.poll(async () => {
-    const ratios = await Promise.all(previews.map(frame => frame.evaluate(() => scrollY / (document.documentElement.scrollHeight - document.documentElement.clientHeight))));
-    return ratios.every(ratio => Math.abs(ratio - ratios[0]!) < 0.02);
+    const blocks = await Promise.all(previews.map(frame => frame.evaluate(() => {
+      if (scrollY < 1) return 'top';
+      let el = document.elementFromPoint(innerWidth / 2, innerHeight * 0.3);
+      while (el?.parentElement && !['MAIN', 'BODY'].includes(el.parentElement.tagName)) el = el.parentElement;
+      return el?.parentElement ? `${el.tagName}#${[...el.parentElement.children].indexOf(el)}` : 'none';
+    })));
+    return blocks[0] !== 'top' && blocks.every(block => block === blocks[0]);
   }).toBe(true);
   console.log('SCROLL SYNC TIMING', { label, samples: latencies.length, medianMs: latencies[Math.floor(latencies.length / 2)], p95Ms: p95 });
   expect(p95).toBeLessThan(80);
@@ -146,9 +153,9 @@ test('device picker resets brand, preserves default desktop orientation and favo
 
 test('design overlay image opacity blend and removal do not modify preview content', async () => {
   await page.getByRole('button', { name: 'Compare', exact: true }).click();
-  await page.getByRole('button', { name: 'Design Overlay', exact: true }).click();
+  await page.locator('[data-kind="modal"]').getByRole('button', { name: 'Design overlay', exact: true }).click();
   await page.locator('input[type="file"]').first().setInputFiles({ name: 'controlled-overlay.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aD1sAAAAASUVORK5CYII=', 'base64') });
-  const overlay = page.getByAltText('Figma Spec Overlay', { exact: true });
+  const overlay = page.getByAltText('Design overlay', { exact: true });
   await expect(overlay).toBeVisible();
   const range = page.locator('input[type="range"]').last();
   await range.fill('35');
@@ -156,7 +163,7 @@ test('design overlay image opacity blend and removal do not modify preview conte
   await page.locator('select').filter({ has: page.locator('option[value="difference"]') }).selectOption('difference');
   await expect(overlay).toHaveCSS('mix-blend-mode', 'difference');
   for (const frame of frames().filter(frame => frame.url().startsWith(base))) await expect(frame.locator('h1')).toHaveText('ViewGrid fixture');
-  await page.getByRole('button', { name: "Mockup'ı Kaldır", exact: true }).click();
+  await page.getByRole('button', { name: 'Remove design', exact: true }).click();
   await expect(overlay).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(page.getByText('Visual Comparison / Diff', { exact: true })).toHaveCount(0);
