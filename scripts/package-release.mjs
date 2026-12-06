@@ -7,7 +7,7 @@
  * Usage: node scripts/package-release.mjs
  * Prerequisites: npm run build:all must run first (or this script runs it).
  */
-import { execSync } from 'node:child_process';
+import { execFileSync, execSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -84,6 +84,20 @@ function validateManifest(dir, browser) {
   console.log(`[viewgrid] ${browser} manifest OK — background: ${JSON.stringify(m.background)}`);
 }
 
+function runPython(script) {
+  const candidates = process.platform === 'win32' ? ['python', 'python3'] : ['python3', 'python'];
+  let lastErr;
+  for (const bin of candidates) {
+    try {
+      execFileSync(bin, ['-c', script], { stdio: 'pipe' });
+      return;
+    } catch (e) {
+      lastErr = e;
+    }
+  }
+  throw lastErr;
+}
+
 for (const browser of ['chromium', 'firefox']) {
   const distDir = path.join(root, 'dist', browser);
   const zipFile = path.join(releaseDir, `viewgrid-${version}-${browser}.zip`);
@@ -106,7 +120,7 @@ with zipfile.ZipFile("${zipFile.replace(/\\/g, '/')}", "w", zipfile.ZIP_DEFLATED
       full = os.path.join(root, file)
       rel = os.path.relpath(full, "${distDir.replace(/\\/g, '/')}")
       z.write(full, rel)`;
-      execSync(`python3 -c '${pyScript.replace(/'/g, "'\\''")}'`, { stdio: 'pipe' });
+      runPython(pyScript);
     }
     const stat = fs.statSync(zipFile);
     const hash = crypto.createHash('sha256').update(fs.readFileSync(zipFile)).digest('hex');
@@ -127,22 +141,38 @@ try {
 
 ignored_dirs = {
     'node_modules', 'release', 'promos', '.git', '.npm', '.config', '__pycache__',
-    '.ai-rules', 'rules', 'prompts', 'audits', 'audit', 'scratch', 'output', 'test-results', 'playwright-report', 'playwright-regression', '.turbo', '.cache'
+    '.ai-rules', 'rules', 'prompts', 'audits', 'audit', 'scratch', 'output', 'test-results', 'playwright-report', 'playwright-regression', '.turbo', '.cache', 'coverage'
 }
+ignored_rel_dirs = {'website/dist'}
 ignored_exts = {'.DS_Store'}
-local_rule_files = {'AGENTS.md', 'ai-rules.md', 'TASKS.md', 'ANALYSIS_MODAL_REVIEW.md', 'LOCAL_ANALYSIS_VALIDATION.md', 'REPORT_UX_VALIDATION.md', 'RELEASE_READINESS_1.0.3.md'}
+local_rule_files = {
+    'AGENTS.md', 'ai-rules.md', 'TASKS.md', 'OPTIMIZATIONS.md',
+    'ANALYSIS_MODAL_REVIEW.md', 'LOCAL_ANALYSIS_VALIDATION.md', 'REPORT_UX_VALIDATION.md', 'RELEASE_READINESS_1.0.3.md',
+    'TEAM_HANDOFF.md', 'VIEWGRID_PRODUCT_GROWTH_AUDIT.md', 'MOBILE_VIEW_GAP_ANALYSIS.md', 'UI_REDESIGN_CHECKLIST.md', 'CHROME_RETENTION_RESEARCH_2026-10-21.md'
+}
 
+base_root = "${root.replace(/\\/g, '/')}"
 with zipfile.ZipFile("${sourceZip.replace(/\\/g, '/')}", "w", zipfile.ZIP_DEFLATED) as z:
-    for root, dirs, files in os.walk("${root.replace(/\\/g, '/')}"):
-        dirs[:] = [d for d in dirs if d not in ignored_dirs and not d.startswith('.')]
+    for root, dirs, files in os.walk(base_root):
+        dirs[:] = [
+            d for d in dirs
+            if d not in ignored_dirs
+            and not d.startswith('.')
+            and os.path.relpath(os.path.join(root, d), base_root).replace('\\\\', '/') not in ignored_rel_dirs
+        ]
         for file in files:
-            if file in ignored_exts or file in local_rule_files or file.endswith(('.pyc', '.mp4')) or (file.startswith('.env') and file != '.env.example'):
+            if (
+                file in ignored_exts
+                or file in local_rule_files
+                or file.endswith(('.pyc', '.mp4', '.log', '.md.audit', '-AUDIT.md'))
+                or (file.startswith('.env') and file != '.env.example')
+            ):
                 continue
             full = os.path.join(root, file)
-            rel = os.path.relpath(full, "${root.replace(/\\/g, '/')}")
+            rel = os.path.relpath(full, base_root)
             z.write(full, rel)
 `;
-  execSync(`python3 -c '${pySourceScript.replace(/'/g, "'\\''")}'`, { stdio: 'pipe' });
+  runPython(pySourceScript);
   const srcStat = fs.statSync(sourceZip);
   const srcHash = crypto.createHash('sha256').update(fs.readFileSync(sourceZip)).digest('hex');
   console.log(`[viewgrid] OK ${path.basename(sourceZip)} (${Math.round(srcStat.size / 1024)} KB) - sha256: ${srcHash}`);
