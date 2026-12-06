@@ -36,9 +36,9 @@ function DimensionInput({ label, value, onCommit }: { label: string; value: numb
   const [draft, setDraft] = useState<string | null>(null);
   const commit = () => {
     if (draft === null) return;
-    const n = Math.round(Number(draft));
+    const n = Math.min(DIMENSION_MAX, Math.max(DIMENSION_MIN, Math.round(Number(draft))));
     setDraft(null);
-    if (draft.trim() && Number.isFinite(n) && n !== value) onCommit(Math.min(DIMENSION_MAX, Math.max(DIMENSION_MIN, n)));
+    if (draft.trim() && Number.isFinite(n) && n !== value) onCommit(n);
   };
   return (
     <TextInput
@@ -52,10 +52,7 @@ function DimensionInput({ label, value, onCommit }: { label: string; value: numb
       onBlur={commit}
       onKeyDown={(e) => {
         if (e.key === 'Enter') commit();
-        if (e.key === 'Escape' && draft !== null) {
-          e.stopPropagation();
-          setDraft(null);
-        }
+        if (e.key === 'Escape') setDraft(null);
       }}
     />
   );
@@ -424,11 +421,13 @@ export function InspectorPanel({ onFitRequest }: Props) {
                       <span className={ps.fieldLabel}>{copy.viewport}</span>
                       <div className={ps.grid2}>
                         <DimensionInput
+                          key={`width-${selected.id}`}
                           label="Viewport width"
                           value={logical.width}
                           onCommit={(width) => st.updateViewportDevice(selected.id, { width })}
                         />
                         <DimensionInput
+                          key={`height-${selected.id}`}
                           label="Viewport height"
                           value={logical.height}
                           onCommit={(height) => st.updateViewportDevice(selected.id, { height })}
