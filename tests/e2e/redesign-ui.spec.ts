@@ -3,7 +3,7 @@ import { createServer } from 'node:http';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { chromiumOptions, headedChromiumArgs, requireHeadedDisplay } from './platform';
+import { chromiumOptions, chromiumSandbox, headedChromiumArgs, requireHeadedDisplay } from './platform';
 
 test('redesign acceptance: toolbar width invariant, no wrapper cards, inspector, focus mode, zoom and screenshots', async () => {
   test.setTimeout(120000);
@@ -29,7 +29,7 @@ test('redesign acceptance: toolbar width invariant, no wrapper cards, inspector,
   const context = await chromium.launchPersistentContext(profile, {
     ...chromiumOptions,
     headless: false,
-    chromiumSandbox: true,
+    chromiumSandbox,
     viewport: { width: 1440, height: 900 },
     locale: 'en-US',
     args: [...headedChromiumArgs, `--disable-extensions-except=${extension}`, `--load-extension=${extension}`],

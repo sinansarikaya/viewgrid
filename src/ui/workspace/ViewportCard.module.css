@@ -330,6 +330,18 @@
   padding: 6px;
 }
 
+.actionRailCompact {
+  gap: 2px;
+  padding: 4px 3px;
+}
+
+.actionRailCompact .railBtn {
+  width: 24px;
+  min-width: 24px;
+  height: 24px;
+  min-height: 24px;
+}
+
 .actionRailHover {
   opacity: 0;
   pointer-events: none;

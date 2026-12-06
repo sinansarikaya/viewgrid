@@ -229,6 +229,9 @@ test('the workspace "Show on page" button opens the site in a tab with the devic
   expect(page.url()).toBe(`${base}/`);
   await expect(page.locator('viewgrid-device-overlay')).toHaveCount(1, { timeout: 15000 });
   await expect.poll(() => deviceFrame(page)?.url() ?? '', { timeout: 15000 }).toBe(`${base}/`);
+  await page.bringToFront();
+  // Let Chromium finish syncing the cross-origin overlay iframe's hit-test surface after the 180ms fade-in.
+  await page.waitForTimeout(250);
   // And back: the device toolbar opens the workspace for this site.
   const back = context.waitForEvent('page');
   await overlayFrame(page)!.getByRole('button', { name: 'Open in workspace' }).click();

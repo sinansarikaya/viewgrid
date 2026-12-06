@@ -273,6 +273,8 @@ export function ViewportCard({
 
   const isNarrow = display.width < 195;
   const isTiny = display.width < 76;
+  const isCompactRail = !railExpanded && display.height < 214;
+  const isMiniRail = !railExpanded && display.height < 160;
   const isSelected = st.focusedId === vp.id;
   const frameEnabled = Boolean(st.model.frames && appearance.frame);
   const railModeClass =
@@ -635,7 +637,7 @@ export function ViewportCard({
       {/* Collapsible vertical action toolbar beside the device */}
       {!vp.minimized && (
         <div
-          className={`${cardStyles.actionRail} ${railExpanded ? cardStyles.actionRailExpanded : ''} ${railModeClass}`}
+          className={`${cardStyles.actionRail} ${railExpanded ? cardStyles.actionRailExpanded : ''} ${isCompactRail ? cardStyles.actionRailCompact : ''} ${railModeClass}`}
           data-action-rail=""
           data-rail-mode={appearance.toolbar}
           data-rail-expanded={railExpanded}
@@ -701,56 +703,60 @@ export function ViewportCard({
             {railExpanded && <span>{t.shotOne}</span>}
           </Button>
 
-          <Button
-            iconOnly={!railExpanded}
-            className={cardStyles.railBtn}
-            onClick={() => void sendAgentCmd([vp.id], 'reload')}
-            title={cardText.reload}
-            aria-label={cardText.reload}
-            tooltipPlacement="left"
-          >
-            <Icon name="refresh" size={14} />
-            {railExpanded && <span>{cardText.reload}</span>}
-          </Button>
+          {!isMiniRail && (
+            <>
+              <Button
+                iconOnly={!railExpanded}
+                className={cardStyles.railBtn}
+                onClick={() => void sendAgentCmd([vp.id], 'reload')}
+                title={cardText.reload}
+                aria-label={cardText.reload}
+                tooltipPlacement="left"
+              >
+                <Icon name="refresh" size={14} />
+                {railExpanded && <span>{cardText.reload}</span>}
+              </Button>
 
-          <Button
-            iconOnly={!railExpanded}
-            className={cardStyles.railBtn}
-            onClick={() => st.toggleOrientation?.(vp.id)}
-            title={t.orientation}
-            aria-label={t.orientation}
-            tooltipPlacement="left"
-          >
-            <Icon name="orientation" size={14} />
-            {railExpanded && <span>{t.orientation}</span>}
-          </Button>
+              <Button
+                iconOnly={!railExpanded}
+                className={cardStyles.railBtn}
+                onClick={() => st.toggleOrientation?.(vp.id)}
+                title={t.orientation}
+                aria-label={t.orientation}
+                tooltipPlacement="left"
+              >
+                <Icon name="orientation" size={14} />
+                {railExpanded && <span>{t.orientation}</span>}
+              </Button>
 
-          <Button
-            iconOnly={!railExpanded}
-            className={`${cardStyles.railBtn} ${st.focusMode && st.focusedId === vp.id ? cardStyles.railBtnActive : ''}`}
-            onClick={() => {
-              st.focus(vp.id);
-              st.toggleFocusMode?.();
-            }}
-            title={cardText.focus}
-            aria-label={cardText.focus}
-            tooltipPlacement="left"
-          >
-            <Icon name="focus" size={14} />
-            {railExpanded && <span>{cardText.focus}</span>}
-          </Button>
+              <Button
+                iconOnly={!railExpanded}
+                className={`${cardStyles.railBtn} ${st.focusMode && st.focusedId === vp.id ? cardStyles.railBtnActive : ''}`}
+                onClick={() => {
+                  st.focus(vp.id);
+                  st.toggleFocusMode?.();
+                }}
+                title={cardText.focus}
+                aria-label={cardText.focus}
+                tooltipPlacement="left"
+              >
+                <Icon name="focus" size={14} />
+                {railExpanded && <span>{cardText.focus}</span>}
+              </Button>
 
-          <Button
-            iconOnly={!railExpanded}
-            className={cardStyles.railBtn}
-            onClick={() => st.openInspector?.(vp.id)}
-            title={cardText.inspector}
-            aria-label={cardText.inspector}
-            tooltipPlacement="left"
-          >
-            <Icon name="sliders" size={14} />
-            {railExpanded && <span>{cardText.inspector}</span>}
-          </Button>
+              <Button
+                iconOnly={!railExpanded}
+                className={cardStyles.railBtn}
+                onClick={() => st.openInspector?.(vp.id)}
+                title={cardText.inspector}
+                aria-label={cardText.inspector}
+                tooltipPlacement="left"
+              >
+                <Icon name="sliders" size={14} />
+                {railExpanded && <span>{cardText.inspector}</span>}
+              </Button>
+            </>
+          )}
 
           {railExpanded && (
             <>

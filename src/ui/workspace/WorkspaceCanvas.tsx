@@ -103,9 +103,14 @@ export function WorkspaceCanvas({
       const eff = Math.max(0.08, deviceZoom * z);
       const frameOn = Boolean(st.model.frames && (v.appearance?.frame ?? true));
       const railOn = !v.minimized && (v.appearance?.toolbar ?? 'always') !== 'hidden';
-      const railW = railOn ? 46 : 0;
       const headerH = 42;
       if (v.minimized) return { width: 220, height: 68 };
+      const displayW = Math.max(1, Math.round(logical.width * eff));
+      const displayH = Math.max(1, Math.round(logical.height * eff));
+      const compactRail = displayH < 214;
+      const miniRail = displayH < 160;
+      const railW = railOn ? (compactRail ? 40 : 48) : 0;
+      const railMinH = railOn ? (miniRail ? 102 : compactRail ? 206 : 256) : 0;
       const frameW = frameOn ? (profile.category === 'laptop' ? Math.max(20, Math.round(44 * eff)) : Math.max(8, Math.round(20 * eff))) : 0;
       const frameH = frameOn
         ? profile.category === 'desktop'
@@ -115,8 +120,8 @@ export function WorkspaceCanvas({
           : Math.max(8, Math.round(22 * eff))
         : 0;
       return {
-        width: Math.max(1, Math.round(logical.width * eff)) + frameW + railW,
-        height: Math.max(1, Math.round(logical.height * eff)) + frameH + headerH,
+        width: displayW + frameW + railW,
+        height: Math.max(displayH + frameH + headerH, railMinH),
       };
     },
     [st],
@@ -149,18 +154,22 @@ export function WorkspaceCanvas({
 
   // Smart Fit: solve optimal uniform global scale with 1:1 crisp chrome and center the stage
   const lastFitRequest = useRef(fitRequest);
+  const lastFitKey = useRef('');
+  const fitStepCount = useRef(0);
   useEffect(() => {
     const forced = fitRequest !== lastFitRequest.current;
     if (forced) lastFitRequest.current = fitRequest;
-    if (!forced && !canvas.autoFit) return;
+    if (!forced && !canvas.autoFit) {
+      lastFitKey.current = '';
+      fitStepCount.current = 0;
+      return;
+    }
     if (visible.length === 0 || viewportSize.width < 40 || viewportSize.height < 40) return;
 
     const rulerOffset = canvas.rulers ? 22 : 0;
     const focusTopOffset = st.focusMode ? 44 : 0;
     const availW = Math.max(1, viewportSize.width - rulerOffset);
     const availH = Math.max(1, viewportSize.height - rulerOffset - focusTopOffset);
-    const targetW = Math.max(1, availW - 32);
-    const targetH = Math.max(1, availH - 32);
 
     const layoutAt = (z: number) =>
       calculateStageLayout(
@@ -175,27 +184,88 @@ export function WorkspaceCanvas({
         },
       );
 
-    // Binary search for exact optimal zoom with fixed 1:1 chrome
-    let lo = 0.1;
-    let hi = 1.5;
-    for (let i = 0; i < 14; i++) {
-      const mid = (lo + hi) / 2;
-      const box = layoutAt(mid);
-      if (box.width <= targetW && box.height <= targetH) lo = mid;
-      else hi = mid;
+    const fitKey = [
+      fitRequest,
+      viewportSize.width,
+      viewportSize.height,
+      st.model.layout,
+      st.focusMode,
+      canvas.rulers,
+      canvas.spacing,
+      grid.columns ?? '',
+      grid.rows ?? '',
+      st.model.alignItems ?? '',
+      st.model.justifyContent ?? '',
+      visibleIdsKey,
+    ].join('|');
+
+    if (forced || fitKey !== lastFitKey.current) {
+      lastFitKey.current = fitKey;
+      fitStepCount.current = 0;
+      const targetW = Math.max(1, availW - 16);
+      const targetH = Math.max(1, availH - 16);
+      // Binary search for exact optimal zoom with fixed 1:1 chrome (calculateStageLayout includes 24px padding on all sides)
+      let lo = 0.1;
+      let hi = 1.5;
+      for (let i = 0; i < 14; i++) {
+        const mid = (lo + hi) / 2;
+        const box = layoutAt(mid);
+        if (box.width <= targetW && box.height <= targetH) lo = mid;
+        else hi = mid;
+      }
+      const fitZoom = clampCanvasZoom(Math.floor(lo * 100) / 100);
+      const fittedBox = layoutAt(fitZoom);
+      const allMeasuredNow = visible.every((v) => {
+        const m = measuredSizes[v.id];
+        return Boolean(m && m.width > 0 && m.height > 0);
+      });
+      const centerBox = allMeasuredNow && Math.abs(fitZoom - canvas.zoom) <= 0.005 ? stageLayout : fittedBox;
+      const targetPan = {
+        x: Math.round((availW - centerBox.width) / 2) + rulerOffset,
+        y: Math.round((availH - centerBox.height) / 2) + rulerOffset + focusTopOffset,
+      };
+      const zoomDiff = Math.abs(fitZoom - canvas.zoom);
+      const panDiff = Math.abs(targetPan.x - canvas.pan.x) + Math.abs(targetPan.y - canvas.pan.y);
+      if (zoomDiff > 0.015 || panDiff > 2 || (forced && !canvas.autoFit)) {
+        useStore.getState().setCanvasState({ zoom: fitZoom, pan: targetPan, autoFit: true });
+      }
+      return;
     }
-    const fitZoom = clampCanvasZoom(Math.floor(lo * 100) / 100);
-    const fittedBox = layoutAt(fitZoom);
+
+    // Same fit context after DOM measurement: only step down if actual cards (stage minus 24px*2 padding) would clip the canvas
+    const allMeasured = visible.every((v) => {
+      const m = measuredSizes[v.id];
+      return Boolean(m && m.width > 0 && m.height > 0);
+    });
+    if (!allMeasured) return;
+
+    const cardsW = Math.max(1, stageLayout.width - 48);
+    const cardsH = Math.max(1, stageLayout.height - 48);
+    if ((cardsW > availW - 4 || cardsH > availH - 4) && canvas.zoom > 0.1 && fitStepCount.current < 3) {
+      const ratio = Math.min((availW - 4) / cardsW, (availH - 4) / cardsH);
+      const scaled = clampCanvasZoom(Math.floor(canvas.zoom * ratio * 100) / 100);
+      const nextZoom = scaled < canvas.zoom ? scaled : clampCanvasZoom(Math.round((canvas.zoom - 0.01) * 100) / 100);
+      if (nextZoom < canvas.zoom) {
+        fitStepCount.current += 1;
+        const nextBox = layoutAt(nextZoom);
+        const targetPan = {
+          x: Math.round((availW - nextBox.width) / 2) + rulerOffset,
+          y: Math.round((availH - nextBox.height) / 2) + rulerOffset + focusTopOffset,
+        };
+        useStore.getState().setCanvasState({ zoom: nextZoom, pan: targetPan, autoFit: true });
+        return;
+      }
+    }
+
     const targetPan = {
-      x: Math.round((availW - fittedBox.width) / 2) + rulerOffset,
-      y: Math.round((availH - fittedBox.height) / 2) + rulerOffset + focusTopOffset,
+      x: Math.round((availW - stageLayout.width) / 2) + rulerOffset,
+      y: Math.round((availH - stageLayout.height) / 2) + rulerOffset + focusTopOffset,
     };
-    const zoomDiff = Math.abs(fitZoom - canvas.zoom);
     const panDiff = Math.abs(targetPan.x - canvas.pan.x) + Math.abs(targetPan.y - canvas.pan.y);
-    if (forced || zoomDiff > 0.015 || panDiff > 4) {
-      useStore.getState().setCanvasState({ zoom: fitZoom, pan: targetPan, autoFit: true });
+    if (panDiff > 2) {
+      useStore.getState().setCanvasState({ pan: targetPan, autoFit: true });
     }
-  }, [fitRequest, st.focusMode, st.model.layout, st.model.alignItems, st.model.justifyContent, canvas.autoFit, canvas.rulers, canvas.spacing, canvas.zoom, canvas.pan.x, canvas.pan.y, grid, estimateDeviceBox, viewportSize, visible]);
+  }, [fitRequest, st.focusMode, st.model.layout, st.model.alignItems, st.model.justifyContent, canvas.autoFit, canvas.rulers, canvas.spacing, canvas.zoom, canvas.pan.x, canvas.pan.y, grid, estimateDeviceBox, viewportSize, visible, visibleIdsKey, measuredSizes, stageLayout]);
 
   // Spacebar pan mode listener
   useEffect(() => {

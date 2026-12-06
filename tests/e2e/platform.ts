@@ -9,6 +9,12 @@ export const chromiumOptions = process.env.VIEWGRID_E2E_CHROME
   ? { executablePath: process.env.VIEWGRID_E2E_CHROME }
   : { channel: 'chromium' as const };
 
+/**
+ * Opt-in Chromium OS sandbox (`VIEWGRID_E2E_SANDBOX=1`).
+ * Defaults to Playwright's standard setting (false) so nested sandboxes on Windows/CI do not crash crashpad.
+ */
+export const chromiumSandbox = process.env.VIEWGRID_E2E_SANDBOX === '1';
+
 /** Only Linux needs DISPLAY; headed tests still never fall back to headless. */
 export function requireHeadedDisplay(): void {
   if (process.platform === 'linux' && !process.env.DISPLAY) {

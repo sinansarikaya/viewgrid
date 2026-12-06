@@ -110,16 +110,17 @@ export function OverlayApp({ tabId, initial, copy, customDevices }: { tabId: num
     if (Math.abs(next - fitScale) > 0.005) setFitScale(next);
   }, [geometry, state.scale, logical.width, logical.height, display.width, display.height, menu, fitScale]);
 
-  // Report the rendered size so the page sizes the frame to fit exactly.
+  // Report the rendered size only after initial viewport geometry has arrived and fitScale has settled.
+  const hasGeometry = geometry !== null;
   useEffect(() => {
     const shell = shellRef.current;
-    if (!shell) return;
+    if (!shell || !hasGeometry) return;
     const report = () => window.parent.postMessage({ type: 'vg-overlay/size', width: shell.offsetWidth, height: shell.offsetHeight }, '*');
     const observer = new ResizeObserver(report);
     observer.observe(shell);
     report();
     return () => observer.disconnect();
-  }, []);
+  }, [hasGeometry]);
 
   // Sync hub between the page ("page") and the device frame ("device").
   useEffect(() => {

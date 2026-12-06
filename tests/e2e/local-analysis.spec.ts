@@ -4,7 +4,7 @@ import { mkdtemp, mkdir, rm, writeFile, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { chromiumOptions, headedChromiumArgs, requireHeadedDisplay } from './platform';
+import { chromiumOptions, chromiumSandbox, headedChromiumArgs, requireHeadedDisplay } from './platform';
 
 const content = (broken: boolean) => `<!doctype html><html lang="en"><head><title>${broken ? '' : 'ViewGrid local fixture'}</title><meta name="viewport" content="width=device-width, initial-scale=1">${broken ? '' : '<meta name="description" content="Local fixture description">'}<link rel="canonical" href="/"><script type="application/ld+json">${broken ? '{invalid' : '{"@context":"https://schema.org","@type":"WebPage"}'}</script></head><body><main><h1>Local analysis fixture</h1>${broken ? '<h3>Skipped heading</h3><img><input><button></button>' : '<h2>Details</h2><input aria-label="Name"><button type="button">Action</button>'}<a href="/guide">Documentation guide</a></main></body></html>`;
 
@@ -17,7 +17,7 @@ test('headed local motor: findings, profiles, reports and soft toggle without ex
   const base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
   const profile = await mkdtemp(path.join(tmpdir(), 'viewgrid-local-'));
   const extension = path.resolve('dist/chromium');
-  const context = await chromium.launchPersistentContext(profile, { ...chromiumOptions, headless: false, chromiumSandbox: true, viewport: null, locale: 'en-US', slowMo: 60, args: [...headedChromiumArgs, `--disable-extensions-except=${extension}`, `--load-extension=${extension}`] });
+  const context = await chromium.launchPersistentContext(profile, { ...chromiumOptions, headless: false, chromiumSandbox, viewport: null, locale: 'en-US', slowMo: 60, args: [...headedChromiumArgs, `--disable-extensions-except=${extension}`, `--load-extension=${extension}`] });
   const external: string[] = [], errors: string[] = [], timings: number[] = [];
   try {
     await context.route('**/*', route => {
@@ -42,13 +42,12 @@ test('headed local motor: findings, profiles, reports and soft toggle without ex
     for (const frame of page.frames().filter(f => f.parentFrame() === page.mainFrame())) await expect(frame.locator('h1')).toHaveText('Local analysis fixture');
     await page.getByRole('button', { name: 'Fit to screen', exact: true }).click();
     const firstCard = page.locator('[data-viewport-id]').first();
-    const zoom = firstCard.getByRole('combobox', { name: 'Display zoom (CSS size unchanged)' });
-    await expect(zoom).toBeVisible();
     const header = firstCard.locator('[draggable]').first();
-    const zbox = await zoom.boundingBox(), hbox = await header.boundingBox();
-    expect(Math.abs(zbox!.x + zbox!.width / 2 - hbox!.x - hbox!.width / 2)).toBeLessThan(2);
+    await expect(header).toBeVisible();
     const settings = firstCard.getByRole('button', { name: /device settings$/i });
     await settings.click(); await expect(settings).toHaveAttribute('aria-expanded', 'true');
+    const zoom = firstCard.getByRole('combobox', { name: 'Display zoom (CSS size unchanged)' });
+    await expect(zoom).toBeVisible();
     await page.getByRole('button', { name: 'Fit to screen', exact: true }).click();
     await expect(settings).toHaveAttribute('aria-expanded', 'false');
     const sidebar = page.getByRole('complementary', { name: 'Workspace tools and devices' });

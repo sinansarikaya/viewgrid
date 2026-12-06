@@ -4,7 +4,7 @@ import {mkdtemp,mkdir,rm,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {execFileSync} from 'node:child_process';
-import {chromiumOptions,headedChromiumArgs,requireHeadedDisplay} from './platform';
+import {chromiumOptions,chromiumSandbox,headedChromiumArgs,requireHeadedDisplay} from './platform';
 
 async function nativeSize(context:BrowserContext,page:Page,width:number,height:number){
   const cdp=await context.newCDPSession(page),browser=await context.browser()!.newBrowserCDPSession();
@@ -45,7 +45,7 @@ test('headed real extension: scan states, tooltip neighbour, checkbox, reorder a
   await new Promise<void>(resolve=>server.listen(0,'127.0.0.1',resolve));
   const base=`http://127.0.0.1:${(server.address() as {port:number}).port}`,profile=await mkdtemp(path.join(tmpdir(),'viewgrid-interaction-'));
   const extension=path.resolve('dist/chromium');
-  const context=await chromium.launchPersistentContext(profile,{...chromiumOptions,headless:false,chromiumSandbox:true,viewport:null,locale:'en-US',slowMo:75,args:[...headedChromiumArgs,`--disable-extensions-except=${extension}`,`--load-extension=${extension}`]});
+  const context=await chromium.launchPersistentContext(profile,{...chromiumOptions,headless:false,chromiumSandbox,viewport:null,locale:'en-US',slowMo:75,args:[...headedChromiumArgs,`--disable-extensions-except=${extension}`,`--load-extension=${extension}`]});
   const evidence:unknown[]=[];
   try{
     const worker=context.serviceWorkers()[0]??await context.waitForEvent('serviceworker'),id=worker.url().split('/')[2],page=await context.newPage();

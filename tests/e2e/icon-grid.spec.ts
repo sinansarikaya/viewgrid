@@ -4,7 +4,7 @@ import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { chromiumOptions, headedChromiumArgs, requireHeadedDisplay } from './platform';
+import { chromiumOptions, chromiumSandbox, headedChromiumArgs, requireHeadedDisplay } from './platform';
 
 test('headed actual browser zoom keeps SVG controls and fitted grid usable', async () => {
   test.setTimeout(120000);
@@ -19,7 +19,7 @@ test('headed actual browser zoom keeps SVG controls and fitted grid usable', asy
   const base = `http://127.0.0.1:${(server.address() as {port:number}).port}`;
   const profile = await mkdtemp(path.join(tmpdir(), 'viewgrid-icon-qa-'));
   const extension = path.resolve('dist/chromium');
-  const context = await chromium.launchPersistentContext(profile, { ...chromiumOptions, headless: false, chromiumSandbox: true, viewport: null, slowMo: 150, args: [...headedChromiumArgs, `--disable-extensions-except=${extension}`, `--load-extension=${extension}`] });
+  const context = await chromium.launchPersistentContext(profile, { ...chromiumOptions, headless: false, chromiumSandbox, viewport: null, slowMo: 150, args: [...headedChromiumArgs, `--disable-extensions-except=${extension}`, `--load-extension=${extension}`] });
   const records: unknown[] = [];
   const pageErrors: string[] = [], failedExtensionAssets: string[] = [];
   try {
