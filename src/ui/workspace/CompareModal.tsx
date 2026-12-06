@@ -287,7 +287,7 @@ export function CompareModal() {
         if (e.target === e.currentTarget) st.setCompareOpen(false);
       }}
     >
-      <div className={s.modal}>
+      <div className={s.modal} role="dialog" aria-modal="true" aria-labelledby="vg-compare-title">
         {annotateSrc && (
           <AnnotationEditor
             src={annotateSrc}
@@ -300,7 +300,7 @@ export function CompareModal() {
         <div className={s.header}>
           <div className={s.headerTitle}>
             <Icon name="scale" />
-            <span>{t.compareTitle}</span>
+            <span id="vg-compare-title">{t.compareTitle}</span>
           </div>
 
           <div className={s.controls}>

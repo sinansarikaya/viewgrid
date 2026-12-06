@@ -91,11 +91,11 @@ export function SettingsModal() {
 
   return (
     <div className={s.overlay} onClick={() => st.setSettingsOpen(false)}>
-      <div className={s.modal} onClick={(e) => e.stopPropagation()}>
+      <div className={s.modal} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="vg-settings-title">
         <div className={s.header}>
           <div className={s.headerTitle}>
             <Icon name="settings" />
-            <span>{c.title}</span>
+            <span id="vg-settings-title">{c.title}</span>
           </div>
           <Button
             className={s.closeBtn}
