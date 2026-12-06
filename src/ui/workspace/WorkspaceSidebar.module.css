@@ -419,7 +419,8 @@
   padding: 10px 0;
 }
 
-@media (max-width: 900px) {
+/* Overlay only where an in-flow sidebar would leave the canvas unusable. */
+@media (max-width: 640px) {
   .sidebarExpanded {
     position: absolute;
     left: 0;
