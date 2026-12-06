@@ -4,6 +4,7 @@ import { Checkbox } from '../common/Checkbox';
 import { Button } from '../common/Button';
 import { useStore } from './store';
 import { getTranslation } from './i18n';
+import { compareText } from './compare-i18n';
 import styles from './WorkspaceActions.module.css';
 import { getAnalysisTranslation } from './analysis-i18n';
 
@@ -70,7 +71,7 @@ export function WorkspaceActions({ onScan, onAnalysis }: WorkspaceActionsProps) 
             st.setCompareOpen(!(st.compareOpen && st.compareMode === 'figma'), 'figma');
           }}
         >
-          <Icon name="palette" /> Figma overlay / diff
+          <Icon name="palette" /> {compareText(st.language).designOverlay}
         </Button>
         <Button
           variant="default"

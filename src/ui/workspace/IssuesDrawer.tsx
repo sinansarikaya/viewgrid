@@ -6,6 +6,7 @@ import s from './IssuesDrawer.module.css';
 import { useStore } from './store';
 import { groupIssues, issueReport, reportDocument } from '../../core/issues/report';
 import { issuesText } from './issues-i18n';
+import { effectiveSize } from '../../core/workspace/layout';
 import { downloadBlob, sendAgentCmd } from './bridge';
 import { b } from '../../platform/browser';
 import { startScan, cancelScan } from './scan';
@@ -17,7 +18,7 @@ export function IssuesDrawer() {
   const [query, setQuery] = useState(''), [device, setDevice] = useState('all');
   const [includeOptional, setIncludeOptional] = useState(false);
   const [rule, setRule] = useState('all'), [severity, setSeverity] = useState('all');
-  const name = (id: string) => { const v = st.model.viewports.find(v => v.id === id); if (!v) return id; const p = st.profileOf(v); return `${p.name} (${v.orientation === 'landscape' ? `${p.height}×${p.width}` : `${p.width}×${p.height}`})`; };
+  const name = (id: string) => { const v = st.model.viewports.find(v => v.id === id); if (!v) return id; const p = st.profileOf(v); const size = effectiveSize(p, v.orientation); return `${p.name} (${size.width}×${size.height})`; };
   const groups = useMemo(() => groupIssues(st.issues), [st.issues]);
   const filtered = groupIssues(st.issues.filter(i =>
     (includeOptional || i.data?.category !== 'optional') && (device === 'all' || i.viewportId === device) && (rule === 'all' || i.rule === rule) &&

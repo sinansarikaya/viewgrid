@@ -3,6 +3,7 @@ import { Icon } from '../common/Icon';
 import { Button } from '../common/Button';
 import { useStore } from './store';
 import { getTranslation } from './i18n';
+import { compareText } from './compare-i18n';
 import { effectiveSize } from '../../core/workspace/layout';
 import type { Orientation } from '../../core/types';
 import {
@@ -40,6 +41,7 @@ function pixelDiffToast(language: string, changedPercent: number): string {
 export function CompareModal() {
   const st = useStore();
   const t = getTranslation(st.language);
+  const c = compareText(st.language);
   const viewports = st.visibleViewports();
 
   const [idA, setIdA] = useState<string>(viewports[0]?.id || '');
@@ -332,16 +334,16 @@ export function CompareModal() {
                 type="button"
                 className={`${s.modeBtn} ${mode === 'figma' ? s.modeBtnActive : ''}`}
                 onClick={() => setMode('figma')}
-                title="Compare an exported design image"
+                title={c.designOverlayTitle}
               >
-                <Icon name="palette" /> Design Overlay
+                <Icon name="palette" /> {c.designOverlay}
               </Button>
             </div>
 
             {/* Select Device A */}
             <div className={s.selectGroup}>
               <span>A:</span>
-              <Select value={idA} onChange={(e) => setIdA(e.target.value)} aria-label="Cihaz A">
+              <Select value={idA} onChange={(e) => setIdA(e.target.value)} aria-label={c.device('A')}>
                 {viewports.map((v) => (
                   <option key={v.id} value={v.id}>
                     {st.profileOf(v).name}
@@ -353,7 +355,7 @@ export function CompareModal() {
             {/* Select Device B */}
             <div className={s.selectGroup}>
               <span>B:</span>
-              <Select value={idB} onChange={(e) => setIdB(e.target.value)} aria-label="Cihaz B">
+              <Select value={idB} onChange={(e) => setIdB(e.target.value)} aria-label={c.device('B')}>
                 {viewports.map((v) => (
                   <option key={v.id} value={v.id}>
                     {st.profileOf(v).name}
@@ -368,9 +370,9 @@ export function CompareModal() {
                 type="button"
                 className={s.actionBtn}
                 onClick={mode === 'curtain' ? snapToNatural : snapTo50}
-                title={mode === 'curtain' ? 'Doğal Cihaz Oranına Eşitle' : t.resetSplit}
+                title={mode === 'curtain' ? c.naturalRatioTitle : t.resetSplit}
               >
-                <Icon name="target" /> {mode === 'curtain' ? `Doğal Oran (%${naturalRatioA})` : t.resetSplit}
+                <Icon name="target" /> {mode === 'curtain' ? c.naturalRatio(c.pct(naturalRatioA)) : t.resetSplit}
               </Button>
             )}
 
@@ -404,7 +406,7 @@ export function CompareModal() {
               type="button"
               className={s.closeBtn}
               onClick={() => st.setCompareOpen(false)}
-              title="Kapat (Esc)"
+              title={c.close}
             >
               <Icon name="close" />
             </Button>
@@ -417,15 +419,15 @@ export function CompareModal() {
             <div className={s.figmaStage}>
               <div className={s.figmaControlsBar}>
                 <div className={s.figmaControlItem}>
-                  <strong className={s.accentText}>Design image:</strong>
+                  <strong className={s.accentText}>{c.designImage}</strong>
                   <FileButton accept="image/*" onFile={readDesignImage}>
-                    <Icon name="folder" size={12} /> {figmaSrc ? 'Değiştir' : 'Dosya seç'}
+                    <Icon name="folder" size={12} /> {figmaSrc ? c.change : c.chooseFile}
                   </FileButton>
                 </div>
                 {figmaSrc && (
                   <>
                     <div className={s.figmaControlItem}>
-                      <span>Opaklık: {figmaOpacity}%</span>
+                      <span>{c.opacity}: {c.pct(figmaOpacity)}</span>
                       <Slider
                         min="0"
                         max="100"
@@ -435,14 +437,14 @@ export function CompareModal() {
                       />
                     </div>
                     <div className={s.figmaControlItem}>
-                      <span>Harmanlama:</span>
+                      <span>{c.blend}</span>
                       <Select
                         value={figmaBlend}
                         onChange={(e) => setFigmaBlend(e.target.value as typeof figmaBlend)}
                       >
-                        <option value="normal">Normal</option>
-                        <option value="difference">Fark (Difference)</option>
-                        <option value="overlay">Overlay</option>
+                        <option value="normal">{c.blendNormal}</option>
+                        <option value="difference">{c.blendDifference}</option>
+                        <option value="overlay">{c.blendOverlay}</option>
                       </Select>
                     </div>
                     <Button
@@ -450,7 +452,7 @@ export function CompareModal() {
                       className={s.actionBtn}
                       onClick={() => setFigmaSrc('')}
                     >
-                      Mockup'ı Kaldır
+                      {c.removeDesign}
                     </Button>
                   </>
                 )}
@@ -464,23 +466,23 @@ export function CompareModal() {
                     key={`figma-a-${vpA.id}-${orientA}`}
                     src={vpA.url || 'about:blank'}
                     className={`${s.liveFrame} ${s.frameSideA}`}
-                    title="Live DOM Viewport"
+                    title={c.liveFrame}
                   />
                   <img
                     src={figmaSrc}
-                    alt="Figma Spec Overlay"
+                    alt={c.designOverlay}
                     className={`${s.figmaOverlayImg} ${s.figmaOverlayFill}`}
                   />
                 </div>
               ) : (
                 <div className={s.figmaDropzone}>
                   <Icon name="palette" size={40} />
-                  <h4 className={s.dropTitle}>Figma Mockup Görseli Yükleyin</h4>
+                  <h4 className={s.dropTitle}>{c.dropTitle}</h4>
                   <p className={s.dropText}>
-                    Tasarım mockup'ınızı (PNG veya SVG) yükleyerek canlı {profA?.name || 'cihaz'} üzerinde piksel piksel karşılaştırın.
+                    {c.dropText(profA?.name || c.deviceFallback)}
                   </p>
                   <FileButton variant="primary" accept="image/*" onFile={readDesignImage}>
-                    Dosya Seçin (PNG / SVG)
+                    {c.chooseFileFormats}
                   </FileButton>
                 </div>
               )}
@@ -502,13 +504,13 @@ export function CompareModal() {
                   </div>
                   <div className={s.paneMeta}>
                     <span>
-                      {sizeA.width}×{sizeA.height} ({Math.round(splitScaleA * 100)}%)
+                      {sizeA.width}×{sizeA.height} ({c.pct(Math.round(splitScaleA * 100))})
                     </span>
                     <Button
                       type="button"
                       className={s.paneActionBtn}
                       onClick={() => setOrientA((o) => (o === 'portrait' ? 'landscape' : 'portrait'))}
-                      title="Yön değiştir"
+                      title={c.rotate}
                     >
                       <Icon name="refresh" />
                     </Button>
@@ -540,13 +542,13 @@ export function CompareModal() {
                   </div>
                   <div className={s.paneMeta}>
                     <span>
-                      {sizeB.width}×{sizeB.height} ({Math.round(splitScaleB * 100)}%)
+                      {sizeB.width}×{sizeB.height} ({c.pct(Math.round(splitScaleB * 100))})
                     </span>
                     <Button
                       type="button"
                       className={s.paneActionBtn}
                       onClick={() => setOrientB((o) => (o === 'portrait' ? 'landscape' : 'portrait'))}
-                      title="Yön değiştir"
+                      title={c.rotate}
                     >
                       <Icon name="refresh" />
                     </Button>
@@ -575,7 +577,7 @@ export function CompareModal() {
                   e.stopPropagation();
                   snapTo50();
                 }}
-                title="Sürükleyerek genişliği ayarlayın veya çift tıklayarak eşitleyin (%50)"
+                title={c.dividerTitle}
               >
                 <div
                   className={s.splitDividerHandle}
@@ -595,15 +597,15 @@ export function CompareModal() {
                   type="button"
                   className={`${s.snapPill} ${splitPercent >= 65 ? s.snapPillActive : ''}`}
                   onClick={snapFocusA}
-                  title="A Cihazına Odaklan (%75)"
+                  title={c.focusDevice('A')}
                 >
-                  <Icon name="chevronLeft" /> {profA?.name} (%{Math.round(splitPercent)})
+                  <Icon name="chevronLeft" /> {profA?.name} ({c.pct(Math.round(splitPercent))})
                 </Button>
                 <Button
                   type="button"
                   className={`${s.snapPill} ${Math.abs(splitPercent - 50) < 3 ? s.snapPillActive : ''}`}
                   onClick={snapTo50}
-                  title="Eşit Böl (%50 / %50)"
+                  title={c.equalSplit}
                 >
                   <Icon name="target" /> 50 / 50
                 </Button>
@@ -611,9 +613,9 @@ export function CompareModal() {
                   type="button"
                   className={`${s.snapPill} ${splitPercent <= 35 ? s.snapPillActive : ''}`}
                   onClick={snapFocusB}
-                  title="B Cihazına Odaklan (%75)"
+                  title={c.focusDevice('B')}
                 >
-                  (%{Math.round(100 - splitPercent)}) {profB?.name} <Icon name="chevronRight" />
+                  ({c.pct(Math.round(100 - splitPercent))}) {profB?.name} <Icon name="chevronRight" />
                 </Button>
               </div>
             </div>
@@ -685,7 +687,7 @@ export function CompareModal() {
                   e.stopPropagation();
                   snapToNatural();
                 }}
-                title="Sürükleyin veya çift tıklayarak doğal cihaz oranına eşitleyin"
+                title={c.curtainDividerTitle}
               >
                 <div className={s.curtainDividerTag}>
                   <Icon name="chevronLeft" /> {profA?.name} | {profB?.name} <Icon name="chevronRight" />
@@ -711,7 +713,7 @@ export function CompareModal() {
                     e.stopPropagation();
                     setOrientA((o) => (o === 'portrait' ? 'landscape' : 'portrait'));
                   }}
-                  title="A Cihazının Yönünü Değiştir"
+                  title={c.rotateDevice('A')}
                 >
                   <Icon name="refresh" /> A
                 </Button>
@@ -722,9 +724,9 @@ export function CompareModal() {
                     e.stopPropagation();
                     snapToNatural();
                   }}
-                  title="Cihazların gerçek fiziksel boyut oranına eşitle"
+                  title={c.physicalRatioTitle}
                 >
-                  <Icon name="deviceMobile" /> Doğal Cihaz Oranı (%{naturalRatioA} / %{100 - naturalRatioA})
+                  <Icon name="deviceMobile" /> {c.naturalDeviceRatio(c.pct(naturalRatioA), c.pct(100 - naturalRatioA))}
                 </Button>
                 <Button
                   type="button"
@@ -733,7 +735,7 @@ export function CompareModal() {
                     e.stopPropagation();
                     snapTo50();
                   }}
-                  title="Eşit Böl (%50 / %50)"
+                  title={c.equalSplit}
                 >
                   <Icon name="target" /> %50 / %50
                 </Button>
@@ -744,7 +746,7 @@ export function CompareModal() {
                     e.stopPropagation();
                     setOrientB((o) => (o === 'portrait' ? 'landscape' : 'portrait'));
                   }}
-                  title="B Cihazının Yönünü Değiştir"
+                  title={c.rotateDevice('B')}
                 >
                   <Icon name="refresh" /> B
                 </Button>
@@ -755,9 +757,9 @@ export function CompareModal() {
                     e.stopPropagation();
                     setMode('split');
                   }}
-                  title="İki cihazı bağımsız pencerede görmek için Dual Split moduna geçin"
+                  title={c.dualSplitHint(t.compareSplit)}
                 >
-                  <Icon name="splitHorizontal" /> Dual Split
+                  <Icon name="splitHorizontal" /> {t.compareSplit}
                 </Button>
               </div>
             </div>
@@ -774,13 +776,13 @@ export function CompareModal() {
                   </span>
                   <div className={s.inlineRow}>
                     <span>
-                      {sizeA.width}×{sizeA.height} ({Math.round(sideScaleA * 100)}%)
+                      {sizeA.width}×{sizeA.height} ({c.pct(Math.round(sideScaleA * 100))})
                     </span>
                     <Button
                       type="button"
                       className={s.paneActionBtn}
                       onClick={() => setOrientA((o) => (o === 'portrait' ? 'landscape' : 'portrait'))}
-                      title="Yön değiştir"
+                      title={c.rotate}
                     >
                       <Icon name="refresh" />
                     </Button>
@@ -806,13 +808,13 @@ export function CompareModal() {
                   </span>
                   <div className={s.inlineRow}>
                     <span>
-                      {sizeB.width}×{sizeB.height} ({Math.round(sideScaleB * 100)}%)
+                      {sizeB.width}×{sizeB.height} ({c.pct(Math.round(sideScaleB * 100))})
                     </span>
                     <Button
                       type="button"
                       className={s.paneActionBtn}
                       onClick={() => setOrientB((o) => (o === 'portrait' ? 'landscape' : 'portrait'))}
-                      title="Yön değiştir"
+                      title={c.rotate}
                     >
                       <Icon name="refresh" />
                     </Button>
