@@ -94,8 +94,10 @@ type AnchorWin = Pick<Window, 'scrollY' | 'getComputedStyle'> & { document: Docu
  * Section blocks in document order: the children of the deepest wrapper that holds nearly the
  * whole page (body > main > ...). Responsive layouts keep the same DOM, so the same blocks are
  * found in every viewport even when page heights differ a lot. Fixed/sticky layers and hidden
- * elements are skipped.
+ * elements are skipped. Long flat lists (feeds) return no blocks, so scrolling stays cheap and
+ * falls back to ratio sync.
  */
+const MAX_BLOCKS = 200;
 function sectionBlocks(win: AnchorWin): Element[] {
   const doc = win.document;
   const visible = (el: Element) => {
@@ -104,13 +106,15 @@ function sectionBlocks(win: AnchorWin): Element[] {
   };
   let container: Element | null = doc.body;
   for (let depth = 0; container && depth < 12; depth++) {
+    if (container.children.length > MAX_BLOCKS) return [];
     const height: number = container.getBoundingClientRect().height;
     const kids: Element[] = Array.from(container.children).filter(visible);
     const big: Element | undefined = kids.find((k) => k.getBoundingClientRect().height >= height * 0.9);
-    if (!big || kids.length === 0) break;
+    // stop above a leaf: its parent's children are the blocks
+    if (!big || big.children.length === 0) break;
     container = big;
   }
-  return container ? Array.from(container.children).filter(visible) : [];
+  return container && container.children.length <= MAX_BLOCKS ? Array.from(container.children).filter(visible) : [];
 }
 
 const docTop = (win: AnchorWin, el: Element) => el.getBoundingClientRect().top + win.scrollY;
