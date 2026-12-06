@@ -237,7 +237,8 @@
   text-align: center;
 }
 
-@media (max-width: 900px) {
+/* Same breakpoint as the sidebar: in flow above 640 px so Fit sees the free canvas. */
+@media (max-width: 640px) {
   .panel {
     position: absolute;
     right: 0;
