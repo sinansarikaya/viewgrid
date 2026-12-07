@@ -41,22 +41,27 @@ async function boot() {
   });
   window.addEventListener('message', event => {
     if (!['vg/identify-preview', 'vg/scroll-event'].includes(event.data?.type)) return;
-    const frame = [...document.querySelectorAll<HTMLIFrameElement>('iframe[name^="viewgrid:"]')].find(frame => frame.contentWindow === event.source);
     const state = useStore.getState();
-    const viewport = frame ? state.model.viewports.find(v => frame.name === `viewgrid:${v.id}`) : undefined;
-    if (!frame || !viewport) return;
     if (event.data.type === 'vg/identify-preview') {
-      const profile = state.profileOf(viewport);
-      frame.contentWindow?.postMessage(
+      // Answer every preview frame this page owns, including Compare and annotation frames:
+      // without an answer the page-world guard fails open and the site may register a service
+      // worker whose responses keep framing headers, which then breaks every later preview.
+      const owned = [...document.querySelectorAll<HTMLIFrameElement>('iframe')].find(frame => frame.contentWindow === event.source);
+      if (!owned) return;
+      const viewport = state.model.viewports.find(v => owned.name === `viewgrid:${v.id}`);
+      owned.contentWindow?.postMessage(
         {
           type: 'vg/preview-identity',
-          viewportId: viewport.id,
-          emulation: buildMobileEmulationConfig(profile, Boolean(viewport.emulateMobile), viewport.orientation),
+          viewportId: viewport?.id ?? null,
+          emulation: viewport ? buildMobileEmulationConfig(state.profileOf(viewport), Boolean(viewport.emulateMobile), viewport.orientation) : null,
         },
         event.origin,
       );
       return;
     }
+    const frame = [...document.querySelectorAll<HTMLIFrameElement>('iframe[name^="viewgrid:"]')].find(frame => frame.contentWindow === event.source);
+    const viewport = frame ? state.model.viewports.find(v => frame.name === `viewgrid:${v.id}`) : undefined;
+    if (!frame || !viewport) return;
     const env = event.data.env as SyncEnvelope;
     if (!state.model.sync.scroll || env?.channel !== 'scroll' || env.sourceViewportId !== viewport.id || env.epoch < navigationFence || !hub.accept(env)) return;
     for (const target of document.querySelectorAll<HTMLIFrameElement>('iframe[name^="viewgrid:"]')) {
