@@ -89,6 +89,20 @@ export function App({ hub: _hub }: { hub: LoopGuard }) {
   const st = useStore();
   const t = getTranslation(st.language);
   const recordingActive = useSyncExternalStore(subscribeRecording, isRecording);
+  const captureMenuRef = useRef<HTMLDetailsElement>(null);
+  // the capture menu is a <details>: close it after a choice, on Escape and on an outside click
+  useEffect(() => {
+    const close = (e: Event) => {
+      const menu = captureMenuRef.current;
+      if (!menu?.open) return;
+      if (e instanceof KeyboardEvent ? e.key !== 'Escape' : e.target instanceof Node && menu.contains(e.target)) return;
+      menu.open = false;
+      if (e instanceof KeyboardEvent) menu.querySelector('summary')?.focus();
+    };
+    document.addEventListener('pointerdown', close);
+    document.addEventListener('keydown', close);
+    return () => { document.removeEventListener('pointerdown', close); document.removeEventListener('keydown', close); };
+  }, []);
 
   const canvasRef = useRef<HTMLElement>(null);
   const contentRefs = useRef(new Map<string, HTMLElement>());
@@ -514,14 +528,14 @@ export function App({ hub: _hub }: { hub: LoopGuard }) {
           <Icon name="deviceDesktop" /> Local
         </Button>
 
-        <details className={s.captureMenu}>
+        <details ref={captureMenuRef} className={s.captureMenu}>
           <Tooltip content={st.language === 'tr' ? 'Yakalama seçenekleri' : st.language === 'no' ? 'Skjermbildevalg' : 'Capture options'} placement="bottom">
             <summary>
               <Icon name="camera" />
               {st.language === 'tr' ? 'Yakalama' : st.language === 'no' ? 'Skjermbilde' : 'Capture'}
             </summary>
           </Tooltip>
-          <div className={s.menu}>
+          <div className={s.menu} onClick={(e) => { if (e.target instanceof Element && e.target.closest('button') && captureMenuRef.current) captureMenuRef.current.open = false; }}>
             <Button
               onClick={() => {
                 if (st.focusedId) void shotOne(st.focusedId);
