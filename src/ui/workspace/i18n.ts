@@ -78,6 +78,7 @@ export interface Translations {
   fitToScreen: string;
   screenshotSaved: string;
   screenshotFailed: string;
+  captureCancelled: string;
   allScreenshotsSaved: string;
   workspaceScreenshotSaved: string;
   framedScreenshotSaved: string;
@@ -197,6 +198,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     fitToScreen: 'Fit to screen',
     screenshotSaved: 'Screenshot saved',
     screenshotFailed: 'Screenshot failed',
+    captureCancelled: 'Capture cancelled',
     allScreenshotsSaved: 'screenshot(s) saved',
     workspaceScreenshotSaved: 'Workspace screenshot saved',
     framedScreenshotSaved: 'Framed mockup saved',
@@ -314,6 +316,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     fitToScreen: 'Ekrana sığdır',
     screenshotSaved: 'Ekran görüntüsü kaydedildi',
     screenshotFailed: 'Ekran görüntüsü alınamadı',
+    captureCancelled: 'Yakalama iptal edildi',
     allScreenshotsSaved: 'ekran görüntüsü kaydedildi',
     workspaceScreenshotSaved: 'Çalışma alanı görüntüsü kaydedildi',
     framedScreenshotSaved: 'Çerçeveli mockup kaydedildi',
@@ -431,6 +434,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     fitToScreen: 'Tilpass til skjerm',
     screenshotSaved: 'Skjermbilde lagret',
     screenshotFailed: 'Kunne ikke ta skjermbilde',
+    captureCancelled: 'Skjermbildet ble avbrutt',
     allScreenshotsSaved: 'skjermbilde(r) lagret',
     workspaceScreenshotSaved: 'Skjermbilde av arbeidsområde lagret',
     framedScreenshotSaved: 'Enhetsrammebilde lagret',

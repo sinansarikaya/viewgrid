@@ -17,7 +17,8 @@ import {
 } from './bridge';
 import { startScan } from './scan';
 import { groupIssues, primaryIssues } from '../../core/issues/report';
-import { captureFramedViewport, captureViewport, isCapturing } from './capture';
+import { CaptureCancelledError, captureFramedViewport, captureViewport, isCapturing } from './capture';
+import type { Translations } from './i18n';
 import { isRecording, startWorkspaceRecording, stopWorkspaceRecording, subscribeRecording } from './recording';
 import { saveFullPageCapture } from './fullpage';
 import { offerCapture } from './capture-actions';
@@ -78,6 +79,11 @@ const QUICK_GRIDS: { label: string; columns: number; rows: number }[] = [
   { label: '4×2', columns: 4, rows: 2 },
   { label: '4×3', columns: 4, rows: 3 },
 ];
+
+
+function captureErrorText(tr: Translations, e: unknown, prefix = tr.screenshotFailed): string {
+  return e instanceof CaptureCancelledError ? tr.captureCancelled : `${prefix}: ${(e as Error).message}`;
+}
 
 export function App({ hub: _hub }: { hub: LoopGuard }) {
   const st = useStore();
@@ -173,7 +179,7 @@ export function App({ hub: _hub }: { hub: LoopGuard }) {
       offerCapture(blob, captureFileName({ device: p.name, w: width, h: height, ext: 'png' }));
       state.showToast(tr.screenshotSaved);
     } catch (e) {
-      state.showToast(`${tr.screenshotFailed}: ${(e as Error).message}`);
+      state.showToast(captureErrorText(tr, e));
     }
   }, []);
 
@@ -194,7 +200,7 @@ export function App({ hub: _hub }: { hub: LoopGuard }) {
       offerCapture(blob, captureFileName({ device: `${p.name}-framed`, w: width, h: height, ext: 'png' }));
       state.showToast(tr.framedScreenshotSaved);
     } catch (e) {
-      state.showToast(`${tr.screenshotFailed}: ${(e as Error).message}`);
+      state.showToast(captureErrorText(tr, e));
     }
   }, []);
 
@@ -214,7 +220,7 @@ export function App({ hub: _hub }: { hub: LoopGuard }) {
       }
       state.showToast(`${completed} ${tr.allScreenshotsSaved}`);
     } catch (e) {
-      state.showToast(`${tr.screenshotFailed} (${completed} saved): ${(e as Error).message}`);
+      state.showToast(captureErrorText(tr, e, `${tr.screenshotFailed} (${completed})`));
     }
   }, []);
 
@@ -226,7 +232,7 @@ export function App({ hub: _hub }: { hub: LoopGuard }) {
       offerCapture(blob, captureFileName({ device: 'workspace', w: window.innerWidth, h: window.innerHeight, ext: 'png' }));
       sState.showToast(tr.workspaceScreenshotSaved);
     } catch (e) {
-      sState.showToast(`${tr.screenshotFailed}: ${(e as Error).message}`);
+      sState.showToast(captureErrorText(tr, e));
     }
   }, []);
 
@@ -261,7 +267,7 @@ export function App({ hub: _hub }: { hub: LoopGuard }) {
           : `Full page saved (${width}×${height})`,
       );
     } catch (e) {
-      sState.showToast(`${getTranslation(sState.language).screenshotFailed}: ${(e as Error).message}`);
+      sState.showToast(captureErrorText(getTranslation(sState.language), e));
     }
   }, []);
 

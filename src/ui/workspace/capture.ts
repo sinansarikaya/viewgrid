@@ -2,6 +2,14 @@ import { requestCapture } from './bridge';
 import { captureTiles } from '../../core/capture/tiles';
 import { computeMockupLayout, renderMockupToCanvas } from '../../core/capture/mockup';
 import type { DeviceProfile, Orientation } from '../../core/types';
+
+/** Thrown when the user presses Escape during a tiled capture. */
+export class CaptureCancelledError extends Error {
+  constructor() {
+    super('Capture cancelled');
+    this.name = 'CaptureCancelledError';
+  }
+}
 let busy = false;
 export function isCapturing() { return busy; }
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
@@ -46,7 +54,7 @@ export async function captureViewport(content: HTMLElement): Promise<Blob> {
     const canvas = document.createElement('canvas');
     let scale = 1;
     for (const tile of tiles) {
-      if (cancel.value) throw new Error('Capture cancelled');
+      if (cancel.value) throw new CaptureCancelledError();
       if (window.innerWidth !== screenW || window.innerHeight !== screenH) throw new Error('Window resized during capture. Please retry.');
       frame.style.setProperty('transform', `translate(${-tile.x}px, ${-tile.y}px)`, 'important');
       await wait(550); // Chrome captureVisibleTab permits at most two captures/second.
