@@ -121,7 +121,7 @@ test('headed local motor: findings, profiles, reports and soft toggle without ex
     await dialog.getByRole('button', { name: 'Run All Analyses', exact: true }).click();
     await expect(status.locator('[data-analysis-status]')).toHaveText('Measurements captured', { timeout: 20000 });
     await dialog.getByRole('button', { name: 'SEO & Accessibility', exact: true }).click();
-    await dialog.getByRole('combobox', { name: 'Audit Status' }).selectOption('failed');
+    await dialog.getByRole('combobox', { name: 'Check status' }).selectOption('failed');
     await expect(dialog.getByText('Document title', { exact: true })).toHaveCount(0);
     await dialog.getByRole('textbox', { name: 'Target URL' }).fill(base + '/not-open');
     await dialog.getByRole('button', { name: 'Run All Analyses', exact: true }).click();

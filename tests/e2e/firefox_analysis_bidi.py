@@ -184,7 +184,7 @@ def main():
             if counts:
                 Select(counts[0]).select_by_value('1')
             dialog.find_element(By.CSS_SELECTOR, 'input[type="checkbox"]').click()
-            button = dialog.find_element(By.XPATH, ".//button[contains(., 'Run Analysis')]")
+            button = dialog.find_element(By.XPATH, ".//button[contains(., 'Run All Analyses')]")
             wait.until(lambda _: button.is_enabled())
             button.click()
             return dialog

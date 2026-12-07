@@ -95,13 +95,17 @@ export function App({ hub: _hub }: { hub: LoopGuard }) {
     const close = (e: Event) => {
       const menu = captureMenuRef.current;
       if (!menu?.open) return;
-      if (e instanceof KeyboardEvent ? e.key !== 'Escape' : e.target instanceof Node && menu.contains(e.target)) return;
+      if (e instanceof KeyboardEvent && e.key !== 'Escape') return;
+      if (e.type === 'pointerdown' && e.target instanceof Node && menu.contains(e.target)) return;
+      const hadFocus = menu.contains(document.activeElement);
       menu.open = false;
-      if (e instanceof KeyboardEvent) menu.querySelector('summary')?.focus();
+      if (e instanceof KeyboardEvent && hadFocus) menu.querySelector('summary')?.focus();
     };
     document.addEventListener('pointerdown', close);
     document.addEventListener('keydown', close);
-    return () => { document.removeEventListener('pointerdown', close); document.removeEventListener('keydown', close); };
+    // clicks inside a preview iframe never reach this document; the window loses focus instead
+    window.addEventListener('blur', close);
+    return () => { document.removeEventListener('pointerdown', close); document.removeEventListener('keydown', close); window.removeEventListener('blur', close); };
   }, []);
 
   const canvasRef = useRef<HTMLElement>(null);
@@ -535,7 +539,7 @@ export function App({ hub: _hub }: { hub: LoopGuard }) {
               {st.language === 'tr' ? 'Yakalama' : st.language === 'no' ? 'Skjermbilde' : 'Capture'}
             </summary>
           </Tooltip>
-          <div className={s.menu} onClick={(e) => { if (e.target instanceof Element && e.target.closest('button') && captureMenuRef.current) captureMenuRef.current.open = false; }}>
+          <div className={s.menu} onClick={(e) => { const menu = captureMenuRef.current; if (e.target instanceof Element && e.target.closest('button') && menu) { menu.open = false; menu.querySelector('summary')?.focus(); } }}>
             <Button
               onClick={() => {
                 if (st.focusedId) void shotOne(st.focusedId);

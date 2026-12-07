@@ -332,7 +332,7 @@ test.describe.serial('QA-ANALYSIS Controlled E2E Suite', () => {
     await expect(desktopAuditBadge.first()).toBeVisible();
 
     // Verify status filter:
-    const statusSelect = dialog.locator('select[aria-label="Audit Status"]');
+    const statusSelect = dialog.locator('select[aria-label="Check status"]');
     await statusSelect.selectOption('failed');
 
     // In 'failed' filter: desktop crawlable audit is visible, mobile pass is hidden
@@ -348,7 +348,7 @@ test.describe.serial('QA-ANALYSIS Controlled E2E Suite', () => {
     await statusSelect.selectOption('all');
 
     // Verify category filter:
-    const categorySelect = dialog.locator('select[aria-label="Audit Category"]');
+    const categorySelect = dialog.locator('select[aria-label="Check category"]');
     await categorySelect.selectOption('accessibility');
     await expect(dialog.getByText('Background and foreground colors').first()).toBeVisible();
     await expect(dialog.getByText('Page is not blocked from indexing')).toHaveCount(0);
@@ -357,7 +357,7 @@ test.describe.serial('QA-ANALYSIS Controlled E2E Suite', () => {
     await categorySelect.selectOption('all');
 
     // Verify severity filter:
-    const severitySelect = dialog.locator('select[aria-label="Audit Severity"]');
+    const severitySelect = dialog.locator('select[aria-label="Severity"]');
     await severitySelect.selectOption('high');
     // color-contrast has weight 7 -> HIGH importance
     await expect(dialog.locator('span').filter({ hasText: /^HIGH$/ }).first()).toBeVisible();
