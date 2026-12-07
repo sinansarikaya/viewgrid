@@ -37,7 +37,7 @@ export function IssuesDrawer() {
     catch { st.showToast(t.copyFailed); }
   };
   return <aside className={s.drawer} aria-label={t.title}>
-    <header className={s.header}><strong>{t.title}</strong><Button aria-label="Close issues" onClick={() => st.setDrawerOpen(false)}><Icon name="close" /></Button></header>
+    <header className={s.header}><strong>{t.title}</strong><Button aria-label={t.close} onClick={() => st.setDrawerOpen(false)}><Icon name="close" /></Button></header>
     <div className={s.summary}><b>{filtered.length}</b> {t.unique} <span>· {filtered.reduce((n, g) => n + g.occurrences.length, 0)} {t.occurrences}</span></div>
     <p className={s.note}>{t.note}</p>
     <Checkbox className={s.note} checked={includeOptional} onChange={event => setIncludeOptional(event.target.checked)}>{t.optionalToggle} ({optionalCount})</Checkbox>

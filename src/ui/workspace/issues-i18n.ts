@@ -1,4 +1,5 @@
 const en = {
+  close: 'Close issues',
   cancel:'Cancel scan',
   notices:{'no-target':'No scannable viewports. Show and restore an HTTP(S) page first.',permission:'Site access is required. Enable site access from the menu, then scan again.',cancelled:'Scan cancelled. No completed result was recorded.'},
   failureReasons:{timeout:'No response within 8 seconds',unreachable:'Page agent unavailable; wait for the page to load and retry',message:'Extension messaging failed; reload the extension and retry',measurement:'Page measurements could not be collected'},
@@ -23,6 +24,7 @@ const en = {
   } as Record<string, string>,
 };
 const tr: typeof en = { ...en,
+  close: 'Bulguları kapat',
   cancel:'Taramayı iptal et',
   notices:{'no-target':'Taranabilecek görünüm yok. HTTP(S) sayfası açın; görünümü gösterip genişletin.',permission:'Site erişimi gerekiyor. Menüden site erişimini etkinleştirip yeniden tarayın.',cancelled:'Tarama iptal edildi. Tamamlanmış sonuç kaydedilmedi.'},
   failureReasons:{timeout:'8 saniye içinde yanıt alınamadı',unreachable:'Sayfa ajanı hazır değil; yükleme tamamlandıktan sonra yeniden deneyin',message:'Eklenti mesajlaşması başarısız; eklentiyi yenileyip yeniden deneyin',measurement:'Sayfa ölçümleri toplanamadı'},
@@ -47,6 +49,7 @@ const tr: typeof en = { ...en,
   },
 };
 const no: typeof en = { ...en,
+  close: 'Lukk funn',
   cancel:'Avbryt skanning',
   notices:{'no-target':'Ingen skannbare visninger. Åpne og utvid en HTTP(S)-side.',permission:'Nettstedstilgang kreves. Aktiver tilgang fra menyen og prøv igjen.',cancelled:'Skanning avbrutt. Ingen fullført rapport ble lagret.'},
   failureReasons:{timeout:'Ingen svar innen 8 sekunder',unreachable:'Sideagent utilgjengelig; vent på innlasting og prøv igjen',message:'Utvidelseskommunikasjon feilet; last inn utvidelsen på nytt',measurement:'Sidemålingene kunne ikke samles inn'},
