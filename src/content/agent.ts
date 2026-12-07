@@ -277,8 +277,28 @@ export function initAgent(viewportId: string) {
    * Full-page capture support: reports the document's scroll geometry and moves the page to an offset.
    * It answers to the extension origin only; the reply carries the requestId the workspace is waiting for.
    */
+  /** Full-page slices after the first hide fixed and sticky elements, so headers are not repeated. */
+  let fixedStyle: HTMLStyleElement | null = null;
+  function setFixedHidden(hide: boolean) {
+    if (!hide) {
+      for (const el of document.querySelectorAll('[data-vg-fullpage-hidden]')) el.removeAttribute('data-vg-fullpage-hidden');
+      fixedStyle?.remove(); fixedStyle = null;
+      return;
+    }
+    if (fixedStyle) return;
+    const walker = document.createTreeWalker(document.body ?? document.documentElement, NodeFilter.SHOW_ELEMENT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const position = getComputedStyle(node as Element).position;
+      if (position === 'fixed' || position === 'sticky') (node as Element).setAttribute('data-vg-fullpage-hidden', '');
+    }
+    fixedStyle = document.createElement('style');
+    fixedStyle.textContent = '[data-vg-fullpage-hidden]{visibility:hidden !important}';
+    (document.head ?? document.documentElement).appendChild(fixedStyle);
+  }
+
   function answerScrollRequest(cmd: string, msg: any) {
     const extensionOrigin = extBrowser?.runtime?.getURL('')?.replace(/\/$/, '');
+    if (cmd === 'scrollTo' && typeof msg.hideFixed === 'boolean') setFixedHidden(msg.hideFixed);
     if (cmd === 'scrollTo' && typeof msg.y === 'number' && Number.isFinite(msg.y)) {
       window.scrollTo({ top: Math.max(0, msg.y), left: window.scrollX, behavior: 'instant' as ScrollBehavior });
     }
