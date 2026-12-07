@@ -98,6 +98,7 @@ export interface Translations {
   compare: string;
   compareTitle: string;
   compareSelectHint: string;
+  selectDeviceFirst: string;
   finish: string;
   scrollToTop: string;
   alignDevice: string;
@@ -218,6 +219,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     compare: 'Compare',
     compareTitle: 'Visual Comparison / Diff',
     compareSelectHint: 'Select two viewports to compare',
+    selectDeviceFirst: 'Select a device first',
     finish: 'Finish',
     scrollToTop: 'Scroll to top (all devices)',
     alignDevice: 'Align to Device',
@@ -336,6 +338,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     compare: 'Karşılaştır',
     compareTitle: 'Görsel Karşılaştırma / Diff',
     compareSelectHint: 'Karşılaştırmak için 2 cihaz seçin',
+    selectDeviceFirst: 'Önce bir cihaz seçin',
     finish: 'Kasa Rengi',
     scrollToTop: 'Başa dön (tüm cihazlar)',
     alignDevice: 'Cihaza Hizala',
@@ -454,6 +457,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     compare: 'Sammenlign',
     compareTitle: 'Visuell sammenligning / Diff',
     compareSelectHint: 'Velg to visninger å sammenligne',
+    selectDeviceFirst: 'Velg en enhet først',
     finish: 'Finish',
     scrollToTop: 'Rull til toppen (alle visninger)',
     alignDevice: 'Juster til enhet',

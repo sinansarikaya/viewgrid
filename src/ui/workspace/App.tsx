@@ -208,7 +208,7 @@ export function App({ hub: _hub }: { hub: LoopGuard }) {
     const v = visible.find((vp) => vp.id === state.focusedId) ?? visible[0];
     const el = v ? contentRefs.current.get(v.id) : undefined;
     if (!v || !el || isCapturing()) {
-      if (!v) state.showToast(tr.compareSelectHint);
+      if (!v) state.showToast(tr.selectDeviceFirst);
       return;
     }
     try {
@@ -271,9 +271,7 @@ export function App({ hub: _hub }: { hub: LoopGuard }) {
     const viewport = visible.find((v) => v.id === sState.focusedId) ?? visible[0];
     const frame = viewport && contentRefs.current.get(viewport.id)?.querySelector('iframe');
     if (!viewport || !frame) {
-      sState.showToast(
-        sState.language === 'tr' ? 'Önce bir cihaz seçin' : sState.language === 'no' ? 'Velg en enhet først' : 'Select a device first',
-      );
+      sState.showToast(getTranslation(sState.language).selectDeviceFirst);
       return;
     }
     try {
@@ -542,8 +540,10 @@ export function App({ hub: _hub }: { hub: LoopGuard }) {
           <div className={s.menu} onClick={(e) => { const menu = captureMenuRef.current; if (e.target instanceof Element && e.target.closest('button') && menu) { menu.open = false; menu.querySelector('summary')?.focus(); } }}>
             <Button
               onClick={() => {
-                if (st.focusedId) void shotOne(st.focusedId);
-                else st.showToast(t.compareSelectHint);
+                // same target as the C shortcut: the selected device, else the first visible one
+                const targetId = st.focusedId || st.visibleViewports().find((vp) => !vp.minimized)?.id;
+                if (targetId) void shotOne(targetId);
+                else st.showToast(t.selectDeviceFirst);
               }}
             >
               {t.shotOne}
