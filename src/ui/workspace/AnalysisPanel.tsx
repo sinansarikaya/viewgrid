@@ -604,7 +604,7 @@ export function AnalysisPanel({ section: initialSection, onClose, onCaptureViewp
       <Modal isOpen={isOpen && !confirmClearOpen} onClose={onClose} title={t.title} size="wide" fixedHeight>
         <div className={s.container}>
           {/* Navigation tabs */}
-          <nav className={s.tabNav} aria-label="Analysis Tabs">
+          <nav className={s.tabNav} aria-label={lang === 'tr' ? 'Analiz sekmeleri' : lang === 'no' ? 'Analysefaner' : 'Analysis tabs'}>
             <Button
               variant={activeTab === 'performance' ? 'primary' : 'default'}
               onClick={() => setActiveTab('performance')}
@@ -664,7 +664,7 @@ export function AnalysisPanel({ section: initialSection, onClose, onCaptureViewp
                 }}
                 placeholder={t.urlPlaceholder}
                 disabled={isRunning || isCapturing}
-                aria-label="Target URL"
+                aria-label={lang === 'tr' ? 'Hedef URL' : lang === 'no' ? 'Mål-URL' : 'Target URL'}
               />
               <Select
                 className={s.profileSelect}
@@ -678,7 +678,7 @@ export function AnalysisPanel({ section: initialSection, onClose, onCaptureViewp
                   setScreenshot(null);
                 }}
                 disabled={isRunning || isCapturing}
-                aria-label="Target Profile"
+                aria-label={lang === 'tr' ? 'Hedef profil' : lang === 'no' ? 'Målprofil' : 'Target profile'}
               >
                 <option value="mobile">{t.profileMobile}</option>
                 <option value="desktop">{t.profileDesktop}</option>
@@ -1261,7 +1261,7 @@ export function AnalysisPanel({ section: initialSection, onClose, onCaptureViewp
                         className={s.filterSelect}
                         value={auditFilterCategory}
                         onChange={(e) => setAuditFilterCategory(e.target.value)}
-                        aria-label="Audit Category"
+                        aria-label={lang === 'tr' ? 'Kontrol kategorisi' : lang === 'no' ? 'Kontrollkategori' : 'Check category'}
                       >
                         <option value="all">{t.categoryAll}</option>
                         <option value="seo">{t.categorySeo}</option>
@@ -1273,7 +1273,7 @@ export function AnalysisPanel({ section: initialSection, onClose, onCaptureViewp
                         className={s.filterSelect}
                         value={auditFilterStatus}
                         onChange={(e) => setAuditFilterStatus(e.target.value)}
-                        aria-label="Audit Status"
+                        aria-label={lang === 'tr' ? 'Kontrol durumu' : lang === 'no' ? 'Kontrollstatus' : 'Check status'}
                       >
                         <option value="all">{t.filterAll}</option>
                         <option value="passed">{t.filterPassed}</option>
@@ -1287,7 +1287,7 @@ export function AnalysisPanel({ section: initialSection, onClose, onCaptureViewp
                         className={s.filterSelect}
                         value={auditFilterSeverity}
                         onChange={(e) => setAuditFilterSeverity(e.target.value)}
-                        aria-label="Audit Severity"
+                        aria-label={lang === 'tr' ? 'Önem düzeyi' : lang === 'no' ? 'Alvorlighetsgrad' : 'Severity'}
                       >
                         <option value="all">{t.severityAll}</option>
                         <option value="high">{t.severityHigh}</option>

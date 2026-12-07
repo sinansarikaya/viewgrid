@@ -85,6 +85,7 @@ export function InspectorPanel({ onFitRequest }: Props) {
   const copy = {
     tr: {
       inspector: 'Denetleyici',
+      resize: 'Denetleyiciyi yeniden boyutlandır',
       layout: 'Düzen',
       open: 'Denetleyiciyi aç',
       close: 'Denetleyiciyi gizle',
@@ -137,6 +138,7 @@ export function InspectorPanel({ onFitRequest }: Props) {
     },
     en: {
       inspector: 'Inspector',
+      resize: 'Resize Inspector',
       layout: 'Layout',
       open: 'Open Inspector',
       close: 'Collapse Inspector',
@@ -189,6 +191,7 @@ export function InspectorPanel({ onFitRequest }: Props) {
     },
     no: {
       inspector: 'Inspektør',
+      resize: 'Endre størrelse på inspektøren',
       layout: 'Oppsett',
       open: 'Åpne inspektør',
       close: 'Skjul inspektør',
@@ -262,7 +265,8 @@ export function InspectorPanel({ onFitRequest }: Props) {
     e.preventDefault();
     setResizing(true);
     const startX = e.clientX;
-    const startWidth = inspector.width;
+    // the CSS max-width can render the panel narrower than the stored width; start from what is shown
+    const startWidth = Math.min(inspector.width, e.currentTarget.parentElement?.offsetWidth ?? inspector.width);
     const onMove = (moveEvent: MouseEvent) => {
       const nextWidth = Math.max(240, Math.min(480, Math.round(startWidth + (startX - moveEvent.clientX))));
       useStore.getState().setInspectorState({ width: nextWidth });
@@ -298,7 +302,7 @@ export function InspectorPanel({ onFitRequest }: Props) {
         className={`${ps.resizeHandle} ${resizing ? ps.resizeHandleActive : ''}`}
         role="separator"
         aria-orientation="vertical"
-        aria-label="Resize Inspector"
+        aria-label={copy.resize}
         onMouseDown={handleResizeStart}
       />
 
@@ -668,7 +672,7 @@ export function InspectorPanel({ onFitRequest }: Props) {
                           type="number"
                           min={0}
                           className={`${ps.input} ${ps.monoInput}`}
-                          aria-label="Position X"
+                          aria-label={`${copy.position} X`}
                           value={Math.round(selected.position?.x ?? 24)}
                           onChange={(e) => {
                             st.beginPositionHistory();
@@ -682,7 +686,7 @@ export function InspectorPanel({ onFitRequest }: Props) {
                           type="number"
                           min={0}
                           className={`${ps.input} ${ps.monoInput}`}
-                          aria-label="Position Y"
+                          aria-label={`${copy.position} Y`}
                           value={Math.round(selected.position?.y ?? 24)}
                           onChange={(e) => {
                             st.beginPositionHistory();

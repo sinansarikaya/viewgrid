@@ -89,7 +89,7 @@ def main():
             driver.find_element(By.XPATH, "//button[normalize-space(.)='Local Performance']").click()
             dialog = wait.until(lambda d: d.find_element(By.CSS_SELECTOR, '[role="dialog"]'))
             assert not dialog.find_elements(By.CSS_SELECTOR, 'input[type="checkbox"]')
-            assert Select(dialog.find_element(By.CSS_SELECTOR, 'select[aria-label="Target Profile"]')).first_selected_option.get_attribute('value') == 'both'
+            assert Select(dialog.find_element(By.CSS_SELECTOR, 'select[aria-label="Target profile"]')).first_selected_option.get_attribute('value') == 'both'
             before = len(evidence['proxyDenied'])
             dialog.find_element(By.XPATH, ".//button[normalize-space(.)='Run All Analyses']").click()
             wait.until(lambda d: d.find_element(By.CSS_SELECTOR, '[aria-label="Analysis status"] [data-analysis-status]').text == 'Measurements captured')

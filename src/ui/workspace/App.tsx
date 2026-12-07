@@ -216,7 +216,8 @@ export function App({ hub: _hub }: { hub: LoopGuard }) {
         const blob = await captureViewport(el);
         const p = state.profileOf(v);
         const { width, height } = effectiveSize(p, v.orientation);
-        downloadBlob(blob, captureFileName({ device: p.name, w: width, h: height, ext: 'png', index: completed++ }));
+        downloadBlob(blob, captureFileName({ device: p.name, w: width, h: height, ext: 'png', index: completed }));
+        completed++;
       }
       state.showToast(`${completed} ${tr.allScreenshotsSaved}`);
     } catch (e) {
