@@ -434,7 +434,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     fitToScreen: 'Tilpass til skjerm',
     screenshotSaved: 'Skjermbilde lagret',
     screenshotFailed: 'Kunne ikke ta skjermbilde',
-    captureCancelled: 'Skjermbildet ble avbrutt',
+    captureCancelled: 'Opptaket ble avbrutt',
     allScreenshotsSaved: 'skjermbilde(r) lagret',
     workspaceScreenshotSaved: 'Skjermbilde av arbeidsområde lagret',
     framedScreenshotSaved: 'Enhetsrammebilde lagret',

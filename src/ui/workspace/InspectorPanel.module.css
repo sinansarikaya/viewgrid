@@ -15,7 +15,8 @@
   flex-direction: column;
   width: calc(var(--vg-inspector-width, 288) * 1px);
   min-width: 240px;
-  max-width: 480px;
+  /* leave room for the expanded sidebar and a usable canvas on narrow windows */
+  max-width: min(480px, calc(100vw - 236px - 160px));
   background: var(--panel);
   border-left: 1px solid var(--border);
   flex-shrink: 0;

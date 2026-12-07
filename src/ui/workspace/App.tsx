@@ -81,8 +81,8 @@ const QUICK_GRIDS: { label: string; columns: number; rows: number }[] = [
 ];
 
 
-function captureErrorText(tr: Translations, e: unknown, prefix = tr.screenshotFailed): string {
-  return e instanceof CaptureCancelledError ? tr.captureCancelled : `${prefix}: ${(e as Error).message}`;
+function captureErrorText(tr: Translations, e: unknown): string {
+  return e instanceof CaptureCancelledError ? tr.captureCancelled : `${tr.screenshotFailed}: ${(e as Error).message}`;
 }
 
 export function App({ hub: _hub }: { hub: LoopGuard }) {
@@ -220,7 +220,7 @@ export function App({ hub: _hub }: { hub: LoopGuard }) {
       }
       state.showToast(`${completed} ${tr.allScreenshotsSaved}`);
     } catch (e) {
-      state.showToast(captureErrorText(tr, e, `${tr.screenshotFailed} (${completed})`));
+      state.showToast(`${captureErrorText(tr, e)} (${completed} ${tr.allScreenshotsSaved})`);
     }
   }, []);
 
