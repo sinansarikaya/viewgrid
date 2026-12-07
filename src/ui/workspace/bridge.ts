@@ -7,6 +7,7 @@
 import { b } from '../../platform/browser';
 import type { SyncEnvelope, Issue } from '../../core/types';
 import { cropRectInImage, imageScale, captureFileName } from '../../core/capture/crop';
+import { createCaptureGate } from '../../core/capture/gate';
 import type { Rect } from '../../core/types';
 
 let workspaceTabId: number | undefined;
@@ -42,8 +43,11 @@ export function requestScan(scanId: string, target: string[], touchViewportIds: 
   return workspaceMessage({ type: 'vg/scan-run', scanId, target, touchViewportIds }) as Promise<{ ok: boolean; reached?: string[] }>;
 }
 
+// full-page and tiled captures call this in a loop; stay under the browser's 2-per-second limit
+const captureGate = createCaptureGate(550);
+
 export async function requestCapture(format: 'png' | 'jpeg' = 'png', quality = 92): Promise<string> {
-  const res = (await workspaceMessage({ type: 'vg/capture', format, quality })) as {
+  const res = (await captureGate(() => workspaceMessage({ type: 'vg/capture', format, quality }))) as {
     ok: boolean;
     dataUrl?: string;
     error?: string;
