@@ -9,7 +9,7 @@
 import { LoopGuard, applyScrollSync, scrollAnchor, scrollRatios, selectorPath } from '../core/sync/protocol';
 import { runCoreDetectors } from '../core/issues/detectors';
 import { collectMetrics } from './metrics';
-import { isSensitiveControl, carriesInputData } from '../core/security/sync';
+import { isSensitiveControl, isSensitiveFormSubmit, carriesInputData } from '../core/security/sync';
 import { safeHttpUrl } from '../core/security/framing';
 import type { SyncEnvelope } from '../core/types';
 import { mountOverlayHost, unmountOverlayHost } from './overlay-host';
@@ -157,18 +157,36 @@ export function initAgent(viewportId: string) {
 
   // Re-register after document replacement; the document epoch changes after reload.
   const reloadKey = `viewgrid:remote-reload:${viewportId}`;
-  const hello = () => {
-    const result = extBrowser?.runtime?.sendMessage?.({ type: 'vg/agent-hello', viewportId });
-    result?.then?.((reply: any) => window.postMessage({ type: 'vg/preview-worker-context', verified: reply?.ok === true }, location.origin))?.catch?.(() => {});
-  };
-  void hello();
-  window.addEventListener('pageshow', hello);
+  const docToken =
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `${performance.timeOrigin}:${Math.random().toString(36).slice(2)}`;
   let remoteReload = false;
   try { remoteReload = sessionStorage.getItem(reloadKey) === '1'; sessionStorage.removeItem(reloadKey); } catch {
     // Storage is blocked (sandboxed frame or site settings); the reload is then treated as the user's own.
   }
+  let reloadEmitted = false;
+  const emitReloadOnce = () => {
+    if (remoteReload || reloadEmitted) return;
+    reloadEmitted = true;
+    emit('reload', {});
+  };
+  const hello = () => {
+    const result = extBrowser?.runtime?.sendMessage?.({ type: 'vg/agent-hello', viewportId, docToken });
+    result?.then?.((reply: any) => {
+      window.postMessage({ type: 'vg/preview-worker-context', verified: reply?.ok === true }, location.origin);
+      if (reply?.navigationEvent === 'nav' && safeHttpUrl(location.href)) {
+        observedUrl = location.href;
+        emit('nav', { url: location.href });
+      } else if (reply?.navigationEvent === 'reload') {
+        emitReloadOnce();
+      }
+    })?.catch?.(() => {});
+  };
+  void hello();
+  window.addEventListener('pageshow', hello);
   if (!remoteReload && (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'reload') {
-    window.setTimeout(() => emit('reload', {}), 300);
+    window.setTimeout(() => emitReloadOnce(), 300);
   }
   let observedUrl = location.href;
   window.setInterval(() => {
@@ -237,7 +255,9 @@ export function initAgent(viewportId: string) {
       if (anchor) {
         const href = (anchor as HTMLAnchorElement).href;
         if (safeHttpUrl(href) && !(anchor as HTMLAnchorElement).download && (anchor as HTMLAnchorElement).target !== '_blank') emit('nav', { url: href });
-      } else emit('click', { selector: selectorPath(el), nx: ev.clientX / window.innerWidth, ny: ev.clientY / window.innerHeight });
+      } else if (!isSensitiveFormSubmit(el)) {
+        emit('click', { selector: selectorPath(el), nx: ev.clientX / window.innerWidth, ny: ev.clientY / window.innerHeight });
+      }
     },
     true,
   );

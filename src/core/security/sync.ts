@@ -8,4 +8,19 @@ export function isSensitiveControl(element: Element | null): boolean {
   if (tokens.some(token => token.startsWith('cc-') || ['current-password', 'new-password', 'one-time-code'].includes(token))) return true;
   return /password|passwd|passcode|otp|cvc|cvv|card.?number/i.test(`${input.getAttribute('name') ?? ''} ${input.id}`);
 }
+
+/** Never mirror submit clicks on forms containing sensitive controls (avoids empty-password submissions on peers). */
+export function isSensitiveFormSubmit(element: Element | null): boolean {
+  if (!element) return false;
+  const trigger = element.closest('button, input[type="submit"], input[type="image"], [role="button"]');
+  if (!trigger) return false;
+  const form = trigger.closest('form');
+  if (!form) return false;
+  const controls = form.querySelectorAll('input, textarea, select, [contenteditable]');
+  for (const control of controls) {
+    if (isSensitiveControl(control)) return true;
+  }
+  return false;
+}
+
 export const carriesInputData = (channel: string) => ['input', 'form', 'key'].includes(channel);

@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import '../global.css';
 import { App } from './App';
 import { useStore } from './store';
-import { listenAgents, workspaceHello, injectAgents, sendSyncApply } from './bridge';
+import { listenAgents, workspaceHello, injectAgents, sendSyncApply, workspaceMessage } from './bridge';
 import { acceptScanResult } from './scan';
 import type { SyncEnvelope } from '../../core/types';
 import { LoopGuard } from '../../core/sync/protocol';
@@ -37,6 +37,7 @@ async function boot() {
       // may still emit a delayed reload while the replacement URL is loading.
       navigationFence = Date.now() * 1000;
       hub.reset();
+      void workspaceMessage({ type: 'vg/workspace-reset-nav' }).catch(() => {});
     } else if (s.model.sync !== prev.model.sync) hub.reset();
   });
   window.addEventListener('message', event => {

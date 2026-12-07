@@ -58,6 +58,27 @@ describe('actual background entrypoint', () => {
     expect(await mock.listeners.message!({ type: 'vg/hard-reload', tabId: 42 }, { url: 'https://fixture.test', tab: { id: 42 }, frameId: 3 })).toMatchObject({ ok: false });
   });
 
+  it('detects full-page navigation and same-URL reload without looping remote followers', async () => {
+    const workspace = { url: mock.tabs[0]!.url };
+    await mock.listeners.message!({ type: 'vg/workspace-reset-nav', tabId: 42 }, workspace);
+    const vp1 = { tab: { id: 42 }, frameId: 3, url: 'https://fixture.test/login', documentId: 'direct-document' };
+    const vp2 = { tab: { id: 42 }, frameId: 5, url: 'https://fixture.test/login', documentId: 'direct-document' };
+    expect(await mock.listeners.message!({ type: 'vg/agent-hello', viewportId: 'phone', docToken: 'doc-1' }, vp1)).not.toHaveProperty('navigationEvent');
+    expect(await mock.listeners.message!({ type: 'vg/agent-hello', viewportId: 'peer', docToken: 'peer-1' }, vp2)).not.toHaveProperty('navigationEvent');
+    // Duplicate pageshow hello for the same document does not re-emit.
+    expect(await mock.listeners.message!({ type: 'vg/agent-hello', viewportId: 'phone', docToken: 'doc-1' }, vp1)).not.toHaveProperty('navigationEvent');
+    // Full-page login redirect in vp1 reports 'nav'.
+    expect(await mock.listeners.message!({ type: 'vg/agent-hello', viewportId: 'phone', docToken: 'doc-2' }, { ...vp1, url: 'https://fixture.test/dashboard' })).toMatchObject({ ok: true, navigationEvent: 'nav' });
+    // Relaying nav to peer marks peer as remote so its resulting hello does not loop.
+    await mock.listeners.message!({ type: 'vg/sync-apply', tabId: 42, env: { sourceViewportId: 'phone', channel: 'nav', payload: { url: 'https://fixture.test/dashboard' } } }, workspace);
+    expect(await mock.listeners.message!({ type: 'vg/agent-hello', viewportId: 'peer', docToken: 'peer-2' }, { ...vp2, url: 'https://fixture.test/dashboard' })).not.toHaveProperty('navigationEvent');
+    // Same-URL document replacement in vp1 reports 'reload'.
+    expect(await mock.listeners.message!({ type: 'vg/agent-hello', viewportId: 'phone', docToken: 'doc-3' }, { ...vp1, url: 'https://fixture.test/dashboard' })).toMatchObject({ ok: true, navigationEvent: 'reload' });
+    // Workspace-initiated reset clears tracked nav state so reloads do not re-emit.
+    await mock.listeners.message!({ type: 'vg/workspace-reset-nav', tabId: 42 }, workspace);
+    expect(await mock.listeners.message!({ type: 'vg/agent-hello', viewportId: 'phone', docToken: 'doc-4' }, { ...vp1, url: 'https://fixture.test/dashboard' })).not.toHaveProperty('navigationEvent');
+  });
+
   it('page overlay: only the popup opens it, the page may only move it, and the nonce binds one frame', async () => {
     const popup = { id: 'ours', url: 'chrome-extension://ours/popup.html' };
     const web = { id: 'ours', url: 'https://ordinary.test/workspace.html', tab: { id: 99 }, frameId: 0 };

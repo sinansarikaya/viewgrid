@@ -75,4 +75,33 @@ describe('sensitive synchronization boundaries', () => {
     apply('input',1,{selector:'#name',value:'secret',origin:'https://other.test'});expect(input.value).toBe('');
     input.type='password';apply('input',2,{selector:'#name',value:'secret'});expect(input.value).toBe('');
   });
+  it('never mirrors submit clicks inside forms with password or OTP fields', () => {
+    const form = document.createElement('form');
+    form.innerHTML = '<input id="u" type="email"><input id="p" type="password"><button id="login-submit" type="submit">Sign In</button>';
+    form.addEventListener('submit', e => e.preventDefault());
+    document.body.append(form);
+    send.mockClear();
+    (form.querySelector('#login-submit') as HTMLButtonElement).click();
+    expect(send.mock.calls.some(([m]) => m.env?.channel === 'click')).toBe(false);
+    form.remove();
+  });
+  it('broadcasts full-page nav and same-URL reload reported by agent-hello', async () => {
+    vi.resetModules();
+    (globalThis as any).__viewgridAgentInstalled = false;
+    const navSend = vi.fn().mockResolvedValue({ ok: true, frameId: 3, navigationEvent: 'nav' });
+    (globalThis as any).chrome.runtime.sendMessage = navSend;
+    (await import('../../src/content/agent')).initAgent('phone');
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(navSend).toHaveBeenCalledWith(expect.objectContaining({ type: 'vg/agent-event', env: expect.objectContaining({ channel: 'nav', payload: { url: location.href } }) }));
+
+    vi.resetModules();
+    (globalThis as any).__viewgridAgentInstalled = false;
+    const reloadSend = vi.fn().mockResolvedValue({ ok: true, frameId: 3, navigationEvent: 'reload' });
+    (globalThis as any).chrome.runtime.sendMessage = reloadSend;
+    (await import('../../src/content/agent')).initAgent('phone');
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(reloadSend.mock.calls.filter(([m]) => m.env?.channel === 'reload')).toHaveLength(1);
+  });
 });

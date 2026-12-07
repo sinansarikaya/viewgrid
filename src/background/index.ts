@@ -25,7 +25,23 @@ const workspaceTabs = new Set<number>();
 const agents = new Map<number, Map<string, number>>();
 const agentDocuments = new Map<string, string>();
 const agentOrigins = new Map<string, string>();
+const agentUrls = new Map<string, string>();
+const agentDocTokens = new Map<string, string>();
+const pendingRemoteNav = new Map<string, number>();
 const localJobs = new Map<string, { jobId: string; cancelled: boolean }>();
+const REMOTE_NAV_TTL_MS = 8000;
+
+function markRemoteNav(tabId: number, viewports: Iterable<string>) {
+  const until = Date.now() + REMOTE_NAV_TTL_MS;
+  for (const vp of viewports) pendingRemoteNav.set(`${tabId}:${vp}`, until);
+}
+
+function clearTabNavState(tabId: number) {
+  const prefix = `${tabId}:`;
+  for (const map of [agentUrls, agentDocTokens, pendingRemoteNav]) {
+    for (const key of [...map.keys()]) if (key.startsWith(prefix)) map.delete(key);
+  }
+}
 // Page overlays: one device drawn on top of an ordinary tab. `overlayFrames` binds the overlay page to
 // the one-time nonce handed to that tab's content agent, so other pages cannot frame and drive it.
 const overlays = new Map<number, OverlayState>();
@@ -68,6 +84,7 @@ function syncRules() {
 async function persist() {
   await b.storage?.session?.set({
     agentFrames: [...agents].flatMap(([tab, frames]) => [...frames].map(([vp, frame]) => [tab, vp, frame, agentOrigins.get(`${tab}:${vp}`), agentDocuments.get(`${tab}:${vp}`)])),
+    agentNav: [...agentUrls].map(([key, url]) => [key, url, agentDocTokens.get(key) ?? '']),
     overlays: [...overlays].map(([tab, state]) => [tab, state, overlayFrames.get(tab) ?? null]),
   });
 }
@@ -75,7 +92,7 @@ async function hydrate() {
   return hydrated ??= (async () => {
     const tabs = await b.tabs.query({});
     for (const tab of tabs) if (tab.id !== undefined && isWorkspaceUrl(tab.url, workspaceUrl)) workspaceTabs.add(tab.id);
-    const saved = await b.storage?.session?.get(['agentFrames', 'overlays']);
+    const saved = await b.storage?.session?.get(['agentFrames', 'agentNav', 'overlays']);
     if (Array.isArray(saved?.overlays)) for (const [tab, state, frame] of saved.overlays) {
       if (typeof tab !== 'number' || !tabs.some(t => t.id === tab)) continue;
       overlays.set(tab, restoreOverlayState(state));
@@ -88,6 +105,13 @@ async function hydrate() {
       if (typeof origin === 'string' && safeHttpUrl(origin)) agentOrigins.set(`${tab}:${vp}`, new URL(origin).origin);
       if (typeof documentId === 'string') agentDocuments.set(`${tab}:${vp}`, documentId);
     }
+    if (Array.isArray(saved?.agentNav)) for (const [key, url, docToken] of saved.agentNav) {
+      if (typeof key !== 'string' || typeof url !== 'string' || !safeHttpUrl(url)) continue;
+      const tab = Number(key.split(':')[0]);
+      if (!(workspaceTabs.has(tab) || overlayFrames.has(tab))) continue;
+      agentUrls.set(key, url);
+      if (typeof docToken === 'string' && docToken) agentDocTokens.set(key, docToken);
+    }
     await syncRules();
   })();
 }
@@ -97,12 +121,12 @@ b.tabs.onUpdated?.addListener((id, info, tab) => {
   if (overlays.get(id)?.open) { void followOverlayTab(id, info, tab); return; }
   if (!info.url) return;
   if (isWorkspaceUrl(info.url || tab.url, workspaceUrl)) workspaceTabs.add(id);
-  else { workspaceTabs.delete(id); agents.delete(id); }
+  else { workspaceTabs.delete(id); agents.delete(id); clearTabNavState(id); }
   void syncRules();
   void persist();
 });
 b.tabs.onRemoved?.addListener(id => {
-  workspaceTabs.delete(id); agents.delete(id); overlays.delete(id); overlayFrames.delete(id);
+  workspaceTabs.delete(id); agents.delete(id); overlays.delete(id); overlayFrames.delete(id); clearTabNavState(id);
   void syncRules(); void persist();
 });
 
@@ -267,9 +291,21 @@ b.runtime.onMessage.addListener((msg: any, sender: any) => {
       const key = `${id}:${msg.viewportId}`;
       agentDocuments.set(key, sender.documentId ?? '');
       try { agentOrigins.set(key, new URL(sender.url).origin); } catch { return { ok: false }; }
+      const prevUrl = agentUrls.get(key);
+      const prevDoc = agentDocTokens.get(key);
+      const docToken = typeof msg.docToken === 'string' && msg.docToken.length > 0 && msg.docToken.length <= 128 ? msg.docToken : '';
+      const remoteUntil = pendingRemoteNav.get(key) ?? 0;
+      const wasRemote = remoteUntil > Date.now();
+      pendingRemoteNav.delete(key);
+      if (safeHttpUrl(sender.url)) agentUrls.set(key, sender.url);
+      if (docToken) agentDocTokens.set(key, docToken);
+      let navigationEvent: 'nav' | 'reload' | undefined;
+      if (!wasRemote && prevUrl && prevDoc && docToken && prevDoc !== docToken && safeHttpUrl(sender.url)) {
+        navigationEvent = prevUrl !== sender.url ? 'nav' : 'reload';
+      }
       if (!agents.has(id)) agents.set(id, new Map());
       agents.get(id)!.set(String(msg.viewportId), frame);
-      await persist(); return { ok: true, frameId: frame };
+      await persist(); return { ok: true, frameId: frame, ...(navigationEvent ? { navigationEvent } : {}) };
     }
     const tabId = await workspaceTab(msg, sender);
     if (tabId === undefined) return { ok: false, error: 'Unverified workspace' };
@@ -280,6 +316,11 @@ b.runtime.onMessage.addListener((msg: any, sender: any) => {
     if (msg.type === 'vg/workspace-hello') {
       if (!isWorkspaceUrl(sender.url, workspaceUrl)) return { ok: false };
       workspaceTabs.add(tabId); await syncRules(); return { ok: true, tabId };
+    }
+    if (msg.type === 'vg/workspace-reset-nav') {
+      clearTabNavState(tabId);
+      await persist();
+      return { ok: true };
     }
     if (msg.type === 'vg/prepare-preview') {
       if (!safeHttpUrl(msg.url)) return { ok: false, error: 'Invalid preview URL' };
@@ -298,13 +339,24 @@ b.runtime.onMessage.addListener((msg: any, sender: any) => {
       const origin = agentOrigins.get(`${tabId}:${source}`);
       if (sensitive && (!origin || msg.env?.payload?.origin !== origin)) return { ok: false };
       const target = [...(agents.get(tabId)?.keys() ?? [])].filter(id => id !== source && (!sensitive || agentOrigins.get(`${tabId}:${id}`) === origin));
+      if (msg.env?.channel === 'nav' && safeHttpUrl(msg.env?.payload?.url)) {
+        agentUrls.set(`${tabId}:${source}`, msg.env.payload.url);
+        markRemoteNav(tabId, target);
+      } else if (msg.env?.channel === 'reload') {
+        markRemoteNav(tabId, target);
+      }
       await route(tabId, target, { type: 'vg/agent-apply', env: msg.env }); return { ok: true };
     }
     if (msg.type === 'vg/agent-cmd') {
       const commands = ['reload', 'hardReload', 'back', 'forward', 'goto', 'scrollToTop', 'setColorScheme', 'setTouchCursor', 'highlight'];
       if (!commands.includes(msg.cmd)) return { ok: false, error: 'Unknown command' };
       if (msg.cmd === 'goto' && !safeHttpUrl(msg.url)) return { ok: false, error: 'Invalid URL' };
-      const reached = await route(tabId, Array.isArray(msg.target) ? msg.target : 'all', { ...msg, type: 'vg/agent-do' });
+      const target = Array.isArray(msg.target) ? msg.target : 'all';
+      if (['reload', 'hardReload', 'back', 'forward', 'goto'].includes(msg.cmd)) {
+        const recipients = [...(agents.get(tabId)?.keys() ?? [])].filter(vp => target === 'all' || target.includes(vp));
+        markRemoteNav(tabId, recipients);
+      }
+      const reached = await route(tabId, target, { ...msg, type: 'vg/agent-do' });
       return { ok: reached.length > 0, reached };
     }
     if (msg.type === 'vg/local-analysis-run' || msg.type === 'vg/local-analysis-cancel') {
