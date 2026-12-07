@@ -68,6 +68,8 @@ export function ViewportCard({
       resetZoom: 'Zoom sıfırla',
       zoomIn: 'Cihazı yakınlaştır',
       zoomOut: 'Cihazı uzaklaştır',
+      preparing: 'Önizleme hazırlanıyor…',
+      retry: 'Tekrar dene',
     },
     en: {
       reorder: 'Drag to reorder',
@@ -82,6 +84,8 @@ export function ViewportCard({
       resetZoom: 'Reset zoom',
       zoomIn: 'Zoom device in',
       zoomOut: 'Zoom device out',
+      preparing: 'Preparing preview…',
+      retry: 'Retry',
     },
     no: {
       reorder: 'Dra for å endre rekkefølge',
@@ -96,6 +100,8 @@ export function ViewportCard({
       resetZoom: 'Tilbakestill zoom',
       zoomIn: 'Zoom enhet inn',
       zoomOut: 'Zoom enhet ut',
+      preparing: 'Forbereder forhåndsvisning…',
+      retry: 'Prøv igjen',
     },
   }[st.language];
 
@@ -621,8 +627,8 @@ export function ViewportCard({
                 />
                 {!previewReady && (
                   <div role={preview.error ? 'alert' : 'status'} className={cardStyles.loading}>
-                    <p>{preview.error || (st.language === 'tr' ? 'Önizleme hazırlanıyor…' : 'Preparing preview…')}</p>
-                    {preview.error && <Button onClick={() => setAttempt((value) => value + 1)}>{st.language === 'tr' ? 'Tekrar dene' : 'Retry'}</Button>}
+                    <p>{preview.error || cardText.preparing}</p>
+                    {preview.error && <Button onClick={() => setAttempt((value) => value + 1)}>{cardText.retry}</Button>}
                   </div>
                 )}
                 {st.model.touchCursor && profile.touchSupport && touchPos.visible && (

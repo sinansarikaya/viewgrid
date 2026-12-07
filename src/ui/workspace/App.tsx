@@ -508,7 +508,7 @@ export function App({ hub: _hub }: { hub: LoopGuard }) {
           variant="default"
           className={s.localBenchmarkBtn}
           onClick={() => st.setBenchmarkOpen(true)}
-          title={st.language === 'tr' ? 'Çalışma biçimi ve sınırlar' : 'Runtime and limitations'}
+          title={st.language === 'tr' ? 'Çalışma biçimi ve sınırlar' : st.language === 'no' ? 'Kjøremåte og begrensninger' : 'Runtime and limitations'}
         >
           <Icon name="deviceDesktop" /> Local
         </Button>
