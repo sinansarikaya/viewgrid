@@ -288,7 +288,7 @@ export function initAgent(viewportId: string) {
       return;
     }
     // if the workspace never asks to restore (closed or hung mid-capture), show the elements again
-    fixedWatchdog = setTimeout(() => setFixedHidden(false), 15_000);
+    fixedWatchdog = setTimeout(() => setFixedHidden(false), 30_000);
     // scanned on every slice: some headers only become fixed after the page scrolls
     const walker = document.createTreeWalker(document.body ?? document.documentElement, NodeFilter.SHOW_ELEMENT);
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {

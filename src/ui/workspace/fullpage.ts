@@ -7,12 +7,14 @@ import { fullPageScrollSteps } from '../../core/capture/fullpage';
 const settle = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 /** Chromium refuses canvases above about 268 megapixels. */
 const MAX_CANVAS_AREA = 268_000_000;
+/** Hiding fixed elements walks the whole DOM, which can take a while on very large pages. */
+const SCROLL_TIMEOUT_MS = 8000;
 
 /** Scrolls back and shows hidden fixed elements; one retry, after which the agent's own watchdog restores them. */
 async function restorePage(frame: HTMLIFrameElement, scrollY: number) {
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      await requestAgent(frame, { cmd: 'scrollTo', y: scrollY, hideFixed: false });
+      await requestAgent(frame, { cmd: 'scrollTo', y: scrollY, hideFixed: false }, SCROLL_TIMEOUT_MS);
       return;
     } catch (error) {
       if (attempt === 1) reportRestoreFailure(error);
@@ -21,7 +23,7 @@ async function restorePage(frame: HTMLIFrameElement, scrollY: number) {
 }
 
 function reportRestoreFailure(error: unknown) {
-  // not fatal for the capture: the agent restores the page by itself after 15 seconds
+  // not fatal for the capture: the agent restores the page by itself after 30 seconds
   console.warn('[viewgrid] full-page restore did not answer', error);
 }
 
@@ -38,8 +40,10 @@ export async function captureFullPage(frame: HTMLIFrameElement): Promise<{ blob:
     let scale = 1;
     try {
       for (const [i, y] of steps.entries()) {
-        const at = await requestAgent<AgentMeasure>(frame, { cmd: 'scrollTo', y, hideFixed: i > 0 });
+        const at = await requestAgent<AgentMeasure>(frame, { cmd: 'scrollTo', y, hideFixed: i > 0 }, SCROLL_TIMEOUT_MS);
         await settle(160);
+        // scroll handlers that make a header fixed run after the scroll; hide those too before the grab
+        if (i > 0) await requestAgent(frame, { cmd: 'scrollTo', hideFixed: true }, SCROLL_TIMEOUT_MS);
         const shot = await grab();
         if (!canvas) {
           scale = shot.width / size.width;

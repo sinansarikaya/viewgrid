@@ -365,7 +365,7 @@ export function App({ hub: _hub }: { hub: LoopGuard }) {
         sState.setPickerOpen(true);
       } else if (matchesShortcut(e, sc.shotFocused || 'c')) {
         e.preventDefault();
-        const targetId = sState.focusedId || sState.visibleViewports()[0]?.id;
+        const targetId = sState.focusedId || sState.visibleViewports().find((vp) => !vp.minimized)?.id;
         if (targetId) void shotOne(targetId);
       } else if (matchesShortcut(e, sc.shotAll || 'Shift+C')) {
         e.preventDefault();
