@@ -279,18 +279,23 @@ export function initAgent(viewportId: string) {
    */
   /** Full-page slices after the first hide fixed and sticky elements, so headers are not repeated. */
   let fixedStyle: HTMLStyleElement | null = null;
+  let fixedWatchdog: ReturnType<typeof setTimeout> | undefined;
   function setFixedHidden(hide: boolean) {
+    clearTimeout(fixedWatchdog);
     if (!hide) {
       for (const el of document.querySelectorAll('[data-vg-fullpage-hidden]')) el.removeAttribute('data-vg-fullpage-hidden');
       fixedStyle?.remove(); fixedStyle = null;
       return;
     }
-    if (fixedStyle) return;
+    // if the workspace never asks to restore (closed or hung mid-capture), show the elements again
+    fixedWatchdog = setTimeout(() => setFixedHidden(false), 15_000);
+    // scanned on every slice: some headers only become fixed after the page scrolls
     const walker = document.createTreeWalker(document.body ?? document.documentElement, NodeFilter.SHOW_ELEMENT);
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       const position = getComputedStyle(node as Element).position;
       if (position === 'fixed' || position === 'sticky') (node as Element).setAttribute('data-vg-fullpage-hidden', '');
     }
+    if (fixedStyle) return;
     fixedStyle = document.createElement('style');
     fixedStyle.textContent = '[data-vg-fullpage-hidden]{visibility:hidden !important}';
     (document.head ?? document.documentElement).appendChild(fixedStyle);
@@ -298,10 +303,10 @@ export function initAgent(viewportId: string) {
 
   function answerScrollRequest(cmd: string, msg: any) {
     const extensionOrigin = extBrowser?.runtime?.getURL('')?.replace(/\/$/, '');
-    if (cmd === 'scrollTo' && typeof msg.hideFixed === 'boolean') setFixedHidden(msg.hideFixed);
     if (cmd === 'scrollTo' && typeof msg.y === 'number' && Number.isFinite(msg.y)) {
       window.scrollTo({ top: Math.max(0, msg.y), left: window.scrollX, behavior: 'instant' as ScrollBehavior });
     }
+    if (cmd === 'scrollTo' && typeof msg.hideFixed === 'boolean') setFixedHidden(msg.hideFixed);
     const root = document.documentElement;
     if (extensionOrigin) {
       window.parent.postMessage({

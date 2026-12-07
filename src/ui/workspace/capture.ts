@@ -17,7 +17,7 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => { const i = new Image(); i.onload = () => resolve(i); i.onerror = reject; i.src = src; });
 }
 // Chrome renders canvases taller than this blank; browsers also cap total area.
-const MAX_CANVAS_SIDE = 32_767;
+export const MAX_CANVAS_SIDE = 32_767;
 
 /**
  * Pins a preview frame at its logical CSS size in the top-left corner, hides everything else and

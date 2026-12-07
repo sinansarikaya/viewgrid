@@ -45,9 +45,21 @@ export function requestScan(scanId: string, target: string[], touchViewportIds: 
 
 // full-page and tiled captures call this in a loop; stay under the browser's 2-per-second limit
 const captureGate = createCaptureGate(550);
+const CAPTURE_TIMEOUT_MS = 10_000;
+
+/** A capture that never answers (hung or minimized window) must not hold the gate and the pinned frame forever. */
+function captureMessage(format: 'png' | 'jpeg', quality: number): Promise<unknown> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('Capture timed out. Please retry.')), CAPTURE_TIMEOUT_MS);
+    workspaceMessage({ type: 'vg/capture', format, quality }).then(
+      (value) => { clearTimeout(timer); resolve(value); },
+      (error: unknown) => { clearTimeout(timer); reject(error); },
+    );
+  });
+}
 
 export async function requestCapture(format: 'png' | 'jpeg' = 'png', quality = 92): Promise<string> {
-  const res = (await captureGate(() => workspaceMessage({ type: 'vg/capture', format, quality }))) as {
+  const res = (await captureGate(() => captureMessage(format, quality))) as {
     ok: boolean;
     dataUrl?: string;
     error?: string;
