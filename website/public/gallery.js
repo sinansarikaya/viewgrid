@@ -6,18 +6,42 @@ const showcaseData = [
     "copy": {
       "en": {
         "title": "Workspace",
+        "src": "/screenshots/workspace.png",
         "caption": "CastPost on four device sizes in one workspace.",
         "desc": "ViewGrid 1.1.0 · Real preview of castpost.app/en. Analysis runs locally without an external analysis API."
       },
       "tr": {
         "title": "Çalışma Alanı",
+        "src": "/screenshots/workspace-tr.png",
         "caption": "CastPost’u dört cihaz boyutunda tek çalışma alanında görün.",
-        "desc": "ViewGrid 1.1.0 · castpost.app/en gerçek önizlemesi. Analiz dış analiz API’si olmadan yerel çalışır."
+        "desc": "ViewGrid 1.1.0 · castpost.app/tr gerçek önizlemesi. Analiz dış analiz API’si olmadan yerel çalışır."
       },
       "no": {
         "title": "Arbeidsområde",
+        "src": "/screenshots/workspace-no.png",
         "caption": "Se CastPost i fire enhetsstørrelser i ett arbeidsområde.",
         "desc": "ViewGrid 1.1.0 · Ekte forhåndsvisning av castpost.app/en. Analysen kjører lokalt uten ekstern analyse-API."
+      }
+    }
+  },
+  {
+    "id": "page-overlay",
+    "src": "/screenshots/page-overlay.png",
+    "copy": {
+      "en": {
+        "title": "Page Overlay",
+        "caption": "Inspect a draggable phone viewport directly over the active page.",
+        "desc": "ViewGrid 1.1.0 · Open with Alt+Shift+D, the popup panel or context menu. Tab-scoped rules are removed when closed."
+      },
+      "tr": {
+        "title": "Sayfa Üstü Cihaz",
+        "caption": "Ziyaret ettiğiniz sayfanın üstünde sürüklenebilir tek cihaz açın.",
+        "desc": "ViewGrid 1.1.0 · Alt+Shift+D, eklenti paneli veya sağ tık menüsüyle açılır; kapanınca sekmeye özel kurallar temizlenir."
+      },
+      "no": {
+        "title": "Enhet over siden",
+        "caption": "Inspiser en flyttbar mobilvisning rett over den aktive siden.",
+        "desc": "ViewGrid 1.1.0 · Åpnes med Alt+Shift+D, utvidelsespanelet eller høyreklikkmenyen; reglene fjernes når overlegget lukkes."
       }
     }
   },
