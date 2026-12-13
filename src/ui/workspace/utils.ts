@@ -12,7 +12,10 @@ export function getDeviceCategoryIconName(cat?: string): IconName {
     case 'laptop':
       return 'deviceLaptop';
     case 'desktop':
+    case 'tv':
       return 'deviceDesktop';
+    case 'watch':
+      return 'deviceMobile';
     default:
       return 'gridAlign';
   }

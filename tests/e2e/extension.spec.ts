@@ -1,6 +1,7 @@
 import { test, expect, chromium, type BrowserContext, type Page, type Frame } from '@playwright/test';
+import { chromiumOptions, headedChromiumArgs } from './platform';
 import { createServer, type Server } from 'node:http';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { nativeSize } from './headed-window';
@@ -28,9 +29,16 @@ async function measureScrollSync(label: string) {
   await expect.poll(async () => (await Promise.all(previews.slice(1).map(frame => frame.evaluate(() => (window as any).__vgScrollLatencies.length)))).every(count => count >= 5)).toBe(true);
   const latencies = (await Promise.all(previews.slice(1).map(frame => frame.evaluate(() => (window as any).__vgScrollLatencies as number[])))).flat().sort((a, b) => a - b);
   const p95 = latencies[Math.floor((latencies.length - 1) * 0.95)]!;
+  // Followers land on the same content as the source: the same top-level block sits under the
+  // sync probe line (30% of the viewport), even when page heights differ between viewports.
   await expect.poll(async () => {
-    const ratios = await Promise.all(previews.map(frame => frame.evaluate(() => scrollY / (document.documentElement.scrollHeight - document.documentElement.clientHeight))));
-    return ratios.every(ratio => Math.abs(ratio - ratios[0]!) < 0.02);
+    const blocks = await Promise.all(previews.map(frame => frame.evaluate(() => {
+      if (scrollY < 1) return 'top';
+      let el = document.elementFromPoint(innerWidth / 2, innerHeight * 0.3);
+      while (el?.parentElement && !['MAIN', 'BODY'].includes(el.parentElement.tagName)) el = el.parentElement;
+      return el?.parentElement ? `${el.tagName}#${[...el.parentElement.children].indexOf(el)}` : 'none';
+    })));
+    return blocks[0] !== 'top' && blocks.every(block => block === blocks[0]);
   }).toBe(true);
   console.log('SCROLL SYNC TIMING', { label, samples: latencies.length, medianMs: latencies[Math.floor(latencies.length / 2)], p95Ms: p95 });
   expect(p95).toBeLessThan(80);
@@ -69,7 +77,7 @@ test.beforeAll(async () => {
   base = `http://127.0.0.1:${(server.address() as any).port}`;
   profile = await mkdtemp(path.join(tmpdir(), 'viewgrid-e2e-'));
   const extension = path.resolve('dist/chromium');
-  context = await chromium.launchPersistentContext(profile, { channel: 'chromium', headless: false, viewport: null, args: ['--ozone-platform=x11', `--disable-extensions-except=${extension}`, `--load-extension=${extension}`] });
+  context = await chromium.launchPersistentContext(profile, { ...chromiumOptions, headless: false, viewport: null, args: [...headedChromiumArgs, `--disable-extensions-except=${extension}`, `--load-extension=${extension}`] });
   const worker = context.serviceWorkers()[0] || await context.waitForEvent('serviceworker');
   extensionId = worker.url().split('/')[2]!;
   page = await context.newPage();
@@ -145,9 +153,9 @@ test('device picker resets brand, preserves default desktop orientation and favo
 
 test('design overlay image opacity blend and removal do not modify preview content', async () => {
   await page.getByRole('button', { name: 'Compare', exact: true }).click();
-  await page.getByRole('button', { name: 'Design Overlay', exact: true }).click();
+  await page.locator('[data-kind="modal"]').getByRole('button', { name: 'Design overlay', exact: true }).click();
   await page.locator('input[type="file"]').first().setInputFiles({ name: 'controlled-overlay.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aD1sAAAAASUVORK5CYII=', 'base64') });
-  const overlay = page.getByAltText('Figma Spec Overlay', { exact: true });
+  const overlay = page.getByAltText('Design overlay', { exact: true });
   await expect(overlay).toBeVisible();
   const range = page.locator('input[type="range"]').last();
   await range.fill('35');
@@ -155,7 +163,7 @@ test('design overlay image opacity blend and removal do not modify preview conte
   await page.locator('select').filter({ has: page.locator('option[value="difference"]') }).selectOption('difference');
   await expect(overlay).toHaveCSS('mix-blend-mode', 'difference');
   for (const frame of frames().filter(frame => frame.url().startsWith(base))) await expect(frame.locator('h1')).toHaveText('ViewGrid fixture');
-  await page.getByRole('button', { name: "Mockup'ı Kaldır", exact: true }).click();
+  await page.getByRole('button', { name: 'Remove design', exact: true }).click();
   await expect(overlay).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(page.getByText('Visual Comparison / Diff', { exact: true })).toHaveCount(0);
@@ -265,7 +273,7 @@ test('scroll mirrors promptly even when the target site requests smooth scrollin
   await measureScrollSync('local fixture with CSS smooth scrolling');
 });
 
-test('balanced grid uses independent display scales and preserves saved manual zoom', async () => {
+test('smart fit uses uniform global scale preserving proportions and manual zoom', async () => {
   await page.setViewportSize({ width: 1920, height: 1080 });
   const cssSizes = await Promise.all(frames().map(frame => frame.evaluate(() => [innerWidth, innerHeight])));
   await page.getByRole('button', { name: /Fit to Screen/i }).click();
@@ -274,7 +282,7 @@ test('balanced grid uses independent display scales and preserves saved manual z
     const rect = frame.getBoundingClientRect();
     return { height: rect.height, x: rect.width / frame.clientWidth, y: rect.height / frame.clientHeight };
   }));
-  expect(Math.max(...scales.map(scale => scale.height)) / Math.min(...scales.map(scale => scale.height))).toBeLessThan(1.4);
+  expect(Math.max(...scales.map(scale => scale.x)) - Math.min(...scales.map(scale => scale.x))).toBeLessThan(0.01);
   for (const scale of scales) expect(Math.abs(scale.x - scale.y)).toBeLessThan(0.001);
   expect(await Promise.all(frames().map(frame => frame.evaluate(() => [innerWidth, innerHeight])))).toEqual(cssSizes);
   await page.locator('[data-viewport-id]').first().getByRole('button', { name: /device settings$/i }).click();
@@ -328,7 +336,12 @@ test('layout, fit and alignment preserve the real CSS viewport and persist', asy
   await expect(page.locator('select[title="Vertical alignment"]')).toHaveValue('center');
   await expect(page.locator('select[title="Horizontal alignment"]')).toHaveValue('space-between');
   await expect.poll(() => frames().filter(frame => frame.url().startsWith(base)).length).toBe(4);
-  expect(await Promise.all(frames().map(frame => frame.evaluate(() => [innerWidth, innerHeight])))).toEqual(before);
+  // Iframe URLs are assigned before their documents commit. Resolve each fixture
+  // through a locator so a navigation during reload cannot sample the old context.
+  expect(await Promise.all(frames().map(frame => frame.locator('h1').evaluate(element => {
+    const view = element.ownerDocument.defaultView!;
+    return [view.innerWidth, view.innerHeight];
+  })))).toEqual(before);
 });
 
 test('normal tabs retain framing protections while a direct workspace preview loads', async () => {
@@ -410,23 +423,46 @@ test('scan groups repeated findings, shows evidence and exports a structured rep
 });
 test('hard reload preserves application storage and URL', async () => {
   await frames()[0]!.evaluate(() => { localStorage.setItem('draft','keep-me'); sessionStorage.setItem('session-draft','keep-me'); });
+  const before = await Promise.all(frames().map(f => f.evaluate(() => performance.timeOrigin)));
   await page.getByRole('button', { name: /Hard reload/i }).click();
   await expect(page.locator('iframe[name^="viewgrid:"]')).toHaveCount(4);
-  await expect.poll(()=>frames().filter(f=>f.url()===base+'/site').length).toBe(4);
-  expect(await frames()[0]!.evaluate(()=>localStorage.getItem('draft'))).toBe('keep-me');
-  expect(await frames()[0]!.evaluate(()=>sessionStorage.getItem('session-draft'))).toBe('keep-me');
+  await expect.poll(async () => {
+    const current = frames().filter(f => f.url() === base + '/site');
+    if (current.length !== 4) return false;
+    try {
+      const origins = await Promise.all(current.map(f => f.evaluate(() => performance.timeOrigin)));
+      return origins.every(o => !before.includes(o));
+    } catch { return false; }
+  }).toBe(true);
+  for (const frame of frames()) await expect(frame.locator('h1')).toHaveText('ViewGrid fixture');
+  // Pick the reloaded preview by URL: frame order is not stable while the previews re-attach.
+  const preview = frames().find(f=>f.url()===base+'/site')!;
+  expect(await preview.evaluate(()=>localStorage.getItem('draft'))).toBe('keep-me');
+  expect(await preview.evaluate(()=>sessionStorage.getItem('session-draft'))).toBe('keep-me');
 });
 test('captures the full logical device viewport and restores the workspace', async () => {
   const card = page.locator('[data-viewport-id]').first();
   const frame = frames()[0]!;
   const size = await frame.evaluate(()=>({width:innerWidth,height:innerHeight}));
-  const download = page.waitForEvent('download');
   await card.getByRole('button', { name: 'Screenshot (C)', exact: true }).click();
+  const bar = page.getByRole('status', { name: 'Screenshot ready' });
+  await expect(bar).toBeVisible();
+  const download = page.waitForEvent('download');
+  await bar.getByRole('button', { name: 'Download', exact: true }).click();
   const file = await download; const stream = await file.createReadStream();
   const chunks: Buffer[]=[]; for await(const chunk of stream!) chunks.push(chunk);
   const png = Buffer.concat(chunks);
   expect(png.subarray(1,4).toString()).toBe('PNG');
   expect(png.readUInt32BE(16)).toBe(size.width); expect(png.readUInt32BE(20)).toBe(size.height);
+  // The pixels must come from the page (white fixture), not from the dark workspace canvas behind it.
+  const luma = await page.evaluate(async (dataUrl) => {
+    const img = new Image(); img.src = dataUrl; await img.decode();
+    const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+    const ctx = c.getContext('2d')!; ctx.drawImage(img, 0, 0);
+    const [r, g, b] = ctx.getImageData(Math.round(img.naturalWidth / 2), Math.round(img.naturalHeight * 0.7), 1, 1).data;
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+  }, `data:image/png;base64,${png.toString('base64')}`);
+  expect(luma).toBeGreaterThan(200);
   await expect(page.locator('body')).not.toHaveAttribute('data-viewgrid-capture','true');
   await expect(frame.locator('h1')).toHaveText('ViewGrid fixture');
 });
@@ -471,6 +507,7 @@ test('a delayed old-document reload cannot cancel a slow workspace URL change', 
 test('CastPost loads from a worker-warmed profile, reopens and survives a browser restart', async () => {
   test.skip(!process.env.VIEWGRID_LIVE_TEST_URL, 'Live regression is opt-in');
   const url = process.env.VIEWGRID_LIVE_TEST_URL!;
+  const { version } = JSON.parse(await readFile('package.json', 'utf8'));
   const normal = await context.newPage();
   await normal.goto(url);
   await expect(normal.locator('h1')).toContainText('Cast once.');
@@ -486,7 +523,7 @@ test('CastPost loads from a worker-warmed profile, reopens and survives a browse
     if (phase === 'browser restart') {
       await context.close();
       const extension = path.resolve('dist/chromium');
-      context = await chromium.launchPersistentContext(profile, { channel: 'chromium', headless: false, viewport: null, args: ['--ozone-platform=x11', `--disable-extensions-except=${extension}`, `--load-extension=${extension}`] });
+      context = await chromium.launchPersistentContext(profile, { ...chromiumOptions, headless: false, viewport: null, args: [...headedChromiumArgs, `--disable-extensions-except=${extension}`, `--load-extension=${extension}`] });
     } else await page.close();
     page = await context.newPage();
   page.setDefaultTimeout(10000);
@@ -530,7 +567,7 @@ test('CastPost loads from a worker-warmed profile, reopens and survives a browse
         await drawer.getByRole('button', { name: 'Close issues' }).click();
       }
 
-      await expect(page.getByTestId('extension-version')).toHaveText('v1.0.3');
+      await expect(page.getByTestId('extension-version')).toHaveText(`v${version}`);
       const source = frames()[0]!;
       expect(await source.evaluate(async () => { try { await navigator.serviceWorker.register('/sw.js'); return 'registered'; } catch (e) { return (e as Error).name; } })).toBe('SecurityError');
       await source.evaluate(() => history.replaceState({}, '', location.href + '#vg-sync-regression'));

@@ -6,6 +6,18 @@
     "message": "Test responsive visninger side om side, synkroniser og kjør lokal analyse. Grensesnitt på norsk bokmål, engelsk og tyrkisk."
   },
   "openWorkspace": {
-    "message": "Åpne ViewGrid-arbeidsområdet"
+    "message": "Åpne ViewGrid-panelet"
+  },
+  "toggleDeviceOverlay": {
+    "message": "Vis eller skjul enheten på gjeldende side"
+  },
+  "menuDeviceOverlay": {
+    "message": "Vis enhet på denne siden (ViewGrid)"
+  },
+  "menuOpenPage": {
+    "message": "Åpne siden i ViewGrid-arbeidsområdet"
+  },
+  "menuOpenLink": {
+    "message": "Åpne lenken i ViewGrid-arbeidsområdet"
   }
 }

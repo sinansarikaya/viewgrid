@@ -43,9 +43,59 @@ describe('device catalog & metadata', () => {
       if (item.verification === 'descriptor-screen') {
         expect(item.source).toContain('microsoft/playwright/blob/v1.58.2/');
         expect(item.verifiedAt).toBe('2026-10-11');
+      } else if (item.verification === 'vendor-spec') {
+        expect(item.source).toContain('developer.apple.com/library/archive/');
+        expect(item.verifiedAt).toBe('2026-10-27');
       } else expect(item.verifiedAt).toBeNull();
     }
     expect(DEVICE_CATALOG.find(item => item.id === 'pixel-8')?.verification).toBe('unverified');
+  });
+
+  it('keeps Apple Watch presets in their own category, unverified, with the third-party source named', () => {
+    const watches = DEVICE_CATALOG.filter((d) => d.category === 'watch');
+    expect(watches.map((d) => d.id).sort()).toEqual(['apple-watch-41', 'apple-watch-45', 'apple-watch-ultra-49']);
+    for (const item of watches) {
+      expect(item).toMatchObject({ devicePixelRatio: 2, verification: 'unverified', verifiedAt: null });
+      expect(item.source).toContain('engineering.nature.global');
+      expect(item.provenanceNote).toContain('not checked against Apple');
+    }
+    expect(watches.find((d) => d.id === 'apple-watch-41')).toMatchObject({ width: 176, height: 215 });
+    expect(filterCatalog({ category: 'watch' })).toHaveLength(3);
+  });
+
+  it('labels TV and wide-screen entries as generic display resolutions, never as TV models', () => {
+    const tvs = DEVICE_CATALOG.filter((d) => d.category === 'tv');
+    expect(tvs.map((d) => [d.width, d.height])).toEqual([[1920, 1080], [3840, 2160], [7680, 4320]]);
+    for (const item of tvs) {
+      expect(item).toMatchObject({ devicePixelRatio: 1, verification: 'layout-preset' });
+      expect(item.provenanceNote).toContain('Not a TV model');
+    }
+    expect(filterCatalog({ category: 'tv' })).toHaveLength(3);
+  });
+
+  it('verifies the Apple-table presets by point size and scale, with their own source', () => {
+    const expected: Record<string, [number, number, number]> = {
+      'iphone-8-plus': [414, 736, 3],
+      'iphone-se-1st': [320, 568, 2],
+      'ipad-9-7': [768, 1024, 2],
+    };
+    for (const [id, [width, height, devicePixelRatio]] of Object.entries(expected)) {
+      const item = DEVICE_CATALOG.find((d) => d.id === id);
+      expect(item).toMatchObject({ width, height, devicePixelRatio, verification: 'vendor-spec' });
+      expect(item?.source).toContain('developer.apple.com');
+    }
+  });
+
+  it('verifies the added iPhone screens against the Playwright descriptor values', () => {
+    const expected: Record<string, [number, number]> = {
+      'iphone-12-mini': [375, 812],
+      'iphone-12-pro-max': [428, 926],
+    };
+    for (const [id, [width, height]] of Object.entries(expected)) {
+      const item = DEVICE_CATALOG.find((d) => d.id === id);
+      expect(item).toBeDefined();
+      expect(item).toMatchObject({ width, height, devicePixelRatio: 3, verification: 'descriptor-screen' });
+    }
   });
 
   it('includes standard desktop and laptop resolutions at the forefront', () => {

@@ -6,6 +6,18 @@
     "message": "Duyarlı düzenleri yan yana test edin, etkileşimleri eşitleyin ve yerel analiz yapın. Türkçe, İngilizce ve Norveççe arayüz."
   },
   "openWorkspace": {
-    "message": "ViewGrid çalışma alanını aç"
+    "message": "ViewGrid panelini aç"
+  },
+  "toggleDeviceOverlay": {
+    "message": "Geçerli sayfadaki cihazı göster veya gizle"
+  },
+  "menuDeviceOverlay": {
+    "message": "Bu sayfada cihaz göster (ViewGrid)"
+  },
+  "menuOpenPage": {
+    "message": "Sayfayı ViewGrid workspace'te aç"
+  },
+  "menuOpenLink": {
+    "message": "Bağlantıyı ViewGrid workspace'te aç"
   }
 }

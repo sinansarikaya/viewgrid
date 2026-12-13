@@ -1,8 +1,8 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 const root = new URL('../', import.meta.url);
 export function generateChangelog() {
-  const home = readFileSync(new URL('website/index.html', root), 'utf8');
+  const home = readFileSync(new URL('website/index.html', root), 'utf8').replace(/\r\n/g, '\n');
   const data = JSON.parse(readFileSync(new URL('website/src/data/changelog.json', root), 'utf8'));
   const escape = value => String(value).replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[char]));
   let head = home.slice(0, home.indexOf('<body>'))
@@ -33,7 +33,12 @@ export function generateChangelog() {
   const header = home.slice(home.indexOf('  <header class="site-nav">'), home.indexOf('  </header>') + '  </header>'.length).replace(/href="#/g, 'href="/#').replace('href="/changelog/"', 'href="/changelog/" aria-current="page"');
   const footer = home.slice(home.indexOf('  <footer'), home.indexOf('  </footer>') + '  </footer>'.length).replace(/href="#/g, 'href="/#');
   const modal = home.slice(home.indexOf('  <div class="shortcuts-modal"'), home.indexOf('  <!-- Central JavaScript Engine -->'));
-  let sharedScript = home.slice(home.indexOf('    const translations = {'), home.indexOf('    /* -------------------------------------------------------------\n       5. INTERACTION'));
+  const scriptStart = home.indexOf('    const translations = {');
+  const scriptEnd = home.indexOf('    /* -------------------------------------------------------------\n       5. INTERACTION');
+  if (scriptStart < 0 || scriptEnd <= scriptStart) {
+    throw new Error('The changelog generator could not locate the shared home script.');
+  }
+  let sharedScript = home.slice(scriptStart, scriptEnd);
   const dictionary = {};
   for (const language of ['en','tr','no']) {
     const labels = data.labels[language];
@@ -50,8 +55,11 @@ export function generateChangelog() {
       document.querySelectorAll('.change-entry time').forEach(time => { time.textContent = new Date(time.getAttribute('datetime') + 'T12:00:00Z').toLocaleDateString(lang === 'no' ? 'nb-NO' : lang, {year:'numeric',month:'long',day:'numeric'}); });`);
   const label = key => `<span data-i18n="change${key}">${escape(data.labels.en[key])}</span>`;
   const entries = data.entries.map((entry,index) => `<article class="change-entry"><div>${index === 0 ? `<span class="change-latest">${label('latest')}</span><br>` : ''}<span class="change-version">${escape(entry.version)}</span><time datetime="${entry.date}">${entry.date}</time></div><div><h3 data-i18n="change${index}Title">${escape(entry.en.title)}</h3><ul>${entry.en.points.map((point,pointIndex) => `<li data-i18n="change${index}Point${pointIndex}">${escape(point)}</li>`).join('')}</ul></div></article>`).join('\n');
-  const main = `<main id="main-content" class="container"><section class="change-hero"><div><span class="change-eyebrow">${label('eyebrow')}</span><h1>${label('title')}</h1><p>${label('intro')}</p><div class="change-links"><a href="https://github.com/sinansarikaya/viewgrid/releases/tag/v${escape(data.entries[0].version)}">${label('download')} ↗</a><a href="https://github.com/sinansarikaya/viewgrid/blob/main/CHANGELOG.md">${label('source')} ↗</a></div></div><div class="current-release">${label('current')}<strong>${escape(data.entries[0].version)}</strong><p>${label('same')}</p><p>${label('build')}</p></div></section><section class="change-history"><h2>${label('history')}</h2>${entries}<a href="/">← ${label('back')}</a></section></main>`;
+  const main = `<main id="main-content" tabindex="-1" class="container"><section class="change-hero"><div><span class="change-eyebrow">${label('eyebrow')}</span><h1>${label('title')}</h1><p>${label('intro')}</p><div class="change-links"><a href="https://github.com/sinansarikaya/viewgrid/releases/tag/v${escape(data.entries[0].version)}">${label('download')} ↗</a><a href="https://github.com/sinansarikaya/viewgrid/blob/main/CHANGELOG.md">${label('source')} ↗</a></div></div><div class="current-release">${label('current')}<strong>${escape(data.entries[0].version)}</strong><p>${label('same')}</p><p>${label('build')}</p></div></section><section class="change-history"><h2>${label('history')}</h2>${entries}<a href="/">← ${label('back')}</a></section></main>`;
   const script = `${sharedScript}\nfunction openShortcutsModal(){document.getElementById('shortcuts-modal').classList.add('active');}\nfunction closeShortcutsModal(event){if(!event || event.target.id === 'shortcuts-modal' || event.target.closest('.lightbox-close-btn'))document.getElementById('shortcuts-modal').classList.remove('active');}\ndocument.addEventListener('keydown',event=>{if(event.key==='Escape')closeShortcutsModal();});\nsetLang(currentLang); applyTheme(currentTheme);`;
-  const target = new URL('website/changelog/index.html', root);
-  writeFileSync(fileURLToPath(target), `${head}<body><a href="#main-content" class="skip-link">Skip to main content</a>${header}${main}${footer}${modal}<script>${script}</script></body></html>\n`);
+  const target = fileURLToPath(new URL('website/changelog/index.html', root));
+  const page = `${head}<body><a href="#main-content" class="skip-link" data-i18n="skipMainContent">Skip to main content</a>${header}${main}${footer}${modal}<script>${script}</script></body></html>\n`;
+  if (!existsSync(target) || readFileSync(target, 'utf8').replace(/\r\n/g, '\n') !== page) {
+    writeFileSync(target, page);
+  }
 }

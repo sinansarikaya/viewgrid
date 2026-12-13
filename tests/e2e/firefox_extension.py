@@ -50,6 +50,7 @@ base = f'http://127.0.0.1:{server.server_port}'
 uuid = '11111111-1111-4111-8111-111111111111'
 os.environ['MOZ_REMOTE_ALLOW_SYSTEM_ACCESS'] = '1'
 options = webdriver.FirefoxOptions()
+options.add_argument('-no-remote')
 if os.environ.get('VIEWGRID_FIREFOX_BINARY'):
     options.binary_location = os.environ['VIEWGRID_FIREFOX_BINARY']
 headed = os.environ.get('VIEWGRID_FIREFOX_HEADED') == '1'
@@ -259,12 +260,13 @@ try:
     wait.until(lambda _: all('ViewGrid Firefox fixture' in frame_text(i) for i in range(4)))
     print('PASS Firefox: protected preview response loads', flush=True)
     frame_script('location.assign(arguments[0])', 0, base + '/protected-next')
-    wait.until(lambda _: frame_script('return location.href') == base + '/protected-next')
-    wait.until(lambda _: 'ViewGrid Firefox fixture' in frame_text())
-    before = frame_script('return performance.timeOrigin')
+    wait.until(lambda _: all(frame_script('return location.href', i) == base + '/protected-next' for i in range(4)))
+    wait.until(lambda _: all('ViewGrid Firefox fixture' in frame_text(i) for i in range(4)))
+    before = [frame_script('return performance.timeOrigin', i) for i in range(4)]
     frame_script('location.reload()')
-    wait.until(lambda _: frame_script('return performance.timeOrigin') != before)
-    wait.until(lambda _: 'ViewGrid Firefox fixture' in frame_text())
+    wait.until(lambda _: all(frame_script('return performance.timeOrigin', i) != before[i] for i in range(4)))
+    wait.until(lambda _: all('ViewGrid Firefox fixture' in frame_text(i) for i in range(4)))
+    time.sleep(1.0)
     print('PASS Firefox: protected navigation and reload', flush=True)
     driver.execute_script("window.__vgSyncEvents=[]; browser.runtime.onMessage.addListener(m=>{if(m.type==='vg/agent-event')window.__vgSyncEvents.push(m.env);});")
     frame_script("document.querySelector('#action').click()")
@@ -353,21 +355,11 @@ try:
     # Network-free consent check. Controlled transport/results are verified
     # separately by firefox_analysis_bidi.py, not by this baseline runner.
     print('INFO Firefox: controlled PSI 200/429 has a separate BiDi runner', flush=True)
-    driver.find_element(By.XPATH, "//button[contains(., 'Performance & CrUX')]").click()
-    dialog = wait.until(lambda d: d.find_element(By.CSS_SELECTOR, '[role="dialog"]'))
-    target = dialog.find_element(By.CSS_SELECTOR, 'input[aria-label="Target URL"]')
-    target.clear()
-    target.send_keys('https://example.com/')
-    run_button = dialog.find_element(By.XPATH, ".//button[contains(., 'Run Analysis')]")
-    assert not run_button.is_enabled()
-    dialog.find_element(By.CSS_SELECTOR, 'input[type="checkbox"]').click()
-    wait.until(lambda _: run_button.is_enabled())
-    target.clear()
-    target.send_keys('http://127.0.0.1/')
-    wait.until(lambda _: not run_button.is_enabled())
-    assert not dialog.find_elements(By.CSS_SELECTOR, '[class*="scoreBadge"]')
-    driver.save_screenshot(str(out / 'analysis-consent-validation.png'))
-    print('PASS Firefox: analysis consent/public URL validation UI; no analysis request sent', flush=True)
+    driver.find_element(By.XPATH, "//button[normalize-space(.)='Panel' or @aria-label='Panel']").click()
+    wait.until(lambda d: d.find_element(By.CSS_SELECTOR, '[role="dialog"], [data-kind="drawer"]'))
+    assert not driver.find_elements(By.CSS_SELECTOR, 'input[aria-label="Target URL"]'), 'retired external analysis input is present'
+    driver.save_screenshot(str(out / 'panel-local-analysis.png'))
+    print('PASS Firefox: panel opens; no external analysis target input (local-only analysis)', flush=True)
     driver.find_element(By.TAG_NAME, 'body').send_keys(Keys.ESCAPE)
     wait.until(lambda d: not d.find_elements(By.CSS_SELECTOR, '[role="dialog"]'))
     if os.environ.get('VIEWGRID_INTERACTION_FIXES') == '1':

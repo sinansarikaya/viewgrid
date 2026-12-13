@@ -4,6 +4,7 @@ import { Checkbox } from '../common/Checkbox';
 import { Button } from '../common/Button';
 import { useStore } from './store';
 import { getTranslation } from './i18n';
+import { compareText } from './compare-i18n';
 import styles from './WorkspaceActions.module.css';
 import { getAnalysisTranslation } from './analysis-i18n';
 
@@ -70,7 +71,7 @@ export function WorkspaceActions({ onScan, onAnalysis }: WorkspaceActionsProps) 
             st.setCompareOpen(!(st.compareOpen && st.compareMode === 'figma'), 'figma');
           }}
         >
-          <Icon name="palette" /> Figma overlay / diff
+          <Icon name="palette" /> {compareText(st.language).designOverlay}
         </Button>
         <Button
           variant="default"
@@ -95,7 +96,10 @@ export function WorkspaceActions({ onScan, onAnalysis }: WorkspaceActionsProps) 
       <div className={styles.group}>
         <details className={styles.syncDetails}>
           <summary className={styles.syncSummary}>
-            <span>{sectionTitles.sync}</span>
+            <span className={styles.syncSummaryLabel}>
+              <Icon name="refresh" size={14} />
+              <span>{sectionTitles.sync}</span>
+            </span>
             <span className={styles.syncIndicator}>
               {st.model.sync.scroll ? '●' : '○'}
             </span>
@@ -141,7 +145,9 @@ export function WorkspaceActions({ onScan, onAnalysis }: WorkspaceActionsProps) 
           onClick={() => onAnalysis('performance')}
           aria-label={analysis.tabPerformance}
         >
-          {analysis.tabPerformance}{badge('performance')}
+          <Icon name="zap" size={14} />
+          <span className={styles.btnLabel}>{analysis.tabPerformance}</span>
+          {badge('performance')}
         </Button>
         <Button
           variant="default"
@@ -150,7 +156,9 @@ export function WorkspaceActions({ onScan, onAnalysis }: WorkspaceActionsProps) 
           onClick={() => onAnalysis('seo')}
           aria-label={analysis.tabSeo}
         >
-          {analysis.tabSeo}{badge('seo')}
+          <Icon name="target" size={14} />
+          <span className={styles.btnLabel}>{analysis.tabSeo}</span>
+          {badge('seo')}
         </Button>
         <Button
           variant="default"
@@ -159,7 +167,9 @@ export function WorkspaceActions({ onScan, onAnalysis }: WorkspaceActionsProps) 
           onClick={() => onAnalysis('reports')}
           aria-label={analysis.tabReports}
         >
-          {analysis.tabReports}{badge('reports')}
+          <Icon name="layers" size={14} />
+          <span className={styles.btnLabel}>{analysis.tabReports}</span>
+          {badge('reports')}
         </Button>
         <Button
           variant="default"
@@ -169,8 +179,10 @@ export function WorkspaceActions({ onScan, onAnalysis }: WorkspaceActionsProps) 
           aria-label={analysis.tabGeo}
           title={analysis.tabGeo}
         >
-          <span>{analysis.tabGeo.replace(/\s*\(Beta\)/i, '')}</span>
-          <span className={styles.betaBadge}>{analysis.geoBetaBadge || 'BETA'}</span>{badge('geo')}
+          <Icon name="globe" size={14} />
+          <span className={styles.btnLabel}>{analysis.tabGeo.replace(/\s*\(Beta\)/i, '')}</span>
+          <span className={styles.betaBadge} title={analysis.geoBetaBadge || 'BETA'}>BETA</span>
+          {badge('geo')}
         </Button>
       </div>
     </nav>

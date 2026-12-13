@@ -88,6 +88,115 @@ export function applyScrollRatios(
   win.scrollTo({ left: Math.round(xRatio * maxX), top: Math.round(yRatio * maxY), behavior: 'instant' });
 }
 
+type AnchorWin = Pick<Window, 'scrollY' | 'getComputedStyle'> & { document: Document };
+
+/**
+ * Section blocks in document order: the children of the deepest wrapper that holds nearly the
+ * whole page (body > main > ...). Responsive layouts keep the same DOM, so the same blocks are
+ * found in every viewport even when page heights differ a lot. Fixed/sticky layers and hidden
+ * elements are skipped. Long flat lists (feeds) return no blocks, so scrolling stays cheap and
+ * falls back to ratio sync.
+ */
+const MAX_BLOCKS = 200;
+function sectionBlocks(win: AnchorWin): Element[] {
+  const doc = win.document;
+  const visible = (el: Element) => {
+    const pos = win.getComputedStyle(el).position;
+    return pos !== 'fixed' && pos !== 'sticky' && el.getBoundingClientRect().height > 0;
+  };
+  let container: Element | null = doc.body;
+  for (let depth = 0; container && depth < 12; depth++) {
+    if (container.children.length > MAX_BLOCKS) return [];
+    const height: number = container.getBoundingClientRect().height;
+    const kids: Element[] = Array.from(container.children).filter(visible);
+    const big: Element | undefined = kids.find((k) => k.getBoundingClientRect().height >= height * 0.9);
+    // stop above a leaf: its parent's children are the blocks
+    if (!big || big.children.length === 0) break;
+    container = big;
+  }
+  return container && container.children.length <= MAX_BLOCKS ? Array.from(container.children).filter(visible) : [];
+}
+
+const docTop = (win: AnchorWin, el: Element) => el.getBoundingClientRect().top + win.scrollY;
+
+/**
+ * Where the reading position sits between two section blocks. The reading position is
+ * `yRatio` of the document height (viewport top at the page top, viewport bottom at the page
+ * end), so the page top and end always map to each other. The result is continuous: crossing
+ * a block edge never moves another viewport.
+ */
+export function scrollAnchor(win: AnchorWin, yRatio: number): { anchor: string; anchorEnd: string; anchorProgress: number } | null {
+  const height = win.document.documentElement.scrollHeight;
+  if (height <= 0) return null;
+  const y = Math.min(1, Math.max(0, yRatio)) * height;
+  const blocks = sectionBlocks(win).map((el) => ({ el, top: docTop(win, el) }));
+  let start = 0;
+  let startEl: Element | null = null;
+  let end = height;
+  let endEl: Element | null = null;
+  for (const b of blocks) {
+    if (b.top <= y && b.top >= start) { start = b.top; startEl = b.el; }
+    else if (b.top > y && b.top < end) { end = b.top; endEl = b.el; }
+  }
+  const anchor = startEl ? fullSelectorPath(startEl) : '';
+  const anchorEnd = endEl ? fullSelectorPath(endEl) : '';
+  return { anchor, anchorEnd, anchorProgress: end > start ? (y - start) / (end - start) : 0 };
+}
+
+/**
+ * Apply a scroll envelope: section-anchored when both edge blocks exist here, otherwise
+ * ratio-based. An empty anchor means the page top, an empty anchorEnd the page end.
+ */
+export function applyScrollSync(win: AnchorWin & Pick<Window, 'scrollTo'>, payload: Record<string, unknown>): void {
+  const doc = win.document;
+  const root = doc.documentElement;
+  const maxY = Math.max(0, root.scrollHeight - root.clientHeight);
+  const height = root.scrollHeight;
+  const progress = Number(payload.anchorProgress);
+  const edge = (key: 'anchor' | 'anchorEnd', fallback: number): number | null => {
+    const sel = payload[key];
+    if (sel === '') return fallback;
+    if (typeof sel !== 'string' || sel.length > 2000) return null;
+    let el: Element | null = null;
+    try { el = doc.querySelector(sel); } catch { el = null; } // a malformed selector falls back to ratios
+    return el && el.getBoundingClientRect().height > 0 ? docTop(win, el) : null;
+  };
+  if (Number.isFinite(progress) && height > 0) {
+    const start = edge('anchor', 0);
+    const end = edge('anchorEnd', height);
+    if (start !== null && end !== null && end >= start) {
+      const y = start + Math.min(1, Math.max(0, progress)) * (end - start);
+      const maxX = Math.max(0, root.scrollWidth - root.clientWidth);
+      win.scrollTo({ left: Math.round((Number(payload.xRatio) || 0) * maxX), top: Math.round(Math.min(1, y / height) * maxY), behavior: 'instant' });
+      return;
+    }
+  }
+  applyScrollRatios(win, payload);
+}
+
+/** Unambiguous selector from the nearest unique id (or the root) down to the element. */
+export function fullSelectorPath(el: Element | null): string {
+  const parts: string[] = [];
+  let node: Element | null = el;
+  while (node && node.nodeType === 1) {
+    const doc = node.ownerDocument;
+    if (node.id && doc.querySelectorAll(`#${CSS.escape(node.id)}`).length === 1) {
+      parts.unshift(`#${CSS.escape(node.id)}`);
+      break;
+    }
+    const parent: Element | null = node.parentElement;
+    const tag = node.tagName.toLowerCase();
+    if (!parent) {
+      parts.unshift(tag);
+      break;
+    }
+    const idx = Array.from(parent.children).filter((c) => c.tagName === node!.tagName).indexOf(node) + 1;
+    parts.unshift(`${tag}:nth-of-type(${idx})`);
+    node = parent;
+  }
+  return parts.join('>');
+}
+
 /** Robust-ish CSS selector path (id → nth-chain, max 6 levels). */
 export function selectorPath(el: Element | null): string {
   if (!el) return '';

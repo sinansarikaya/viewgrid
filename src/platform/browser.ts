@@ -52,8 +52,9 @@ export interface VgBrowser {
       removeListener?(cb: (msg: any, sender: any) => unknown): void;
     };
     getURL(path: string): string;
+    readonly id: string | undefined;
     getManifest(): { version?: string };
-    onInstalled?: { addListener(cb: () => void): void };
+    onInstalled?: { addListener(cb: (details: { reason?: string }) => void): void };
     lastError?: { message?: string };
   };
   tabs: {
@@ -66,6 +67,10 @@ export interface VgBrowser {
     sendMessage(tabId: number, msg: unknown, opts?: { frameId?: number }): Promise<unknown>;
     query(q: Record<string, unknown>): Promise<Array<{ id?: number; url?: string; windowId?: number }>>;
     onCreated?: { addListener(cb: (tab: any) => void): void };
+    onActivated?: {
+      addListener(cb: (info: { tabId: number; windowId: number }) => void): void;
+      removeListener(cb: (info: { tabId: number; windowId: number }) => void): void;
+    };
     onUpdated?: { addListener(cb: (tabId: number, changeInfo: any, tab: any) => void): void };
     onRemoved?: { addListener(cb: (tabId: number, removeInfo: any) => void): void };
   };
@@ -115,6 +120,11 @@ export interface VgBrowser {
   };
   action?: {
     onClicked: { addListener(cb: (tab: any) => void): void };
+    setBadgeText(details: { text: string }): Promise<void>;
+    setBadgeBackgroundColor(details: { color: string }): Promise<void>;
+  };
+  i18n: {
+    getMessage(name: string): string;
   };
   commands?: {
     onCommand: { addListener(cb: (command: string) => void): void };
@@ -153,25 +163,31 @@ export const b: VgBrowser = {
         const wrapped = (msg: any, sender: any, sendResponse: (res?: any) => void) => {
           try {
             const res = cb(msg, sender, sendResponse);
-            if (res && typeof (res as any).then === 'function') {
-              (res as Promise<any>)
+            if (res && typeof (res as PromiseLike<unknown>).then === 'function') {
+              (res as Promise<unknown>)
                 .then((val) => {
                   try {
                     sendResponse?.(val);
-                  } catch {}
+                  } catch {
+                    // The sender closed the channel (tab navigated or popup closed); nobody waits for the reply.
+                  }
                 })
                 .catch((err) => {
                   try {
                     sendResponse?.({ ok: false, error: err?.message || String(err) });
-                  } catch {}
+                  } catch {
+                    // The sender closed the channel; the failure has no recipient left.
+                  }
                 });
               return true; // Keep message channel open for asynchronous sendResponse in Chromium
             }
             return res;
           } catch (e) {
             try {
-              sendResponse?.({ ok: false, error: (e as any)?.message || String(e) });
-            } catch {}
+              sendResponse?.({ ok: false, error: e instanceof Error ? e.message : String(e) });
+            } catch {
+              // The sender closed the channel; the failure has no recipient left.
+            }
           }
         };
         messageListeners.set(cb, wrapped);
@@ -188,6 +204,9 @@ export const b: VgBrowser = {
     },
     getURL(path: string): string {
       return raw.runtime?.getURL?.(path) || path;
+    },
+    get id(): string | undefined {
+      return raw.runtime?.id;
     },
     onInstalled: raw.runtime?.onInstalled,
     get lastError() {
@@ -225,6 +244,7 @@ export const b: VgBrowser = {
       return promisify(raw.tabs.query, raw.tabs, q);
     },
     onCreated: raw.tabs?.onCreated,
+    onActivated: raw.tabs?.onActivated,
     onUpdated: raw.tabs?.onUpdated,
     onRemoved: raw.tabs?.onRemoved,
   },
@@ -301,8 +321,21 @@ export const b: VgBrowser = {
   action: (raw.action || raw.browserAction)
     ? {
         onClicked: (raw.action || raw.browserAction).onClicked,
+        setBadgeText(details: { text: string }): Promise<void> {
+          const api = raw.action || raw.browserAction;
+          return promisify(api.setBadgeText, api, details);
+        },
+        setBadgeBackgroundColor(details: { color: string }): Promise<void> {
+          const api = raw.action || raw.browserAction;
+          return promisify(api.setBadgeBackgroundColor, api, details);
+        },
       }
     : undefined,
+  i18n: {
+    getMessage(name: string): string {
+      return raw.i18n?.getMessage?.(name) || name;
+    },
+  },
   scripting: raw.scripting
     ? {
         executeScript(opts: {

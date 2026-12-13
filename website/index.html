@@ -4,28 +4,28 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:;" />
-  <title>ViewGrid — Test Every Breakpoint at Once | Multi-Viewport Responsive Workspace</title>
-  <meta name="description" content="View phone, tablet, and desktop layouts side-by-side in one browser tab, with synchronized scrolling and interaction. Free browser extension for Chrome & Firefox with Figma diffing and zero telemetry." />
+  <title>ViewGrid - Responsive Testing and Local SEO Checks</title>
+  <meta name="description" content="Compare 32 phone, tablet, watch and desktop layouts in Chrome and Firefox. Synchronized previews, on-page overlay, recording editor, local SEO and accessibility checks, and Markdown reports." />
   <link rel="canonical" href="https://viewgrid.sinansarikaya.dev/" />
   
   <!-- Hreflang language alternates -->
   <link rel="alternate" hreflang="en" href="https://viewgrid.sinansarikaya.dev/" />
-  <link rel="alternate" hreflang="tr" href="https://viewgrid.sinansarikaya.dev/?lang=tr" />
-  <link rel="alternate" hreflang="no" href="https://viewgrid.sinansarikaya.dev/?lang=no" />
+  <link rel="alternate" hreflang="tr" href="https://viewgrid.sinansarikaya.dev/tr/" />
+  <link rel="alternate" hreflang="no" href="https://viewgrid.sinansarikaya.dev/no/" />
   <link rel="alternate" hreflang="x-default" href="https://viewgrid.sinansarikaya.dev/" />
 
   <!-- Open Graph / Facebook -->
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://viewgrid.sinansarikaya.dev/" />
-  <meta property="og:title" content="ViewGrid — Test Every Breakpoint at Once" />
-  <meta property="og:description" content="View phone, tablet, and desktop layouts side-by-side in one browser tab, with synchronized scrolling and interaction. Live on Chrome Web Store & Firefox AMO." />
-  <meta property="og:image" content="https://viewgrid.sinansarikaya.dev/icon128.png" />
+  <meta property="og:title" content="ViewGrid - Responsive Testing and Local SEO Checks" />
+  <meta property="og:description" content="Compare 32 phone, tablet, watch and desktop layouts in Chrome and Firefox. Synchronized previews, on-page overlay, recording editor, local SEO and accessibility checks, and Markdown reports." />
+  <meta property="og:image" content="https://viewgrid.sinansarikaya.dev/screenshots/workspace.png" />
 
   <!-- Twitter -->
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="ViewGrid — Test Every Breakpoint at Once" />
-  <meta name="twitter:description" content="View phone, tablet, and desktop layouts side-by-side in one browser tab, with synchronized scrolling and interaction. Live on Chrome Web Store & Firefox AMO." />
-  <meta name="twitter:image" content="https://viewgrid.sinansarikaya.dev/icon128.png" />
+  <meta name="twitter:title" content="ViewGrid - Responsive Testing and Local SEO Checks" />
+  <meta name="twitter:description" content="Compare 32 phone, tablet, watch and desktop layouts in Chrome and Firefox. Synchronized previews, on-page overlay, recording editor, local SEO and accessibility checks, and Markdown reports." />
+  <meta name="twitter:image" content="https://viewgrid.sinansarikaya.dev/screenshots/workspace.png" />
 
   <!-- JSON-LD Structured Data -->
   <script type="application/ld+json">
@@ -33,10 +33,10 @@
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
     "name": "ViewGrid",
-    "softwareVersion": "1.0.4",
+    "softwareVersion": "1.1.0",
     "operatingSystem": "Browser Extension (Chromium, Firefox)",
     "applicationCategory": "DeveloperApplication",
-    "description": "Multi-viewport responsive testing workspace for Chrome and Firefox with synchronized scrolling, device presets, and Figma mockup overlay.",
+    "description": "Multi-viewport responsive testing workspace and on-page overlay for Chrome and Firefox with 32 devices, synchronized scrolling, visual comparison, recording editor, and local analysis.",
     "offers": {
       "@type": "Offer",
       "price": "0",
@@ -2251,7 +2251,7 @@
 </head>
 <body>
 
-  <a href="#main-content" class="skip-link">Skip to main content</a>
+  <a href="#main-content" class="skip-link" data-i18n="skipMainContent">Skip to main content</a>
 
   <!-- Header Navigation -->
   <header class="site-nav">
@@ -2268,7 +2268,7 @@
           <circle cx="14" cy="23" r="2.5" />
           <circle cx="23" cy="23" r="2.5" />
         </svg>
-        <span class="brand-title">ViewGrid</span><span class="site-version">v1.0.4</span>
+        <span class="brand-title">ViewGrid</span><span class="site-version">v1.1.0</span>
       </a>
 
       <nav class="nav-links" aria-label="Main Navigation">
@@ -2300,7 +2300,7 @@
     </div>
   </header>
 
-  <main id="main-content">
+  <main id="main-content" tabindex="-1">
     <!-- Hero Section -->
     <section class="hero-section">
       <!-- Interactive subtle dot canvas motif reacting to cursor -->
@@ -2362,9 +2362,7 @@
             </div>
 
             <!-- Verified live store badges note -->
-            <p class="store-live-note" id="store-live-line">
-              <span class="store-badge-live">● Live on Chrome Web Store &amp; Firefox AMO</span> &bull; Manifest V3 &bull; 100% Free &amp; Open Source
-            </p>
+            <p class="store-live-note" id="store-live-line" data-i18n="storeAvailability">Available on Chrome Web Store and Firefox Add-ons · Free and open source</p>
 
             <!-- Global Keyboard Shortcut Banner -->
             <div class="hero-shortcut-banner" data-keyboard-click onclick="openShortcutsModal()" role="button" tabindex="0" title="Click to view all keyboard shortcuts">
@@ -2400,14 +2398,14 @@
             <div class="hero-url-simulator-bar">
               <span class="sim-url-badge">⚡ PLAYGROUND</span>
               <input aria-label="Example website URL" type="text" id="playground-url-input" class="playground-input" placeholder="Type your website URL (e.g. myportfolio.com)..." value="brand.io/app" oninput="onPlaygroundUrlChange(this.value)" />
-              <button type="button" class="playground-test-btn" onclick="onPlaygroundTestClick()">Simulate</button>
+              <button type="button" class="playground-test-btn" onclick="onPlaygroundTestClick()" data-i18n="simulatePreview">Simulate</button>
             </div>
 
             <div class="sim-slider-row">
               <span>SYNCHRONIZED SCROLL ENGINE</span>
               <div class="sync-dial-wrap">
-                <label for="sync-dial" style="color: var(--text-muted);">Drive Scroll Progress:</label>
-                <input aria-label="Synchronized scroll position" type="range" id="sync-dial" class="sync-slider" min="0" max="100" value="0" oninput="onDriveScroll(this.value / 100)" />
+                <label for="sync-dial" style="color: var(--text-muted);" data-i18n="syncProgress">Synchronized scroll position</label>
+                <input type="range" id="sync-dial" class="sync-slider" min="0" max="100" value="0" oninput="onDriveScroll(this.value / 100)" />
               <span class="mono-num" id="sync-pct-label">0%</span>
             </div>
             <span class="mono-num" style="color: var(--accent);">⠿ Drag to Reorder</span>
@@ -2423,7 +2421,7 @@
               <div class="sync-viewport-window" id="window-phone">
                 <div class="fake-page-content" id="page-phone">
                   <div class="sim-nav">
-                    <span class="sim-logo">BRAND</span>
+                    <span class="sim-logo">Sample Site</span>
                     <svg width="14" height="10" viewBox="0 0 14 10" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                       <line y1="1" x2="14" y2="1"/>
                       <line y1="5" x2="14" y2="5"/>
@@ -2431,11 +2429,11 @@
                     </svg>
                   </div>
                   <div class="sim-hero-banner">
-                    <p class="preview-heading">Mobile Stack</p>
-                    <p>Fluid full-width column</p>
+                    <p class="preview-heading" data-i18n="previewMobileTitle">Mobile Stack</p>
+                    <p data-i18n="previewMobileDescription">Fluid full-width column</p>
                   </div>
-                  <div class="sim-box">Product Item 01</div>
-                  <div class="sim-box">Product Item 02</div>
+                  <div class="sim-box">Featured product</div>
+                  <div class="sim-box">New arrivals</div>
                   <div class="sim-box">Customer Testimonial</div>
                   <div class="sim-box">Newsletter Form</div>
                   <div class="sim-footer-bar">
@@ -2455,23 +2453,23 @@
               <div class="sync-viewport-window" id="window-tablet">
                 <div class="fake-page-content" id="page-tablet">
                   <div class="sim-nav">
-                    <span class="sim-logo">BRAND.IO</span>
+                    <span class="sim-logo">Sample Site</span>
                     <span class="mono-num" style="font-size: 0.68rem;">Catalog &bull; Cart &bull; Sign in</span>
                   </div>
                   <div class="sim-hero-banner">
-                    <p class="preview-heading">Tablet Dual-Column Layout</p>
-                    <p>Expanded horizontal rhythm</p>
+                    <p class="preview-heading" data-i18n="previewTabletTitle">Tablet Dual-Column Layout</p>
+                    <p data-i18n="previewTabletDescription">Expanded horizontal rhythm</p>
                   </div>
                   <div class="sim-grid-2">
-                    <div class="sim-box">Feature Card Alpha</div>
-                    <div class="sim-box">Feature Card Beta</div>
+                    <div class="sim-box">Shipping info</div>
+                    <div class="sim-box">Easy returns</div>
                   </div>
                   <div class="sim-grid-2">
-                    <div class="sim-box">Feature Card Gamma</div>
-                    <div class="sim-box">Analytics Metrics</div>
+                    <div class="sim-box">Secure checkout</div>
+                    <div class="sim-box">Order summary</div>
                   </div>
                   <div class="sim-footer-bar">
-                    <span>&copy; 2026 Brand Inc.</span>
+                    <span>&copy; 2026 Sample Site</span>
                     <span>Tablet View</span>
                   </div>
                 </div>
@@ -2487,25 +2485,25 @@
               <div class="sync-viewport-window" id="window-desktop">
                 <div class="fake-page-content" id="page-desktop">
                   <div class="sim-nav">
-                    <span class="sim-logo">BRAND WORKSPACE</span>
+                    <span class="sim-logo">Sample Site</span>
                     <span class="mono-num" style="font-size: 0.68rem;">Products &bull; Solutions &bull; Docs &bull; Pricing</span>
                   </div>
                   <div class="sim-hero-banner">
-                    <p class="preview-heading">Desktop Multi-Column Canvas</p>
-                    <p>Wide grid with sidebar &amp; live diagnostics</p>
+                    <p class="preview-heading" data-i18n="previewDesktopTitle">Desktop Multi-Column Canvas</p>
+                    <p data-i18n="previewDesktopDescription">Wide grid with sidebar &amp; live diagnostics</p>
                   </div>
                   <div class="sim-grid-3">
-                    <div class="sim-box">Column 1</div>
-                    <div class="sim-box">Column 2</div>
-                    <div class="sim-box">Column 3</div>
+                    <div class="sim-box">Categories</div>
+                    <div class="sim-box">Search results</div>
+                    <div class="sim-box">Cart summary</div>
                   </div>
                   <div class="sim-grid-3">
-                    <div class="sim-box">Data Stream</div>
-                    <div class="sim-box">Audit Log</div>
-                    <div class="sim-box">System Health</div>
+                    <div class="sim-box">Filters</div>
+                    <div class="sim-box">Sort by</div>
+                    <div class="sim-box">Recently viewed</div>
                   </div>
                   <div class="sim-footer-bar">
-                    <span>&copy; 2026 Brand Global Workspace</span>
+                    <span>&copy; 2026 Sample Site</span>
                     <span>Desktop HD View</span>
                   </div>
                 </div>
@@ -2524,8 +2522,8 @@
         <a id="promo-download" href="/videos/viewgrid-promo-en.mp4">Download video</a>
       </video>
       <p data-i18n="videoNote" style="margin-top:12px">English walkthrough</p>
-      <p data-i18n="scanUpdate">Version 1.0.4 packages the analysis engine in ViewGrid: no extra installation, API key or external analysis service. Performance shows browser navigation and First Contentful Paint (FCP) observations when available. These are not Lighthouse scores, CrUX field data or Core Web Vitals ratings. Missing observations are marked as unavailable.</p>
-      <a href="https://github.com/sinansarikaya/viewgrid/releases/tag/v1.0.4" data-i18n="latestBuild">Download the latest tested 1.0.4 build</a>
+      <p data-i18n="scanUpdate">Version 1.1.0 adds the on-page responsive overlay (Alt+Shift+D), redesigned zoom/pan workspace with Inspector, focus mode and board map, 32 built-in devices, a local recording editor (trim, 1x/1.5x/2x, WebM and MP4 where supported), framed mockups, full-page capture, and pixel-diff plus annotations in Compare mode. Local analysis stays packaged inside ViewGrid with no external API.</p>
+      <a href="https://github.com/sinansarikaya/viewgrid/releases/tag/v1.1.0" data-i18n="latestBuild">Download the latest tested 1.1.0 build</a>
     </section>
 
     <!-- ARCHITECTURE & LOW-MEMORY BENCHMARK SECTION -->
@@ -2727,7 +2725,7 @@
             </div>
             <div class="handoff-feature-card">
               <div class="hf-icon">🎨</div>
-              <h3 data-i18n="hfCard2Title">Figma Frame Import &amp; Overlays</h3>
+              <h3 data-i18n="hfCard2Title">PNG and SVG Design Overlays</h3>
               <p data-i18n="hfCard2Desc">Load PNG or SVG design mockups directly into any viewport frame as a translucent guide layer while interacting with your live code.</p>
             </div>
             <div class="handoff-feature-card">
@@ -2850,21 +2848,21 @@
           </div>
 
           <div class="feature-index-item">
-            <div class="item-name" data-i18n="idxUA">Per-viewport user-agent</div>
-            <div class="item-detail" data-i18n="idxUADesc">Spoof mobile and tablet User-Agent strings per frame so server-rendered mobile HTML and assets load correctly.</div>
-            <div><span class="item-diagram">Mobile UA / Touch Emulation</span></div>
+            <div class="item-name" data-i18n="idxUA">Mobile JS signals</div>
+            <div class="item-detail" data-i18n="idxUADesc">Applies JavaScript mobile signals (navigator.userAgent and touch properties) per mobile frame. HTTP request headers and CSS media queries are not modified.</div>
+            <div><span class="item-diagram">JS Mobile Signals &bull; Touch</span></div>
           </div>
 
           <div class="feature-index-item">
             <div class="item-name" data-i18n="idxIframes">Works on protected sites</div>
-            <div class="item-detail" data-i18n="idxIframesDesc">Safely strips X-Frame-Options and CSP headers solely for sub-frames inside the ViewGrid tab.</div>
-            <div><span class="item-diagram">DNR &bull; webRequest Sub-Frame Filter</span></div>
+            <div class="item-detail" data-i18n="idxIframesDesc">Scopes X-Frame-Options and CSP handling strictly to verified workspace tabs and active page overlay sessions.</div>
+            <div><span class="item-diagram">DNR &bull; webRequest Scoped Rules</span></div>
           </div>
 
           <div class="feature-index-item">
-            <div class="item-name" data-i18n="idxScreenshots">Full-canvas screenshots</div>
-            <div class="item-detail" data-i18n="idxScreenshotsDesc">Capture individual viewports or the entire multi-device workspace into full-resolution PNG files.</div>
-            <div><span class="item-diagram">One-Click PNG Export</span></div>
+            <div class="item-name" data-i18n="idxScreenshots">Captures, mockups &amp; recording</div>
+            <div class="item-detail" data-i18n="idxScreenshotsDesc">Export viewport, full-page, framed mockup, or full-canvas PNGs, or record sessions locally with trim, 1x/1.5x/2x speed, and WebM export. MP4 is available when supported by the browser.</div>
+            <div><span class="item-diagram">PNG &bull; Full-Page &bull; WebM/MP4</span></div>
           </div>
 
           <div class="feature-index-item">
@@ -2880,8 +2878,8 @@
 
           <div class="feature-index-item" onclick="openShortcutsModal()" role="button" tabindex="0" data-keyboard-click style="cursor: pointer;">
             <div class="item-name" data-i18n="idxShortcuts">Keyboard-first workflow</div>
-            <div class="item-detail" data-i18n="idxShortcutsDesc">Launch workspace with Alt+Shift+V / ⌥⇧V, toggle compare diff with D, show cheatsheet with ?</div>
-            <div><span class="item-diagram"><kbd class="kbd-mod">Alt</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd> &bull; <kbd>D</kbd> &bull; <kbd>?</kbd></span></div>
+            <div class="item-detail" data-i18n="idxShortcutsDesc">Launch workspace with Alt+Shift+V, toggle on-page overlay with Alt+Shift+D, compare with D, show cheatsheet with ?</div>
+            <div><span class="item-diagram"><kbd class="kbd-mod">Alt</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd> &bull; <kbd class="kbd-mod">Alt</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> &bull; <kbd>?</kbd></span></div>
           </div>
         </div>
       </div>
@@ -2988,33 +2986,33 @@
 
         <div class="horizontal-strip" tabindex="0" role="region" aria-label="Product highlights" data-i18n-aria="highlightsLabel">
           <div class="usecase-card">
-            <h3>Checking a breakpoint</h3>
-            <p>Write a CSS media query, hit save, and see mobile, tablet, and desktop redraw instantly without touching DevTools.</p>
-            <span class="usecase-tag">CSS &bull; Layout Tuning</span>
+            <h3 data-i18n="breakpointCheckTitle">Checking a breakpoint</h3>
+            <p data-i18n="breakpointCheckDescription">Write a CSS media query, hit save, and see mobile, tablet, and desktop redraw instantly without touching DevTools.</p>
+            <span class="usecase-tag" data-i18n="breakpointCheckCategory">CSS &bull; Layout Tuning</span>
           </div>
 
           <div class="usecase-card">
-            <h3>QA before release</h3>
-            <p>Run through a checkout flow or registration form once. Verify input styling across three screen widths simultaneously.</p>
-            <span class="usecase-tag">Pre-Flight &bull; Forms</span>
+            <h3 data-i18n="releaseCheckTitle">QA before release</h3>
+            <p data-i18n="releaseCheckDescription">Run through a checkout flow or registration form once. Verify input styling across three screen widths simultaneously.</p>
+            <span class="usecase-tag" data-i18n="releaseCheckCategory">Pre-Flight &bull; Forms</span>
           </div>
 
           <div class="usecase-card">
-            <h3>Designer &amp; Dev handoff</h3>
-            <p>Compare Figma breakpoint specifications against live production implementation using the optical split-diff slider.</p>
-            <span class="usecase-tag">Figma &bull; Spec Verification</span>
+            <h3 data-i18n="designCheckTitle">Designer &amp; Dev handoff</h3>
+            <p data-i18n="designCheckDescription">Compare Figma breakpoint specifications against live production implementation using the optical split-diff slider.</p>
+            <span class="usecase-tag" data-i18n="designCheckCategory">Figma &bull; Spec Verification</span>
           </div>
 
           <div class="usecase-card">
-            <h3>Testing a localhost app</h3>
-            <p>Works right out of the box with localhost:3000, Vite dev servers, Next.js, Rails, or Docker containers.</p>
-            <span class="usecase-tag">Localhost &bull; Dev Server</span>
+            <h3 data-i18n="localCheckTitle">Testing a localhost app</h3>
+            <p data-i18n="localCheckDescription">Works right out of the box with localhost:3000, Vite dev servers, Next.js, Rails, or Docker containers.</p>
+            <span class="usecase-tag" data-i18n="localCheckCategory">Localhost &bull; Dev Server</span>
           </div>
 
           <div class="usecase-card">
-            <h3>Client review &amp; demo</h3>
-            <p>Take one comprehensive full-canvas screenshot showing your client how their new site responds across all screen sizes.</p>
-            <span class="usecase-tag">Exports &bull; Client Delivery</span>
+            <h3 data-i18n="clientCheckTitle">Client review &amp; demo</h3>
+            <p data-i18n="clientCheckDescription">Take one comprehensive full-canvas screenshot showing your client how their new site responds across all screen sizes.</p>
+            <span class="usecase-tag" data-i18n="clientCheckCategory">Exports &bull; Client Delivery</span>
           </div>
         </div>
       </div>
@@ -3039,7 +3037,7 @@
             <p class="pricing-note" data-i18n="pricingNote">
               ViewGrid is free to install. Everything executes locally in your browser sandbox.
             </p>
-            <p class="supported-browsers-note">
+            <p class="supported-browsers-note" data-i18n="supportedBrowsers">
               Works in Chrome, Edge, Brave, Arc, Opera, and Mozilla Firefox.
             </p>
             <div class="frameworks-badge-row">
@@ -3077,22 +3075,20 @@
               <span class="btn-arrow-icon">&rarr;</span>
             </a>
 
-            <p class="store-live-note" id="install-live-line">
-              <span class="store-badge-live">● GitHub Version 1.0.4</span> &bull; Official WebExtension Stores &bull; Zero Telemetry
-            </p>
+            <p class="store-live-note" id="install-live-line" data-i18n="installAvailability">Official browser stores · No telemetry</p>
           </div>
         </div>
 
         <!-- Visually quiet manual install section -->
         <div class="quiet-manual-box">
           <h3 data-i18n="manualHeading">Manual installation and local development</h3>
-          <p>If you prefer offline installation or loading unpacked developer builds, download the verified archives:</p>
+          <p data-i18n="manualInstallIntro">If you prefer offline installation or loading unpacked developer builds, download the verified archives:</p>
           <ol>
-            <li>Download and unzip <code>viewgrid-1.0.4-chromium.zip</code> (or <code>viewgrid-1.0.4-firefox.zip</code>) from <a href="https://github.com/sinansarikaya/viewgrid/releases" target="_blank" rel="noopener noreferrer" style="text-decoration: underline;">GitHub Releases</a>.</li>
-            <li>In Chrome/Brave/Edge: open <code>chrome://extensions</code>, enable Developer Mode, and click <em>"Load unpacked"</em>.</li>
-            <li>In Firefox: open <code>about:debugging#/runtime/this-firefox</code> and click <em>"Load Temporary Add-on…"</em>.</li>
+            <li data-i18n="installArchives">Download and extract <code>viewgrid-1.1.0-chromium.zip</code> or <code>viewgrid-1.1.0-firefox.zip</code> from <a href="https://github.com/sinansarikaya/viewgrid/releases">GitHub Releases</a>.</li>
+            <li data-i18n="installChromium">In Chrome, Brave or Edge, open <code>chrome://extensions</code>, enable Developer mode, then select <em>Load unpacked</em>.</li>
+            <li data-i18n="installFirefox">In Firefox, open <code>about:debugging#/runtime/this-firefox</code> and select <em>Load Temporary Add-on…</em>.</li>
           </ol>
-          <p style="margin-top: 8px; font-size: 0.8rem; color: var(--text-faint);">
+          <p style="margin-top: 8px; font-size: 0.8rem; color: var(--text-faint);" data-i18n="storesAutomaticUpdates">
             Direct store installation via Chrome Web Store and Firefox Add-ons provides automatic background updates.
           </p>
         </div>
@@ -3208,6 +3204,10 @@
           <span><kbd class="kbd-mod">Alt</kbd> + <kbd>Shift</kbd> + <kbd>V</kbd></span>
         </div>
         <div class="shortcut-row">
+          <span>Toggle on-page responsive overlay</span>
+          <span><kbd class="kbd-mod">Alt</kbd> + <kbd>Shift</kbd> + <kbd>D</kbd></span>
+        </div>
+        <div class="shortcut-row">
           <span>Linux friendly alternatives</span>
           <span><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>V</kbd> &bull; <kbd>Alt</kbd> + <kbd>V</kbd></span>
         </div>
@@ -3278,7 +3278,7 @@
   <script>
     /* -------------------------------------------------------------
        1. STORE STATUS & CONFIGURATION
-       Both Chrome Web Store and Firefox AMO are approved & live; tested GitHub packages are v1.0.4.
+       Availability of the store listings is independent of the version each store serves.
        ------------------------------------------------------------- */
     const STORES_PENDING = false;
 
@@ -3331,16 +3331,16 @@
         idxPresetsDesc: "Curated dimensions for popular phones, tablets, and laptops, plus freeform custom pixel inputs.",
         idxCurtain: "Split-diff curtain",
         idxCurtainDesc: "Superimpose two viewports and drag an optical divider to detect 1-pixel font jumps or wrapping shifts.",
-        idxUA: "Per-viewport user-agent",
-        idxUADesc: "Spoof mobile and tablet User-Agent strings per frame so server-rendered mobile HTML and assets load correctly.",
+        idxUA: "Mobile JS signals",
+        idxUADesc: "Applies JavaScript mobile signals (navigator.userAgent and touch properties) per mobile frame. HTTP request headers and CSS media queries are not modified.",
         idxIframes: "Works on protected sites",
-        idxIframesDesc: "Safely strips X-Frame-Options and CSP headers solely for sub-frames inside the ViewGrid tab.",
-        idxScreenshots: "Full-canvas screenshots",
-        idxScreenshotsDesc: "Capture individual viewports or the entire multi-device workspace into full-resolution PNG files.",
+        idxIframesDesc: "Scopes X-Frame-Options and CSP handling strictly to verified workspace tabs and active page overlay sessions.",
+        idxScreenshots: "Captures, mockups & recording",
+        idxScreenshotsDesc: "Export viewport, full-page, framed mockup, or full-canvas PNGs, or record sessions locally with trim, 1x/1.5x/2x speed, and WebM export. MP4 is available when supported by the browser.",
         idxLocal: "100% Local processing",
         idxLocalDesc: "Zero analytical tracking, zero external beacons, zero remote servers. Works offline and on private VPNs.",
         idxShortcuts: "Keyboard-first workflow",
-        idxShortcutsDesc: "Open workspace with Alt+Shift+V / ⌥⇧V, toggle compare diff with D, show cheatsheet with ?",
+        idxShortcutsDesc: "Open workspace with Alt+Shift+V, toggle on-page overlay with Alt+Shift+D, compare with D, show cheatsheet with ?",
         compareLabel: "Compare",
         compareTitle: "Catch layout bugs between breakpoints.",
         compareSub: "Drag the curtain handle below to compare how the layout renders at 375px versus 1280px. Notice where text drops awkwardly or buttons misalign.",
@@ -3390,7 +3390,7 @@
         handoffDomTag: "💻 Live Rendered DOM (375px)",
         hfCard1Title: "Pixel-Diff Curtain & Opacity",
         hfCard1Desc: "Drag the split handle or adjust overlay opacity from 0% to 100% to catch minute kerning differences, line-height discrepancies, or 1px margin misalignments.",
-        hfCard2Title: "Figma Frame Import & Overlays",
+        hfCard2Title: "PNG and SVG Design Overlays",
         hfCard2Desc: "Load PNG or SVG design mockups directly into any viewport frame as a translucent guide layer while interacting with your live code.",
         hfCard3Title: "Faster Design QA Cycles",
         hfCard3Desc: "Take screenshot comparisons that designers can verify in seconds. Eliminate endless back-and-forth Slack messages about button alignment and font sizes.",
@@ -3459,16 +3459,16 @@
         idxPresetsDesc: "Popüler telefon, tablet ve dizüstü bilgisayarlar için optimize edilmiş boyutlar ve özel piksel girişi.",
         idxCurtain: "Optik perde karşılaştırması",
         idxCurtainDesc: "İki pencereyi üst üste bindirin ve aradaki perdeyi sürükleyerek 1 piksellik kaymaları anında tespit edin.",
-        idxUA: "Pencere başına User-Agent",
-        idxUADesc: "Her ekranda farklı mobil veya tablet User-Agent başlığı göndererek sunucu taraflı mobil HTML çıktılarını doğru test edin.",
+        idxUA: "Mobil JS sinyalleri",
+        idxUADesc: "Mobil çerçevelerde yalnız JavaScript mobil sinyallerini (navigator.userAgent ve dokunma özellikleri) uygular. HTTP istek başlıkları ve CSS medya sorguları değişmez.",
         idxIframes: "Korumalı sitelerde çalışır",
-        idxIframesDesc: "X-Frame-Options ve CSP başlıklarını yalnızca ViewGrid sekmesi içindeki alt çerçeveler için güvenle temizler.",
-        idxScreenshots: "Tam tuval ekran görüntüsü",
-        idxScreenshotsDesc: "İster tek bir cihazı, ister tüm cihaz tuvalini tek tıkla tam çözünürlüklü PNG olarak kaydedin.",
+        idxIframesDesc: "X-Frame-Options ve CSP başlık yönetimini yalnızca doğrulanmış ViewGrid çalışma alanı sekmeleri ve etkin sayfa katmanı oturumlarıyla sınırlar.",
+        idxScreenshots: "Görüntü, maket ve kayıt",
+        idxScreenshotsDesc: "Tek cihaz, tam sayfa, çerçeveli maket veya tüm tuval için PNG alın; kırpma, 1x/1.5x/2x hız ve WebM dışa aktarmalı yerel kayıt yapın. Tarayıcı destekliyorsa MP4 de kullanılabilir.",
         idxLocal: "%100 Yerel işleme",
         idxLocalDesc: "Sıfır analitik takip, sıfır dış sunucu. Çevrimdışı ve şirket içi özel VPN'lerde tam güvenlik sağlar.",
         idxShortcuts: "Klavye odaklı iş akışı",
-        idxShortcutsDesc: "Alt+Shift+V / ⌥⇧V ile çalışma alanını açın, D ile optik karşılaştırmayı açıp kapatın, ? ile kısayolları listeleyin",
+        idxShortcutsDesc: "Alt+Shift+V ile çalışma alanını açın, Alt+Shift+D ile sayfa katmanını açıp kapatın, D ile karşılaştırın, ? ile kısayolları listeleyin",
         compareLabel: "Karşılaştırma",
         compareTitle: "Kırılma noktaları arasındaki hataları yakalayın.",
         compareSub: "Aşağıdaki perde tutamacını sürükleyerek 375px ve 1280px arasındaki tasarım farklarını karşılaştırın.",
@@ -3560,16 +3560,16 @@
         idxPresetsDesc: "Optimaliserte mål for vanlige telefoner, nettbrett og bærbare datamaskiner.",
         idxCurtain: "Optisk skille-gardin",
         idxCurtainDesc: "Legg to skjermer over hverandre og dra gardinen for å oppdage 1-piksel forskyvninger.",
-        idxUA: "Brukeragent per skjerm",
-        idxUADesc: "Send ekte mobile User-Agent headere per ramme slik at mobil HTML lastes riktig.",
+        idxUA: "Mobile JS-signaler",
+        idxUADesc: "Setter bare JavaScript-mobilsignaler (navigator.userAgent og berøringsegenskaper) i mobilvisninger. HTTP-forespørselshoder og CSS-mediespørringer endres ikke.",
         idxIframes: "Fungerer på beskyttede sider",
-        idxIframesDesc: "Fjerner X-Frame-Options og CSP-headere trygt kun inne i ViewGrid-fanen.",
-        idxScreenshots: "Full-lerret skjermbilder",
-        idxScreenshotsDesc: "Ta høyoppløselige PNG-skjermbilder av enkeltvisninger eller hele enhetslerretet.",
+        idxIframesDesc: "Begrenser X-Frame-Options- og CSP-regler til bekreftede ViewGrid-arbeidsområdefaner og aktive sideoverlegg.",
+        idxScreenshots: "Skjermbilder, modeller og opptak",
+        idxScreenshotsDesc: "Eksporter enkeltvisning, helside, innrammet modell eller hele lerretet som PNG, eller ta opp lokalt med klipping, 1x/1.5x/2x og WebM-eksport. MP4 er tilgjengelig når nettleseren støtter det.",
         idxLocal: "100% Lokal behandling",
         idxLocalDesc: "Null sporing, null eksterne servere. Fungerer helt trygt på interne VPN-nettverk.",
         idxShortcuts: "Tastatur-først arbeidsflyt",
-        idxShortcutsDesc: "Åpne arbeidsområdet med Alt+Shift+V / ⌥⇧V, veksle diff med D, vis hurtigtaster med ?",
+        idxShortcutsDesc: "Åpne arbeidsområdet med Alt+Shift+V, veksle sideoverlegg med Alt+Shift+D, sammenlign med D, vis hurtigtaster med ?",
         compareLabel: "Sammenlign",
         compareTitle: "Oppdag layoutfeil mellom skjermstørrelser.",
         compareSub: "Dra gardinen under for å sammenligne hvordan designet oppfører seg på 375px kontra 1280px.",
@@ -3610,13 +3610,122 @@
       return 'en';
     }
 
-    Object.assign(translations.en, { navChangelog: 'Changelog', navVideo: 'Video', videoTitle: 'See ViewGrid in action', videoDescription: 'A short walkthrough of synchronized previews, comparison tools and responsive findings.', videoNote: 'English walkthrough', scanUpdate: 'Version 1.0.4 packages the analysis engine in ViewGrid: no extra installation, API key or external analysis service. Performance shows browser navigation and First Contentful Paint (FCP) observations when available. These are not Lighthouse scores, CrUX field data or Core Web Vitals ratings. Missing observations are marked as unavailable.', latestBuild: 'Download the latest tested 1.0.4 build' });
-    Object.assign(translations.tr, { navChangelog: 'Değişiklikler', navVideo: 'Video', videoTitle: 'ViewGrid’i çalışırken görün', videoDescription: 'Eş zamanlı önizlemeler, karşılaştırma araçları ve duyarlı tasarım bulgularını keşfedin.', videoNote: 'Türkçe tanıtım videosu', scanUpdate: 'Sürüm 1.0.4: geliştirilmiş taşma ve metin kırpılması kontrolleri, dokunma alanı ölçümleri ve yazdırılabilir tarama raporları. Bulgular incelenecek önerilerdir; tam erişilebilirlik denetimi değildir.', latestBuild: 'Test edilmiş güncel 1.0.4 paketini indir' });
-    Object.assign(translations.no, { navChangelog: 'Endringslogg', navVideo: 'Video', videoTitle: 'Se ViewGrid i bruk', videoDescription: 'En kort gjennomgang av synkroniserte visninger, sammenligning og responsive funn.', videoNote: 'Videoen vises på engelsk', scanUpdate: 'Versjon 1.0.4: forbedrede kontroller for overløp, avklippet tekst og berøringsmål, samt utskrivbare rapporter. Funn er forslag til vurdering, ikke en full tilgjengelighetskontroll.', latestBuild: 'Last ned den nyeste testede 1.0.4-pakken' });
+    Object.assign(translations.en, { navChangelog: 'Changelog', navVideo: 'Video', videoTitle: 'See ViewGrid in action', videoDescription: 'A short walkthrough of synchronized previews, comparison tools and responsive findings.', videoNote: 'English walkthrough', scanUpdate: 'Version 1.1.0 adds the on-page responsive overlay (Alt+Shift+D), redesigned zoom/pan workspace with Inspector, focus mode and board map, 32 built-in devices, a local recording editor (trim, 1x/1.5x/2x, WebM and MP4 where supported), framed mockups, full-page capture, and pixel-diff plus annotations in Compare mode. Local analysis stays packaged inside ViewGrid with no external API.', latestBuild: 'Download the latest tested 1.1.0 build' });
+    Object.assign(translations.tr, { navChangelog: 'Değişiklikler', navVideo: 'Video', videoTitle: 'ViewGrid’i çalışırken görün', videoDescription: 'Eş zamanlı önizlemeler, karşılaştırma araçları ve duyarlı tasarım bulgularını keşfedin.', videoNote: 'Türkçe tanıtım videosu', scanUpdate: 'Sürüm 1.1.0; sayfa katmanı (Alt+Shift+D), yakınlaştırma/kaydırmalı yenilenen çalışma alanı, Denetçi, odak modu ve pano haritası, 32 yerleşik cihaz, yerel kayıt düzenleyici (kırpma, 1x/1.5x/2x, WebM ve tarayıcı destekliyorsa MP4), çerçeveli maketler, tam sayfa görüntüsü ve Karşılaştırma modunda piksel farkı ile not alma araçlarını ekler.', latestBuild: 'Test edilmiş güncel 1.1.0 paketini indir' });
+    Object.assign(translations.no, { navChangelog: 'Endringslogg', navVideo: 'Video', videoTitle: 'Se ViewGrid i bruk', videoDescription: 'En kort gjennomgang av synkroniserte visninger, sammenligning og responsive funn.', videoNote: 'Videoen vises på engelsk', scanUpdate: 'Versjon 1.1.0 legger til sideoverlegg (Alt+Shift+D), nytt arbeidsområde med zoom/panorering, Inspektør, fokusmodus og tavlekart, 32 innebygde enheter, lokal opptaksredigering (klipping, 1x/1.5x/2x, WebM og MP4 der støttet), innrammede modeller, helside-skjermbilde samt pikselforskjell og merknader i Sammenlign-modus.', latestBuild: 'Last ned den nyeste testede 1.1.0-pakken' });
 
-    Object.assign(translations.en, {"scanUpdate": "Version 1.0.4 packages the analysis engine in ViewGrid: no extra installation, API key or external analysis service. Performance shows browser navigation and First Contentful Paint (FCP) observations when available. These are not Lighthouse scores, CrUX field data or Core Web Vitals ratings. Missing observations are marked as unavailable.", "idxAnalysis": "Local analysis, when you need it", "idxAnalysisDesc": "Open Analysis, choose a mobile or desktop preview and run the check. One DOM scan collects performance observations, SEO, limited accessibility checks and GEO signals. Each tab shows only its own scope. Copy or download a Markdown report for the selected tab. Results remain available after closing the dialog during the workspace session; page or viewport changes mark them as stale. Rerun the check to refresh them.", "idxPresetsDesc": "Panels and the issues drawer toggle open and closed from the same control. Softer transitions respect reduced motion. Use 21 device profiles and 5 preset sets to inspect phone, tablet, laptop and desktop layouts.", "benchLocalDesc": "Analysis reads the selected preview’s rendered DOM and browser timing entries locally, only when you request a check. No Google, CrUX or external analysis API is contacted. Reports remain in the workspace session when the dialog closes and may include page URLs, content snippets and selectors. Copying or downloading a report is your explicit action; review its contents before sharing. Previewed websites still make their own network requests and follow their own privacy policies. Workspace preferences and custom devices are stored locally.", "faqA1": "ViewGrid does not send telemetry or analysis data to an external service. Workspace settings are stored locally and reports stay in the workspace session. Previewed websites make their own network requests."});
-    Object.assign(translations.tr, {"scanUpdate": "Sürüm 1.0.4 analiz motorunu ViewGrid içinde paketler: ek kurulum, API anahtarı veya harici analiz servisi gerekmez. Performans, mevcut olduğunda tarayıcı gezinme ve İlk İçerikli Boyama (FCP) gözlemlerini gösterir. Bunlar Lighthouse skoru, CrUX saha verisi veya Core Web Vitals derecesi değildir. Eksik gözlemler kullanılamıyor olarak belirtilir.", "idxAnalysis": "İhtiyaç duyduğunuzda yerel analiz", "idxAnalysisDesc": "Analiz bölümünü açın, mobil veya masaüstü önizlemesini seçin ve kontrolü başlatın. Tek DOM taraması performans gözlemlerini, SEO, sınırlı erişilebilirlik kontrollerini ve GEO sinyallerini toplar. Her sekme yalnız kendi kapsamını gösterir. Seçili sekmenin Markdown raporunu kopyalayın veya indirin. Sonuçlar pencere kapatıldığında çalışma alanı oturumu boyunca korunur; sayfa veya görünüm değişince eski olarak işaretlenir. Güncellemek için analizi yeniden çalıştırın.", "idxPresetsDesc": "Panel ve sorunlar çekmecesi aynı kontrolle açılıp kapanır. Yumuşak geçişler azaltılmış hareket tercihini dikkate alır. Telefon, tablet, dizüstü ve masaüstü düzenlerini 21 cihaz profili ve 5 hazır set ile inceleyin.", "benchLocalDesc": "Analiz, yalnız kontrol başlattığınızda seçili önizlemenin işlenmiş DOM içeriğini ve tarayıcı zamanlama kayıtlarını yerel olarak okur. Google, CrUX veya harici analiz API’sine istek gönderilmez. Pencere kapatılınca raporlar çalışma alanı oturumunda kalır; sayfa URL’leri, içerik parçaları ve seçiciler içerebilir. Rapor kopyalama veya indirme sizin açık işleminizdir; paylaşmadan önce içeriği inceleyin. Önizlenen siteler kendi ağ isteklerini yapmaya ve kendi gizlilik politikalarına tabi olmaya devam eder. Çalışma alanı tercihleri ve özel cihazlar yerel olarak saklanır.", "faqA1": "ViewGrid telemetri veya analiz verilerini harici servise göndermez. Çalışma alanı ayarları yerel olarak saklanır ve raporlar çalışma alanı oturumunda kalır. Önizlenen siteler kendi ağ isteklerini yapar."});
-    Object.assign(translations.no, {"scanUpdate": "Versjon 1.0.4 inkluderer analysemotoren i ViewGrid: ingen ekstra installasjon, API-nøkkel eller ekstern analysetjeneste. Ytelse viser nettleserens navigasjons- og First Contentful Paint-observasjoner (FCP) når de er tilgjengelige. Dette er ikke Lighthouse-poeng, CrUX-feltdata eller Core Web Vitals-vurderinger. Manglende observasjoner merkes som utilgjengelige.", "idxAnalysis": "Lokal analyse når du trenger den", "idxAnalysisDesc": "Åpne Analyse, velg en mobil- eller desktopvisning og start kontrollen. Én DOM-skanning samler ytelsesobservasjoner, SEO, begrensede tilgjengelighetskontroller og GEO-signaler. Hver fane viser bare sitt eget omfang. Kopier eller last ned en Markdown-rapport for den valgte fanen. Resultatene beholdes i arbeidsøkten når dialogen lukkes; side- eller visningsendringer markerer dem som utdaterte. Kjør analysen på nytt for å oppdatere dem.", "idxPresetsDesc": "Paneler og problemoversikten åpnes og lukkes med samme kontroll. Mykere overganger respekterer redusert bevegelse. Bruk 21 enhetsprofiler og 5 forhåndsvalgte sett for mobil, nettbrett, bærbar PC og desktop.", "benchLocalDesc": "Analysen leser den valgte visningens gjengitte DOM og nettlesertider lokalt, bare når du starter en kontroll. Ingen Google-, CrUX- eller ekstern analyse-API kontaktes. Rapporter beholdes i arbeidsøkten når dialogen lukkes og kan inneholde sideadresser, innholdsutdrag og selektorer. Kopiering eller nedlasting skjer på ditt initiativ; gjennomgå innholdet før du deler det. Nettstedene i visningene sender fortsatt egne nettverksforespørsler og har egne personvernregler. Arbeidsområdeinnstillinger og egne enheter lagres lokalt.", "faqA1": "ViewGrid sender ikke telemetri eller analysedata til eksterne tjenester. Innstillinger lagres lokalt, og rapporter beholdes i arbeidsøkten. Nettstedene i visningene sender egne nettverksforespørsler."});
+    Object.assign(translations.en, {"idxAnalysis": "Local analysis, when you need it", "idxAnalysisDesc": "Open Analysis, choose a mobile or desktop preview and run the check. One DOM scan collects performance observations, SEO, limited accessibility checks and GEO signals. Each tab shows only its own scope. Copy or download a Markdown report for the selected tab. Results remain available after closing the dialog during the workspace session; page or viewport changes mark them as stale. Rerun the check to refresh them.", "idxPresetsDesc": "Use 32 built-in device profiles (watches, phones, tablets, laptops, desktops and wide screens) and 5 preset sets in the redesigned zoom/pan workspace or on-page overlay.", "benchLocalDesc": "Analysis reads the selected preview’s rendered DOM and browser timing entries locally, only when you request a check. No Google, CrUX or external analysis API is contacted. Reports remain in the workspace session when the dialog closes and may include page URLs, content snippets and selectors. Copying or downloading a report is your explicit action; review its contents before sharing. Previewed websites still make their own network requests and follow their own privacy policies. Workspace preferences and custom devices are stored locally.", "faqA1": "ViewGrid does not send telemetry or analysis data to an external service. Workspace settings are stored locally and reports stay in the workspace session. Previewed websites make their own network requests."});
+    Object.assign(translations.tr, {"idxAnalysis": "İhtiyaç duyduğunuzda yerel analiz", "idxAnalysisDesc": "Analiz bölümünü açın, mobil veya masaüstü önizlemesini seçin ve kontrolü başlatın. Tek DOM taraması performans gözlemlerini, SEO, sınırlı erişilebilirlik kontrollerini ve GEO sinyallerini toplar. Her sekme yalnız kendi kapsamını gösterir. Seçili sekmenin Markdown raporunu kopyalayın veya indirin. Sonuçlar pencere kapatıldığında çalışma alanı oturumu boyunca korunur; sayfa veya görünüm değişince eski olarak işaretlenir. Güncellemek için analizi yeniden çalıştırın.", "idxPresetsDesc": "Yenilenen yakınlaştırma/kaydırmalı çalışma alanında veya sayfa katmanında 32 yerleşik cihaz profili (saat, telefon, tablet, dizüstü, masaüstü ve geniş ekranlar) ve 5 hazır set kullanın.", "benchLocalDesc": "Analiz, yalnız kontrol başlattığınızda seçili önizlemenin işlenmiş DOM içeriğini ve tarayıcı zamanlama kayıtlarını yerel olarak okur. Google, CrUX veya harici analiz API’sine istek gönderilmez. Pencere kapatılınca raporlar çalışma alanı oturumunda kalır; sayfa URL’leri, içerik parçaları ve seçiciler içerebilir. Rapor kopyalama veya indirme sizin açık işleminizdir; paylaşmadan önce içeriği inceleyin. Önizlenen siteler kendi ağ isteklerini yapmaya ve kendi gizlilik politikalarına tabi olmaya devam eder. Çalışma alanı tercihleri ve özel cihazlar yerel olarak saklanır.", "faqA1": "ViewGrid telemetri veya analiz verilerini harici servise göndermez. Çalışma alanı ayarları yerel olarak saklanır ve raporlar çalışma alanı oturumunda kalır. Önizlenen siteler kendi ağ isteklerini yapar."});
+    Object.assign(translations.no, {"idxAnalysis": "Lokal analyse når du trenger den", "idxAnalysisDesc": "Åpne Analyse, velg en mobil- eller desktopvisning og start kontrollen. Én DOM-skanning samler ytelsesobservasjoner, SEO, begrensede tilgjengelighetskontroller og GEO-signaler. Hver fane viser bare sitt eget omfang. Kopier eller last ned en Markdown-rapport for den valgte fanen. Resultatene beholdes i arbeidsøkten når dialogen lukkes; side- eller visningsendringer markerer dem som utdaterte. Kjør analysen på nytt for å oppdatere dem.", "idxPresetsDesc": "Bruk 32 innebygde enhetsprofiler (klokke, mobil, nettbrett, bærbar PC, desktop og brede skjermer) og 5 forhåndsvalgte sett i det nye arbeidsområdet eller sideoverlegget.", "benchLocalDesc": "Analysen leser den valgte visningens gjengitte DOM og nettlesertider lokalt, bare når du starter en kontroll. Ingen Google-, CrUX- eller ekstern analyse-API kontaktes. Rapporter beholdes i arbeidsøkten når dialogen lukkes og kan inneholde sideadresser, innholdsutdrag og selektorer. Kopiering eller nedlasting skjer på ditt initiativ; gjennomgå innholdet før du deler det. Nettstedene i visningene sender fortsatt egne nettverksforespørsler og har egne personvernregler. Arbeidsområdeinnstillinger og egne enheter lagres lokalt.", "faqA1": "ViewGrid sender ikke telemetri eller analysedata til eksterne tjenester. Innstillinger lagres lokalt, og rapporter beholdes i arbeidsøkten. Nettstedene i visningene sender egne nettverksforespørsler."});
+
+    Object.assign(translations.en, {
+      "installArchives": "Download and extract <code>viewgrid-1.1.0-chromium.zip</code> or <code>viewgrid-1.1.0-firefox.zip</code> from <a href=\"https://github.com/sinansarikaya/viewgrid/releases\">GitHub Releases</a>.",
+      "installChromium": "In Chrome, Brave or Edge, open <code>chrome://extensions</code>, enable Developer mode, then select <em>Load unpacked</em>.",
+      "installFirefox": "In Firefox, open <code>about:debugging#/runtime/this-firefox</code> and select <em>Load Temporary Add-on…</em>.",
+      "storeAvailability": "Available on Chrome Web Store and Firefox Add-ons · Free and open source",
+      "installAvailability": "Official browser stores · No telemetry"
+    });
+    Object.assign(translations.en, {
+      "skipMainContent": "Skip to main content",
+      "simulatePreview": "Simulate",
+      "syncProgress": "Synchronized scroll position",
+      "previewMobileTitle": "Mobile Stack",
+      "previewMobileDescription": "Fluid full-width column",
+      "previewTabletTitle": "Tablet Dual-Column Layout",
+      "previewTabletDescription": "Expanded horizontal rhythm",
+      "previewDesktopTitle": "Desktop Multi-Column Canvas",
+      "previewDesktopDescription": "Wide grid with sidebar &amp; live diagnostics",
+      "breakpointCheckTitle": "Checking a breakpoint",
+      "breakpointCheckDescription": "Write a CSS media query, hit save, and see mobile, tablet, and desktop redraw instantly without touching DevTools.",
+      "breakpointCheckCategory": "CSS &bull; Layout Tuning",
+      "releaseCheckTitle": "QA before release",
+      "releaseCheckDescription": "Run through a checkout flow or registration form once. Verify input styling across three screen widths simultaneously.",
+      "releaseCheckCategory": "Pre-Flight &bull; Forms",
+      "designCheckTitle": "Designer &amp; Dev handoff",
+      "designCheckDescription": "Compare Figma breakpoint specifications against live production implementation using the optical split-diff slider.",
+      "designCheckCategory": "Figma &bull; Spec Verification",
+      "localCheckTitle": "Testing a localhost app",
+      "localCheckDescription": "Works right out of the box with localhost:3000, Vite dev servers, Next.js, Rails, or Docker containers.",
+      "localCheckCategory": "Localhost &bull; Dev Server",
+      "clientCheckTitle": "Client review &amp; demo",
+      "clientCheckDescription": "Take one comprehensive full-canvas screenshot showing your client how their new site responds across all screen sizes.",
+      "clientCheckCategory": "Exports &bull; Client Delivery",
+      "supportedBrowsers": "Works in Chrome, Edge, Brave, Arc, Opera, and Mozilla Firefox.",
+      "manualInstallIntro": "If you prefer offline installation or loading unpacked developer builds, download the verified archives:",
+      "storesAutomaticUpdates": "Direct store installation via Chrome Web Store and Firefox Add-ons provides automatic background updates."
+    });
+    Object.assign(translations.tr, {
+      "installArchives": "<a href=\"https://github.com/sinansarikaya/viewgrid/releases\">GitHub Sürümleri</a> sayfasından <code>viewgrid-1.1.0-chromium.zip</code> veya <code>viewgrid-1.1.0-firefox.zip</code> dosyasını indirin ve arşivden çıkarın.",
+      "installChromium": "Chrome, Brave veya Edge’de <code>chrome://extensions</code> sayfasını açın, Geliştirici modu’nu etkinleştirin ve <em>Paketlenmemiş öğe yükle</em> seçeneğini kullanın.",
+      "installFirefox": "Firefox’ta <code>about:debugging#/runtime/this-firefox</code> sayfasını açın ve <em>Geçici eklenti yükle…</em> seçeneğini kullanın.",
+      "storeAvailability": "Chrome Web Store ve Firefox Eklentileri’nde · Ücretsiz ve açık kaynaklı",
+      "installAvailability": "Resmî tarayıcı mağazaları · Telemetri yok"
+    });
+    Object.assign(translations.tr, {
+      "skipMainContent": "Ana içeriğe geç",
+      "simulatePreview": "Simüle et",
+      "syncProgress": "Senkron kaydırma konumu",
+      "previewMobileTitle": "Mobilde tek sütun",
+      "previewMobileDescription": "Ekrana uyum sağlayan tam genişlikte sütun",
+      "previewTabletTitle": "Tablette çift sütun",
+      "previewTabletDescription": "Daha geniş yatay aralık",
+      "previewDesktopTitle": "Masaüstünde çok sütunlu düzen",
+      "previewDesktopDescription": "Kenar çubuğu ve canlı tanılamalı geniş ızgara",
+      "breakpointCheckTitle": "Kırılma noktasını kontrol etme",
+      "breakpointCheckDescription": "CSS medya sorgusunu kaydedin. DevTools’u açmadan mobil, tablet ve masaüstü görünümlerinin güncellenmesini izleyin.",
+      "breakpointCheckCategory": "CSS · Düzen ayarı",
+      "releaseCheckTitle": "Yayın öncesi kontrol",
+      "releaseCheckDescription": "Ödeme akışını veya kayıt formunu bir kez gözden geçirin. Alanların görünümünü üç ekran genişliğinde aynı anda kontrol edin.",
+      "releaseCheckCategory": "Yayın öncesi · Formlar",
+      "designCheckTitle": "Tasarım ve geliştirme kontrolü",
+      "designCheckDescription": "Dışa aktarılan tasarımın kırılma noktalarını ayırıcıyı kullanarak canlı sayfayla karşılaştırın.",
+      "designCheckCategory": "Tasarım · Ölçü kontrolü",
+      "localCheckTitle": "Localhost uygulamasını test etme",
+      "localCheckDescription": "localhost:3000, Vite geliştirme sunucuları, Next.js, Rails veya Docker kapsayıcılarıyla çalışır.",
+      "localCheckCategory": "Localhost · Geliştirme sunucusu",
+      "clientCheckTitle": "Müşteri incelemesi ve sunum",
+      "clientCheckDescription": "Sitenin farklı ekran genişliklerindeki görünümünü müşterinize göstermek için tüm çalışma alanını tek görsel olarak kaydedin.",
+      "clientCheckCategory": "Dışa aktarma · Müşteri teslimi",
+      "supportedBrowsers": "Chrome, Edge, Brave, Arc, Opera ve Mozilla Firefox’ta çalışır.",
+      "manualInstallIntro": "Çevrimdışı kurulum veya geliştirici paketini elle yüklemek için doğrulanmış arşivleri indirin.",
+      "storesAutomaticUpdates": "Chrome Web Store veya Firefox Eklentileri üzerinden kurduğunuzda güncellemeler otomatik yüklenir."
+    });
+    Object.assign(translations.no, {
+      "installArchives": "Last ned og pakk ut <code>viewgrid-1.1.0-chromium.zip</code> eller <code>viewgrid-1.1.0-firefox.zip</code> fra <a href=\"https://github.com/sinansarikaya/viewgrid/releases\">GitHub-utgivelser</a>.",
+      "installChromium": "Åpne <code>chrome://extensions</code> i Chrome, Brave eller Edge, aktiver utviklermodus og velg <em>Last inn upakket</em>.",
+      "installFirefox": "Åpne <code>about:debugging#/runtime/this-firefox</code> i Firefox og velg <em>Last inn midlertidig tillegg …</em>.",
+      "storeAvailability": "Tilgjengelig i Chrome Nettmarked og Firefox-utvidelser · Gratis og åpen kildekode",
+      "installAvailability": "Offisielle nettleserbutikker · Ingen telemetri"
+    });
+    Object.assign(translations.no, {
+      "skipMainContent": "Hopp til hovedinnholdet",
+      "simulatePreview": "Simuler",
+      "syncProgress": "Synkronisert rulleposisjon",
+      "previewMobileTitle": "Én kolonne på mobil",
+      "previewMobileDescription": "Fleksibel kolonne i full bredde",
+      "previewTabletTitle": "To kolonner på nettbrett",
+      "previewTabletDescription": "Mer horisontal plass",
+      "previewDesktopTitle": "Flere kolonner på datamaskin",
+      "previewDesktopDescription": "Bredt rutenett med sidefelt og løpende diagnostikk",
+      "breakpointCheckTitle": "Kontroller et bruddpunkt",
+      "breakpointCheckDescription": "Lagre en CSS-mediespørring og se mobil-, nettbrett- og desktopvisningene oppdateres uten å åpne DevTools.",
+      "breakpointCheckCategory": "CSS · Justering av oppsett",
+      "releaseCheckTitle": "Kvalitetssikring før publisering",
+      "releaseCheckDescription": "Gå gjennom en betalingsflyt eller et registreringsskjema én gang. Kontroller feltenes utseende på tre skjermbredder samtidig.",
+      "releaseCheckCategory": "Før publisering · Skjemaer",
+      "designCheckTitle": "Overlevering fra design til utvikling",
+      "designCheckDescription": "Bruk skillet til å sammenligne bruddpunktene i et eksportert design med den publiserte siden.",
+      "designCheckCategory": "Design · Kontroll av spesifikasjon",
+      "localCheckTitle": "Test en localhost-app",
+      "localCheckDescription": "Støtter localhost:3000, Vite-utviklingsservere, Next.js, Rails og Docker-beholdere.",
+      "localCheckCategory": "Localhost · Utviklingsserver",
+      "clientCheckTitle": "Kundegjennomgang og demo",
+      "clientCheckDescription": "Ta ett skjermbilde av hele arbeidsområdet for å vise kunden nettstedet på flere skjermbredder.",
+      "clientCheckCategory": "Eksport · Kundeleveranse",
+      "supportedBrowsers": "Fungerer i Chrome, Edge, Brave, Arc, Opera og Mozilla Firefox.",
+      "manualInstallIntro": "Last ned de verifiserte arkivene for installasjon uten nett eller manuell innlasting av utviklerpakker.",
+      "storesAutomaticUpdates": "Installering fra Chrome Nettmarked eller Firefox-utvidelser gir automatiske oppdateringer."
+    });
 
     let currentLang = detectLanguage();
 
@@ -3690,7 +3799,9 @@
     let targetScrollProgress = 0;
     let activeLeader = 'slider';
     let leaderHighlightTimer = null;
+    let scrollFrame = null;
     const MAX_PAGE_SCROLL = 800 - 320; // 480px
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
     const frameOffsets = {
       phone: 0,
@@ -3734,6 +3845,7 @@
       }
 
       highlightLeaderBriefly(sourceLeader);
+      if (scrollFrame === null) scrollFrame = requestAnimationFrame(scrollEngineLoop);
     }
 
     function onDriveScroll(prog) {
@@ -3758,7 +3870,7 @@
         onPlaygroundUrlChange(inp.value);
         // Animate a quick pulse on the miniature frames
         const stage = document.getElementById('sync-stage-grid');
-        if (stage) {
+        if (stage && !reducedMotion.matches) {
           stage.style.transition = 'transform 0.25s ease';
           stage.style.transform = 'scale(1.02)';
           setTimeout(() => { stage.style.transform = 'scale(1)'; }, 250);
@@ -3769,13 +3881,15 @@
     // Physics update loop in requestAnimationFrame: leader tracks immediately, followers ease
     function scrollEngineLoop() {
       const targetPx = targetScrollProgress * MAX_PAGE_SCROLL;
+      let needsFrame = false;
 
       ['phone', 'tablet', 'desktop'].forEach(id => {
-        if (id === activeLeader) {
+        if (reducedMotion.matches || id === activeLeader || Math.abs(targetPx - frameOffsets[id]) < 0.5) {
           frameOffsets[id] = targetPx;
         } else {
           const easing = (activeLeader === 'slider') ? 0.22 : 0.16;
           frameOffsets[id] += (targetPx - frameOffsets[id]) * easing;
+          needsFrame = true;
         }
       });
 
@@ -3783,9 +3897,8 @@
       if (pageTablet) pageTablet.style.transform = `translateY(-${Math.round(frameOffsets.tablet)}px)`;
       if (pageDesktop) pageDesktop.style.transform = `translateY(-${Math.round(frameOffsets.desktop)}px)`;
 
-      requestAnimationFrame(scrollEngineLoop);
+      scrollFrame = needsFrame ? requestAnimationFrame(scrollEngineLoop) : null;
     }
-    requestAnimationFrame(scrollEngineLoop);
 
     // Attach wheel and touch/drag listeners to each frame so it becomes the leader
     function setupFrameLeaderScroll(frameId) {
@@ -4198,24 +4311,33 @@
       const canvas = document.getElementById('hero-dot-canvas');
       if (!canvas) return;
       const ctx = canvas.getContext('2d');
+      if (!ctx) return;
       let width = canvas.width = canvas.offsetWidth;
       let height = canvas.height = canvas.offsetHeight;
       let mouseX = -1000;
       let mouseY = -1000;
+      let frame = null;
+
+      function queueDraw() {
+        if (frame === null) frame = requestAnimationFrame(drawDots);
+      }
 
       window.addEventListener('resize', () => {
-        if (!canvas) return;
         width = canvas.width = canvas.offsetWidth;
         height = canvas.height = canvas.offsetHeight;
+        queueDraw();
       });
 
       window.addEventListener('mousemove', (e) => {
+        if (reducedMotion.matches) return;
         const rect = canvas.getBoundingClientRect();
         mouseX = e.clientX - rect.left;
         mouseY = e.clientY - rect.top;
+        queueDraw();
       });
 
       function drawDots() {
+        frame = null;
         ctx.clearRect(0, 0, width, height);
         const gap = 34;
         const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
@@ -4241,9 +4363,14 @@
             ctx.fill();
           }
         }
-        requestAnimationFrame(drawDots);
       }
-      requestAnimationFrame(drawDots);
+      new MutationObserver(queueDraw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+      reducedMotion.addEventListener('change', () => {
+        mouseX = -1000;
+        mouseY = -1000;
+        queueDraw();
+      });
+      queueDraw();
     }
 
     /* -------------------------------------------------------------
@@ -4298,7 +4425,7 @@
       const lbCap = document.getElementById('lightbox-caption');
       if (modal && lbImg) {
         lbImg.src = '/screenshots/hero.png';
-        if (lbCap) lbCap.innerText = 'ViewGrid Workspace — Live Preview';
+        if (lbCap) lbCap.innerText = 'ViewGrid Workspace - Live Preview';
         modal.classList.add('active');
       }
     }

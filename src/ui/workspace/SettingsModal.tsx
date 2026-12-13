@@ -4,6 +4,8 @@ import { Button } from '../common/Button';
 import s from './SettingsModal.module.css';
 import { useStore, DEFAULT_SHORTCUTS } from './store';
 import { b } from '../../platform/browser';
+import { isFirefoxWorkspace, siteDataRemoval } from '../../core/security/preview';
+import { settingsText } from './settings-i18n';
 
 function formatEventKeyCombo(e: React.KeyboardEvent): string {
   const parts: string[] = [];
@@ -24,6 +26,18 @@ function formatEventKeyCombo(e: React.KeyboardEvent): string {
 export function SettingsModal() {
   const st = useStore();
   const [recordingAction, setRecordingAction] = useState<string | null>(null);
+  const [confirmClear, setConfirmClear] = useState(false);
+  const [clearing, setClearing] = useState(false);
+  const c = settingsText(st.language);
+  const removal = siteDataRemoval([st.model.url, ...st.model.viewports.map((v) => v.url)], isFirefoxWorkspace(location.href));
+  const hosts = removal ? removal.hosts.join(', ') : '';
+
+  // Some browsers never focus a clicked button, so blur alone cannot disarm the confirm step.
+  useEffect(() => {
+    if (!confirmClear) return;
+    const timer = window.setTimeout(() => setConfirmClear(false), 4000);
+    return () => window.clearTimeout(timer);
+  }, [confirmClear]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -49,45 +63,45 @@ export function SettingsModal() {
     if (combo) {
       st.setShortcut(actionKey, combo);
       setRecordingAction(null);
-      st.showToast(`Kısayol güncellendi: ${combo}`);
+      st.showToast(c.shortcutUpdated(combo));
     }
   };
 
-  const handleClearAllData = async () => {
+  const handleClearSiteData = async () => {
+    if (!removal) return;
+    if (!confirmClear) {
+      setConfirmClear(true);
+      return;
+    }
+    setConfirmClear(false);
+    setClearing(true);
     try {
-      if ((b as any).browsingData?.removeCache) {
-        await (b as any).browsingData.removeCache({ since: 0 });
-      }
-      st.showToast('Önbellek ve yerel depolama başarıyla temizlendi');
+      if (!b.browsingData) throw new Error('browsingData unavailable');
+      await b.browsingData.remove(removal.options, removal.dataToRemove);
+      st.reloadAllFrames();
+      st.showToast(c.clearDone);
     } catch {
-      st.showToast('Önbellek temizlendi');
+      st.showToast(c.clearFailed);
+    } finally {
+      setClearing(false);
     }
   };
 
-  const shortcutList = [
-    { key: 'openWorkspace', label: 'ViewGrid Çalışma Alanını Aç' },
-    { key: 'reloadAll', label: 'Tüm Görünümleri Yenile' },
-    { key: 'hardReload', label: 'Önbelleği Atla & Zorla Yenile (Bypass Cache)' },
-    { key: 'addDevice', label: 'Yeni Cihaz Ekle Menüsü' },
-    { key: 'focusMode', label: 'Odak Modu (Tek Cihaza Kilitlen)' },
-    { key: 'toggleFrames', label: 'Cihaz Çerçevelerini Aç / Kapat' },
-    { key: 'shotFocused', label: 'Seçili Cihazın Ekran Görüntüsünü Al' },
-    { key: 'shotAll', label: 'Tüm Cihazların Ekran Görüntülerini Al' },
-    { key: 'compare', label: 'Görsel Karşılaştırma / Split Diff' },
-  ];
+  const shortcutKeys = ['openWorkspace', 'reloadAll', 'hardReload', 'addDevice', 'focusMode', 'toggleFrames', 'shotFocused', 'shotAll', 'compare'];
 
   return (
     <div className={s.overlay} onClick={() => st.setSettingsOpen(false)}>
-      <div className={s.modal} onClick={(e) => e.stopPropagation()}>
+      <div className={s.modal} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="vg-settings-title">
         <div className={s.header}>
           <div className={s.headerTitle}>
             <Icon name="settings" />
-            <span>ViewGrid Ayarları</span>
+            <span id="vg-settings-title">{c.title}</span>
           </div>
           <Button
             className={s.closeBtn}
             onClick={() => st.setSettingsOpen(false)}
-            title="Kapat (Esc)"
+            title={c.close}
+            aria-label={c.close}
           >
             <Icon name="close" />
           </Button>
@@ -98,27 +112,28 @@ export function SettingsModal() {
           <div className={s.section}>
             <div className={s.sectionTitle}>
               <Icon name="keyboard" />
-              <span>Kısayol Tuşları</span>
+              <span>{c.shortcuts}</span>
             </div>
             <div className={s.sectionDesc}>
-              Değiştirmek istediğiniz kısayolun kutucuğuna tıklayın ve yeni tuş kombinasyonuna basın.
+              {c.shortcutsHint}
             </div>
 
             <div className={s.shortcutGrid}>
-              {shortcutList.map(({ key, label }) => {
+              {shortcutKeys.map((key) => {
                 const isRecording = recordingAction === key;
                 const combo = st.shortcuts[key] || DEFAULT_SHORTCUTS[key] || '—';
 
                 return (
                   <React.Fragment key={key}>
-                    <span className={s.shortcutLabel}>{label}</span>
+                    <span className={s.shortcutLabel}>{c.actions[key]}</span>
                     <Button
                       className={`${s.shortcutKeyBtn} ${isRecording ? s.recording : ''}`}
                       onClick={() => setRecordingAction(isRecording ? null : key)}
                       onKeyDown={(e) => isRecording && handleRecordKey(e, key)}
-                      title={isRecording ? 'Yeni tuşa basın (Vazgeçmek için Esc)' : 'Değiştirmek için tıkla'}
+                      title={isRecording ? c.recordTitle : c.editTitle}
+                      aria-label={`${c.actions[key]}: ${combo}`}
                     >
-                      {isRecording ? 'Tuşa basın...' : combo}
+                      {isRecording ? c.pressKeys : combo}
                     </Button>
                   </React.Fragment>
                 );
@@ -130,10 +145,10 @@ export function SettingsModal() {
                 className={s.actionBtn}
                 onClick={() => {
                   st.resetShortcuts();
-                  st.showToast('Tüm kısayollar varsayılana sıfırlandı');
+                  st.showToast(c.shortcutsReset);
                 }}
               >
-                Kısayolları Varsayılana Sıfırla
+                {c.resetShortcuts}
               </Button>
             </div>
           </div>
@@ -142,20 +157,21 @@ export function SettingsModal() {
           <div className={s.section}>
             <div className={s.sectionTitle}>
               <Icon name="zap" />
-              <span>Önbellek & Ağ Davranışı</span>
+              <span>{c.network}</span>
             </div>
 
             <div className={s.settingRow}>
               <div className={s.settingInfo}>
-                <div className={s.settingTitle}>Her Açılışta Önbelleği Atla (Bypass Cache on Load)</div>
+                <div className={s.settingTitle}>{c.bypassTitle}</div>
                 <div className={s.settingDesc}>
-                  Etkinleştirildiğinde görünümler her zaman önbelleksiz (en taze sunucu haliyle) yüklenir.
+                  {c.bypassDesc}
                 </div>
               </div>
               <Button
                 className={`${s.toggle} ${st.bypassCacheOnLoad ? s.toggleActive : ''}`}
                 onClick={() => st.setBypassCacheOnLoad(!st.bypassCacheOnLoad)}
-                aria-label="Bypass Cache on Load"
+                aria-label={c.bypassTitle}
+                aria-pressed={st.bypassCacheOnLoad}
               >
                 <div className={s.toggleThumb} />
               </Button>
@@ -163,13 +179,19 @@ export function SettingsModal() {
 
             <div className={s.settingRow}>
               <div className={s.settingInfo}>
-                <div className={s.settingTitle}>Tüm Çerezleri ve Önbelleği Temizle</div>
+                <div className={s.settingTitle}>{c.clearTitle}</div>
                 <div className={s.settingDesc}>
-                  ViewGrid içindeki tüm test sayfalarının depolanan oturum ve önbellek verilerini sıfırlar.
+                  {removal ? c.clearDesc(hosts) : c.clearNoSite}
                 </div>
               </div>
-              <Button className={`${s.actionBtn} ${s.dangerBtn}`} onClick={handleClearAllData}>
-                <Icon name="trash" /> Verileri Temizle
+              <Button
+                className={`${s.actionBtn} ${s.dangerBtn}`}
+                onClick={handleClearSiteData}
+                onBlur={() => setConfirmClear(false)}
+                disabled={!removal || clearing}
+                aria-busy={clearing}
+              >
+                <Icon name="trash" /> {confirmClear ? c.clearConfirm : c.clearBtn}
               </Button>
             </div>
           </div>
@@ -178,20 +200,21 @@ export function SettingsModal() {
           <div className={s.section}>
             <div className={s.sectionTitle}>
               <Icon name="palette" />
-              <span>Görünüm & Cihaz Tercihleri</span>
+              <span>{c.appearance}</span>
             </div>
 
             <div className={s.settingRow}>
               <div className={s.settingInfo}>
-                <div className={s.settingTitle}>Gerçek Donanım Çerçeveleri (Device Hardware Frames)</div>
+                <div className={s.settingTitle}>{c.framesTitle}</div>
                 <div className={s.settingDesc}>
-                  iPhone, iPad ve MacBook modelleri için titanyum/alüminyum donanım çerçeveleri gösterilsin.
+                  {c.framesDesc}
                 </div>
               </div>
               <Button
                 className={`${s.toggle} ${st.model.frames ? s.toggleActive : ''}`}
                 onClick={() => st.toggleFrames()}
-                aria-label="Toggle device frames"
+                aria-label={c.framesTitle}
+                aria-pressed={st.model.frames}
               >
                 <div className={s.toggleThumb} />
               </Button>
@@ -199,15 +222,16 @@ export function SettingsModal() {
 
             <div className={s.settingRow}>
               <div className={s.settingInfo}>
-                <div className={s.settingTitle}>Dokunmatik İmleç Simülasyonu (Touch Cursor)</div>
+                <div className={s.settingTitle}>{c.touchTitle}</div>
                 <div className={s.settingDesc}>
-                  Mobil cihaz ekranlarında dokunmatik parmak noktasını görselleştirir.
+                  {c.touchDesc}
                 </div>
               </div>
               <Button
                 className={`${s.toggle} ${st.model.touchCursor ? s.toggleActive : ''}`}
                 onClick={() => st.toggleTouchCursor()}
-                aria-label="Toggle touch cursor"
+                aria-label={c.touchTitle}
+                aria-pressed={st.model.touchCursor}
               >
                 <div className={s.toggleThumb} />
               </Button>
@@ -217,7 +241,7 @@ export function SettingsModal() {
 
         <div className={s.footer}>
           <Button className={s.actionBtn} onClick={() => st.setSettingsOpen(false)}>
-            Tamam
+            {c.done}
           </Button>
         </div>
       </div>

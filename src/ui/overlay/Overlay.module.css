@@ -1,0 +1,142 @@
+/*
+ * The document is transparent: only the toolbar and the device itself are visible on top of the page.
+ * A frame whose color scheme differs from its embedding element gets an opaque backdrop, so the root
+ * uses the same "normal" scheme as the host's iframe element. Controls keep their own dark styling.
+ */
+:global(:root) {
+  color-scheme: normal;
+}
+:global(html),
+:global(body),
+:global(#root) {
+  width: max-content;
+  height: max-content;
+  min-width: 0;
+  overflow: hidden;
+  background: transparent;
+}
+
+.shell {
+  /* The column is as wide as the device: controls wrap instead of widening the frame, so no transparent
+     strip beside the device blocks clicks on the page underneath. */
+  display: inline-grid;
+  grid-template-columns: min-content;
+  justify-items: center;
+  gap: 6px;
+  padding: 4px;
+  background: transparent;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  gap: 4px;
+  padding: 4px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  user-select: none;
+}
+
+.grip {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 36px;
+  border-radius: var(--radius);
+  color: var(--text-dim);
+  cursor: grab;
+  touch-action: none;
+}
+.grip:active { cursor: grabbing; }
+.grip:hover { color: var(--text); background: var(--chip-bg); }
+.grip:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.select {
+  width: 150px;
+  text-overflow: ellipsis;
+}
+
+.scale {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.scaleValue {
+  min-width: 40px;
+  text-align: center;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-dim);
+}
+
+.active {
+  color: var(--accent);
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+}
+
+.menu {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  gap: 6px;
+  padding: 6px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+
+.status {
+  margin: 0;
+  box-sizing: border-box;
+  width: 100%;
+  font-size: 12px;
+  color: var(--text);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.status:empty { display: none; }
+.status:not(:empty) {
+  padding: 4px 10px;
+  background: var(--panel);
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius);
+}
+
+.stage {
+  /* Only the device's own frame is drawn; a soft shadow would be clipped by the frame box. */
+  display: flex;
+  justify-content: center;
+}
+/* The device frame's drop shadow spreads beyond the frame box and would show as a clipped rectangle. */
+.stage > * {
+  filter: none !important;
+}
+
+.screen {
+  position: relative;
+  width: calc(var(--vg-w) * 1px);
+  height: calc(var(--vg-h) * 1px);
+  overflow: hidden;
+  background: #fff;
+  border-radius: inherit;
+}
+
+.preview {
+  display: block;
+  width: calc(var(--vg-lw) * 1px);
+  height: calc(var(--vg-lh) * 1px);
+  border: 0;
+  background: #fff;
+  transform: scale(var(--vg-scale));
+  transform-origin: top left;
+}

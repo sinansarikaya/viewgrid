@@ -7,6 +7,7 @@
 import { b } from '../../platform/browser';
 import type { SyncEnvelope, Issue } from '../../core/types';
 import { cropRectInImage, imageScale, captureFileName } from '../../core/capture/crop';
+import { createCaptureGate } from '../../core/capture/gate';
 import type { Rect } from '../../core/types';
 
 let workspaceTabId: number | undefined;
@@ -42,8 +43,23 @@ export function requestScan(scanId: string, target: string[], touchViewportIds: 
   return workspaceMessage({ type: 'vg/scan-run', scanId, target, touchViewportIds }) as Promise<{ ok: boolean; reached?: string[] }>;
 }
 
+// full-page and tiled captures call this in a loop; stay under the browser's 2-per-second limit
+const captureGate = createCaptureGate(550);
+const CAPTURE_TIMEOUT_MS = 10_000;
+
+/** A capture that never answers (hung or minimized window) must not hold the gate and the pinned frame forever. */
+function captureMessage(format: 'png' | 'jpeg', quality: number): Promise<unknown> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('Capture timed out. Please retry.')), CAPTURE_TIMEOUT_MS);
+    workspaceMessage({ type: 'vg/capture', format, quality }).then(
+      (value) => { clearTimeout(timer); resolve(value); },
+      (error: unknown) => { clearTimeout(timer); reject(error); },
+    );
+  });
+}
+
 export async function requestCapture(format: 'png' | 'jpeg' = 'png', quality = 92): Promise<string> {
-  const res = (await workspaceMessage({ type: 'vg/capture', format, quality })) as {
+  const res = (await captureGate(() => captureMessage(format, quality))) as {
     ok: boolean;
     dataUrl?: string;
     error?: string;
@@ -112,10 +128,37 @@ export async function cropToBlob(dataUrl: string, cssRect: Rect, format: 'png' |
   ctx.drawImage(img, crop.x, crop.y, crop.width, crop.height, 0, 0, crop.width, crop.height);
   return new Promise((resolve, reject) => {
     canvas.toBlob(
-      (blob) => (blob ? resolve(blob) : reject(new Error('encode failed'))),
+      (blob) => (blob?.size ? resolve(blob) : reject(new Error('encode failed'))),
       format === 'png' ? 'image/png' : 'image/jpeg',
       quality,
     );
+  });
+}
+
+/** Crops a capture to RGBA pixels, optionally scaled to a shared size so two crops can be compared. */
+export async function cropToImageData(dataUrl: string, cssRect: Rect, target?: { width: number; height: number }): Promise<ImageData> {
+  const img = await loadImage(dataUrl);
+  const scale = imageScale(img.naturalWidth, window.innerWidth);
+  const crop = cropRectInImage(img.naturalWidth, img.naturalHeight, cssRect, scale);
+  if (!crop) throw new Error('viewport is not in the visible capture area');
+  const expectedW = Math.round(cssRect.width * scale), expectedH = Math.round(cssRect.height * scale);
+  if (Math.abs(crop.width - expectedW) > 1 || Math.abs(crop.height - expectedH) > 1) throw new Error('Capture is clipped. Fit the viewport on screen and retry.');
+  const width = target?.width ?? crop.width, height = target?.height ?? crop.height;
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+  ctx.drawImage(img, crop.x, crop.y, crop.width, crop.height, 0, 0, width, height);
+  return ctx.getImageData(0, 0, width, height);
+}
+
+export function imageDataToBlob(data: { width: number; height: number; rgba: Uint8ClampedArray }): Promise<Blob> {
+  const canvas = document.createElement('canvas');
+  canvas.width = data.width;
+  canvas.height = data.height;
+  canvas.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(data.rgba), data.width, data.height), 0, 0);
+  return new Promise((resolve, reject) => {
+    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('encode failed'))), 'image/png');
   });
 }
 

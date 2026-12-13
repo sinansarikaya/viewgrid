@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useStore } from '../../src/ui/workspace/store';
+import { b } from '../../src/platform/browser';
 import { defaultWorkspace } from '../../src/core/workspace/serialize';
 import { BUILTIN_DEVICES } from '../../src/core/devices/builtin';
 
@@ -48,4 +49,15 @@ describe('device selection preferences', () => {
     expect(useStore.getState().deviceGroups.valid).toEqual(['a']);
     expect(Object.keys(useStore.getState().deviceGroups)).not.toContain('');
   });
+});
+
+it('reports a rejected workspace save without claiming success', async () => {
+  useStore.setState({ language: 'en', toast: null });
+  vi.mocked(b.storage!.local.set).mockRejectedValueOnce(new Error('Quota exceeded'));
+  await useStore.getState().saveAs('Release checks');
+  expect(useStore.getState().toast).toBe('ViewGrid could not save changes to browser storage.');
+  expect(useStore.getState().savedWorkspaces['Release checks']).toBeDefined();
+
+  await useStore.getState().saveAs('Release checks');
+  expect(useStore.getState().toast).toBe('Saved "Release checks"');
 });

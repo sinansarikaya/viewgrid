@@ -29,6 +29,8 @@ import { getAnalysisTranslation, getGeoRecommendationText, LOCAL_ANALYSIS_COPY }
 import { localAuditDescription, localAuditWording } from '../../core/analysis/local-engine';
 import { summarizeAnalysis } from '../../core/analysis/summary';
 import s from './AnalysisPanel.module.css';
+import { Select } from '../common/Select';
+import { TextInput } from '../common/TextInput';
 
 export interface AnalysisPanelProps {
   section: 'performance' | 'seo' | 'reports' | 'geo';
@@ -294,7 +296,7 @@ export function AnalysisPanel({ section: initialSection, onClose, onCaptureViewp
   const getManifestVersion = (): string | null => {
     try {
       const manifest = b.runtime.getManifest();
-      return (manifest as any)?.version || null;
+      return manifest?.version || null;
     } catch {
       return null;
     }
@@ -602,7 +604,7 @@ export function AnalysisPanel({ section: initialSection, onClose, onCaptureViewp
       <Modal isOpen={isOpen && !confirmClearOpen} onClose={onClose} title={t.title} size="wide" fixedHeight>
         <div className={s.container}>
           {/* Navigation tabs */}
-          <nav className={s.tabNav} aria-label="Analysis Tabs">
+          <nav className={s.tabNav} aria-label={lang === 'tr' ? 'Analiz sekmeleri' : lang === 'no' ? 'Analysefaner' : 'Analysis tabs'}>
             <Button
               variant={activeTab === 'performance' ? 'primary' : 'default'}
               onClick={() => setActiveTab('performance')}
@@ -648,7 +650,7 @@ export function AnalysisPanel({ section: initialSection, onClose, onCaptureViewp
           {/* Input & Runner form */}
           <div className={s.formBar}>
             <div className={s.inputRow}>
-              <input
+              <TextInput
                 type="url"
                 className={s.urlInput}
                 value={targetUrl}
@@ -662,9 +664,9 @@ export function AnalysisPanel({ section: initialSection, onClose, onCaptureViewp
                 }}
                 placeholder={t.urlPlaceholder}
                 disabled={isRunning || isCapturing}
-                aria-label="Target URL"
+                aria-label={lang === 'tr' ? 'Hedef URL' : lang === 'no' ? 'Mål-URL' : 'Target URL'}
               />
-              <select
+              <Select
                 className={s.profileSelect}
                 value={profileSelection}
                 onChange={(e) => {
@@ -676,12 +678,12 @@ export function AnalysisPanel({ section: initialSection, onClose, onCaptureViewp
                   setScreenshot(null);
                 }}
                 disabled={isRunning || isCapturing}
-                aria-label="Target Profile"
+                aria-label={lang === 'tr' ? 'Hedef profil' : lang === 'no' ? 'Målprofil' : 'Target profile'}
               >
                 <option value="mobile">{t.profileMobile}</option>
                 <option value="desktop">{t.profileDesktop}</option>
                 <option value="both">{t.profileBoth}</option>
-              </select>
+              </Select>
               {isRunning ? (
                 <Button variant="danger" onClick={handleCancelAnalysis} disabled={isSavingHistory}>
                   {t.cancelAnalysis}
@@ -1255,23 +1257,23 @@ export function AnalysisPanel({ section: initialSection, onClose, onCaptureViewp
                       </div>
                     )}
                     <div className={s.filterBar}>
-                      <select
+                      <Select
                         className={s.filterSelect}
                         value={auditFilterCategory}
                         onChange={(e) => setAuditFilterCategory(e.target.value)}
-                        aria-label="Audit Category"
+                        aria-label={lang === 'tr' ? 'Kontrol kategorisi' : lang === 'no' ? 'Kontrollkategori' : 'Check category'}
                       >
                         <option value="all">{t.categoryAll}</option>
                         <option value="seo">{t.categorySeo}</option>
                         <option value="accessibility">{t.categoryA11y}</option>
 
-                      </select>
+                      </Select>
 
-                      <select
+                      <Select
                         className={s.filterSelect}
                         value={auditFilterStatus}
                         onChange={(e) => setAuditFilterStatus(e.target.value)}
-                        aria-label="Audit Status"
+                        aria-label={lang === 'tr' ? 'Kontrol durumu' : lang === 'no' ? 'Kontrollstatus' : 'Check status'}
                       >
                         <option value="all">{t.filterAll}</option>
                         <option value="passed">{t.filterPassed}</option>
@@ -1279,20 +1281,20 @@ export function AnalysisPanel({ section: initialSection, onClose, onCaptureViewp
                         <option value="informative">{t.filterInformative}</option>
                         <option value="manual">{t.filterManual}</option>
                         <option value="unknown">{reportCopy.unknown}</option>
-                      </select>
+                      </Select>
 
-                      <select
+                      <Select
                         className={s.filterSelect}
                         value={auditFilterSeverity}
                         onChange={(e) => setAuditFilterSeverity(e.target.value)}
-                        aria-label="Audit Severity"
+                        aria-label={lang === 'tr' ? 'Önem düzeyi' : lang === 'no' ? 'Alvorlighetsgrad' : 'Severity'}
                       >
                         <option value="all">{t.severityAll}</option>
                         <option value="high">{t.severityHigh}</option>
                         <option value="medium">{t.severityMedium}</option>
                         <option value="low">{t.severityLow}</option>
                         <option value="informational">{t.severityInfo}</option>
-                      </select>
+                      </Select>
                     </div>
 
                     <p className={s.profileMetaBlock}>
@@ -1591,7 +1593,7 @@ export function AnalysisPanel({ section: initialSection, onClose, onCaptureViewp
                     <div className={s.inputRowSpaced}>
                       <label className={s.profileMeta}>
                         {t.compareSelectBefore}
-                        <select
+                        <Select
                           className={s.filterSelectIndented}
                           value={beforeId}
                           onChange={(e) => setBeforeId(e.target.value)}
@@ -1601,12 +1603,12 @@ export function AnalysisPanel({ section: initialSection, onClose, onCaptureViewp
                               {entry.batch.requestedUrl} ({new Date(entry.createdAt).toLocaleTimeString(lang === 'no' ? 'nb-NO' : lang === 'tr' ? 'tr-TR' : 'en-US')})
                             </option>
                           ))}
-                        </select>
+                        </Select>
                       </label>
 
                       <label className={s.profileMeta}>
                         {t.compareSelectAfter}
-                        <select
+                        <Select
                           className={s.filterSelectIndented}
                           value={afterId}
                           onChange={(e) => setAfterId(e.target.value)}
@@ -1616,7 +1618,7 @@ export function AnalysisPanel({ section: initialSection, onClose, onCaptureViewp
                               {entry.batch.requestedUrl} ({new Date(entry.createdAt).toLocaleTimeString(lang === 'no' ? 'nb-NO' : lang === 'tr' ? 'tr-TR' : 'en-US')})
                             </option>
                           ))}
-                        </select>
+                        </Select>
                       </label>
 
                       <Button

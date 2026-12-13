@@ -1,6 +1,11 @@
+import { config } from 'zod';
 import { b } from '../platform/browser';
 import { collectLocalAnalysis } from './local-analysis';
 import { localAnalysisRequestSchema, localAnalysisUrlSchema } from '../lib/validation/local-analysis';
+
+// Zod's JIT builds validators with `new Function`, which AMO flags and strict page CSPs block.
+// This bundle is the only one that runs in page context, so only it disables JIT.
+config({ jitless: true });
 
 const installed = globalThis as typeof globalThis & { __viewgridLocalAnalysis?: boolean; __viewgridAgentInstalled?: boolean };
 // Only a registered ViewGrid preview receives this on-demand packaged bundle.
@@ -8,7 +13,8 @@ if (installed.__viewgridAgentInstalled && !installed.__viewgridLocalAnalysis && 
   installed.__viewgridLocalAnalysis = true;
   let active: { jobId: string; controller: AbortController } | null = null;
   b.runtime.onMessage.addListener((message, sender) => {
-    const runtime = (globalThis as any).browser?.runtime ?? (globalThis as any).chrome?.runtime;
+    const api = globalThis as typeof globalThis & { browser?: { runtime?: { id?: string } }; chrome?: { runtime?: { id?: string } } };
+    const runtime = api.browser?.runtime ?? api.chrome?.runtime;
     if (sender.id !== runtime?.id) return;
     if (message?.type === 'vg/local-analysis-ping') return Promise.resolve({ ok: true });
     if (typeof message?.jobId !== 'string' || message.jobId.length > 200) return;

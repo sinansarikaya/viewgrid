@@ -1,4 +1,5 @@
 node_modules/
+dist/
 website/dist/
 .web-ext-artifacts/
 *.log
@@ -8,15 +9,33 @@ __pycache__/
 *.pyc
 .npm/
 .config/
+.env
+.env.*
+!.env.example
 release/
 scratch/
 .agents/
+.codex/
+.ai-team/
+.ai-team-worker/
+.playwright-mcp/
 
-# AI Rules & Audit Files (GitHub'a gönderilmez)
+# AI Rules, Notes & Audit Files (GitHub'a gönderilmez)
 ai-rules.md
 .ai-rules/
 rules/
 AGENTS.md
+TASKS.md
+output/
+docs/TEAM_HANDOFF.md
+docs/UI_REDESIGN_CHECKLIST.md
+docs/CHROME_RETENTION_RESEARCH_2026-10-21.md
+docs/ANALYSIS_MODAL_REVIEW.md
+docs/LOCAL_ANALYSIS_VALIDATION.md
+docs/REPORT_UX_VALIDATION.md
+docs/RELEASE_READINESS_1.0.3.md
+docs/VIEWGRID_PRODUCT_GROWTH_AUDIT.md
+docs/MOBILE_VIEW_GAP_ANALYSIS.md
 *.md.audit
 audits/
 prompts/

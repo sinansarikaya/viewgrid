@@ -4,6 +4,8 @@ export interface DevicePickerTranslations {
   phones: string;
   tablets: string;
   laptops: string;
+  watches: string;
+  tvs: string;
   desktops: string;
   custom: string;
   favorites: string;
@@ -38,6 +40,8 @@ export interface DevicePickerTranslations {
   // Verification labels & tooltips
   verifDescriptor: string;
   verifDescriptorTooltip: string;
+  verifVendor: string;
+  verifVendorTooltip: string;
   verifLayoutPreset: string;
   verifLayoutPresetTooltip: string;
   verifUnverified: string;
@@ -64,6 +68,8 @@ export const DEVICE_PICKER_I18N: Record<'tr' | 'en' | 'no', DevicePickerTranslat
     phones: 'Telefonlar',
     tablets: 'Tabletler',
     laptops: 'Dizüstü',
+    watches: 'Saat',
+    tvs: 'TV / Geniş Ekran',
     desktops: 'Masaüstü',
     custom: 'Özel Cihaz',
     favorites: 'Favoriler',
@@ -97,6 +103,8 @@ export const DEVICE_PICKER_I18N: Record<'tr' | 'en' | 'no', DevicePickerTranslat
     provenanceDisclaimer: 'CSS mantıksal piksel çözünürlükleri kullanılır. Donanım veya tarayıcı motoru (örn. Safari) emülasyonu yapılmaz.',
     verifDescriptor: 'Doğrulanmış Ekran',
     verifDescriptorTooltip: 'Playwright aygıt tanımlayıcısı kaynaklı doğrulanmış CSS çözünürlüğü.',
+    verifVendor: 'Üretici Spesifikasyonu',
+    verifVendorTooltip: 'Apple Ekran Geometrisi tablosundan doğrulanmış CSS noktası boyutları.',
     verifLayoutPreset: 'Düzen Önayarı',
     verifLayoutPresetTooltip: 'Standart masaüstü / dizüstü web düzeni CSS kırılma noktası.',
     verifUnverified: 'Model Önayarı',
@@ -119,6 +127,8 @@ export const DEVICE_PICKER_I18N: Record<'tr' | 'en' | 'no', DevicePickerTranslat
     phones: 'Phones',
     tablets: 'Tablets',
     laptops: 'Laptops',
+    watches: 'Watches',
+    tvs: 'TV / Wide screen',
     desktops: 'Desktops',
     custom: 'Custom',
     favorites: 'Favorites',
@@ -152,6 +162,8 @@ export const DEVICE_PICKER_I18N: Record<'tr' | 'en' | 'no', DevicePickerTranslat
     provenanceDisclaimer: 'Uses CSS logical viewport pixels. This is not a hardware or browser engine emulation (e.g. Safari).',
     verifDescriptor: 'Verified Screen',
     verifDescriptorTooltip: 'Verified CSS dimensions sourced from Playwright device descriptors.',
+    verifVendor: 'Vendor Spec',
+    verifVendorTooltip: 'CSS point dimensions verified against Apple\'s Screen Geometry table.',
     verifLayoutPreset: 'Layout Preset',
     verifLayoutPresetTooltip: 'Standard responsive desktop / laptop CSS breakpoint viewport.',
     verifUnverified: 'Model Preset',
@@ -174,6 +186,8 @@ export const DEVICE_PICKER_I18N: Record<'tr' | 'en' | 'no', DevicePickerTranslat
     phones: 'Telefoner',
     tablets: 'Nettbrett',
     laptops: 'Bærbare',
+    watches: 'Klokker',
+    tvs: 'TV / Bredskjerm',
     desktops: 'Stasjonære',
     custom: 'Tilpasset',
     favorites: 'Favoritter',
@@ -207,6 +221,8 @@ export const DEVICE_PICKER_I18N: Record<'tr' | 'en' | 'no', DevicePickerTranslat
     provenanceDisclaimer: 'Bruker CSS logiske piksler. Dette er ikke en maskinvare- eller nettleseremulering (f.eks. Safari).',
     verifDescriptor: 'Verifisert skjerm',
     verifDescriptorTooltip: 'Verifiserte CSS-dimensjoner hentet fra Playwright enhetsbeskrivelser.',
+    verifVendor: 'Produsentspesifikasjon',
+    verifVendorTooltip: 'CSS-punktdimensjoner verifisert mot Apples tabell for skjermgeometri.',
     verifLayoutPreset: 'Oppsettforhåndsinnstilling',
     verifLayoutPresetTooltip: 'Standard responsivt CSS-brytningspunkt for skrivebord/bærbar.',
     verifUnverified: 'Modellforhåndsinnstilling',

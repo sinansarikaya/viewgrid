@@ -30,3 +30,13 @@
 
 code { overflow-wrap: anywhere; word-break: break-word; } .diff-stage-wrap { overflow: hidden; }
 h1, h2, h3, p, label, li { overflow-wrap: anywhere; }
+
+@media (max-width: 640px) {
+  .tour-tabs-bar { flex-wrap: wrap; }
+  .tour-tab-btn { white-space: normal; }
+  .horizontal-strip { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .usecase-card { min-width: 0; max-width: none; }
+}
+.error-page { margin: 0; color: #1d1915; background: #faf8f3; font: 1rem/1.6 system-ui, sans-serif; }
+.error-page main { max-width: 36rem; margin: 12vh auto; padding: 0 1.25rem; }
+.error-page a { color: #79402f; }

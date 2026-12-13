@@ -9,10 +9,11 @@
 import { build as viteBuild } from 'vite';
 import esbuild from 'esbuild';
 import fs from 'node:fs';
-import crypto from 'node:crypto';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildManifest } from './manifest.mjs';
+import { getBuildInfo } from './build-info.mjs';
 import { generateIcons } from './gen-icons.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -65,22 +66,20 @@ fs.writeFileSync(
 );
 
 // A stable source fingerprint distinguishes same-version corrected packages.
-const hash = crypto.createHash('sha256');
-function fingerprint(dir) {
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name, 'en'))) {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) fingerprint(full);
-    else { hash.update(path.relative(root, full)); hash.update(fs.readFileSync(full)); }
-  }
-}
-fingerprint(path.join(root, 'src'));
-for (const file of ['scripts/manifest.mjs', 'scripts/build.mjs', 'scripts/gen-icons.mjs', 'vite.ui.config.ts']) hash.update(fs.readFileSync(path.join(root, file)));
-hash.update(fs.readFileSync(path.join(root, 'package.json')));
-fs.writeFileSync(path.join(targetDir, 'build-info.json'), JSON.stringify({ version: buildManifest(target, iconFiles).version, build: hash.digest('hex').slice(0, 12) }, null, 2) + '\n');
+fs.writeFileSync(path.join(targetDir, 'build-info.json'), JSON.stringify(getBuildInfo(root), null, 2) + '\n');
+fs.copyFileSync(path.join(root, 'LICENSE'), path.join(targetDir, 'LICENSE'));
 fs.copyFileSync(path.join(root, 'THIRD_PARTY_NOTICES.md'), path.join(targetDir, 'THIRD_PARTY_NOTICES.md'));
-fs.mkdirSync(path.join(targetDir, 'licenses'), { recursive: true });
-fs.copyFileSync(path.join(root, 'node_modules/axe-core/LICENSE'), path.join(targetDir, 'licenses/axe-core-MPL-2.0.txt'));
-fs.copyFileSync(path.join(root, 'node_modules/axe-core/LICENSE-3RD-PARTY.txt'), path.join(targetDir, 'licenses/axe-core-THIRD-PARTY.txt'));
+const licenses = path.join(targetDir, 'licenses');
+fs.mkdirSync(licenses, { recursive: true });
+fs.copyFileSync(path.join(root, 'node_modules/axe-core/LICENSE'), path.join(licenses, 'axe-core-MPL-2.0.txt'));
+fs.copyFileSync(path.join(root, 'node_modules/axe-core/LICENSE-3RD-PARTY.txt'), path.join(licenses, 'axe-core-THIRD-PARTY.txt'));
+for (const dependency of ['react', 'react-dom', 'zustand', 'zod']) {
+  fs.copyFileSync(path.join(root, 'node_modules', dependency, 'LICENSE'), path.join(licenses, `${dependency}-MIT.txt`));
+}
+const require = createRequire(import.meta.url);
+const reactDomRequire = createRequire(require.resolve('react-dom/package.json'));
+const schedulerPackage = reactDomRequire.resolve('scheduler/package.json');
+fs.copyFileSync(path.join(path.dirname(schedulerPackage), 'LICENSE'), path.join(licenses, 'scheduler-MIT.txt'));
 
 // NOTE: each browser build lands exclusively in dist/<target>/.
 // Use --source-dir dist/firefox or dist/chromium explicitly.

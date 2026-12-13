@@ -1,0 +1,122 @@
+/*
+ * One look for every form control: size, padding, font, border, radius, colours and the hover, focus,
+ * disabled, invalid and placeholder states. Callers pass a class for layout (width, flex) only.
+ */
+.field {
+  box-sizing: border-box;
+  height: 32px;
+  min-height: 32px;
+  margin: 0;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--text);
+  background-color: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: none;
+  transition: border-color 150ms ease-out, box-shadow 150ms ease-out;
+}
+/*
+ * Width is layout, not look: zero specificity lets any caller class set it, whatever the stylesheet order.
+ * Text fields fill their container; drop-downs size to their content.
+ */
+:where(.field) { width: 100%; min-width: 0; }
+:where(.select) { width: auto; max-width: 100%; }
+
+.field::placeholder { color: var(--text-dim); opacity: 1; }
+.field:hover:not(:disabled) { border-color: var(--accent-border); }
+.field:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.field:disabled { opacity: 0.55; cursor: not-allowed; }
+.field[aria-invalid='true'] { border-color: var(--error); }
+.mono { font-family: var(--mono); }
+
+/* Number spinners differ per browser; hide them so every numeric field looks the same. */
+.field[type='number'] { appearance: textfield; -moz-appearance: textfield; font-variant-numeric: tabular-nums; }
+.field[type='number']::-webkit-inner-spin-button,
+.field[type='number']::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.field[type='search']::-webkit-search-decoration { -webkit-appearance: none; }
+
+.select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 28px;
+  cursor: pointer;
+  text-overflow: ellipsis;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 9px center;
+  background-size: 12px 12px;
+}
+.select:disabled { cursor: not-allowed; }
+.select option { background-color: var(--panel); color: var(--text); }
+
+:where(.slider) { width: 100%; min-width: 0; }
+.slider {
+  display: block;
+  height: 32px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.slider:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--radius-sm); }
+.slider:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.switch {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  width: 34px;
+  height: 20px;
+}
+.switchInput {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.switchInput:disabled { cursor: not-allowed; }
+.switchTrack {
+  position: relative;
+  box-sizing: border-box;
+  width: 34px;
+  height: 20px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+.switchTrack::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--text-dim);
+}
+.switchInput:checked + .switchTrack { background: var(--accent); border-color: var(--accent); }
+.switchInput:checked + .switchTrack::after { transform: translateX(14px); background: #ffffff; }
+.switchInput:focus-visible + .switchTrack { outline: 2px solid var(--accent); outline-offset: 2px; }
+.switchInput:disabled + .switchTrack { opacity: 0.55; }
+@media (prefers-reduced-motion: no-preference) {
+  .switchTrack,
+  .switchTrack::after { transition: transform 150ms ease-out, background-color 150ms ease-out, border-color 150ms ease-out; }
+}
+
+.fileInput {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

@@ -1,5 +1,5 @@
-import type { WorkspaceModel, ViewportState, SyncFlags, LayoutMode, AlignItemsMode, JustifyContentMode, Orientation, DeviceProfile } from '../types';
-import { DEFAULT_SYNC, MAX_VIEWPORTS } from '../types';
+import type { WorkspaceModel, ViewportState, SyncFlags, LayoutMode, AlignItemsMode, JustifyContentMode, Orientation, DeviceProfile, ViewportAppearance, CanvasViewState, GridConfiguration, InspectorViewState } from '../types';
+import { CANVAS_BACKGROUNDS, DEFAULT_SYNC, MAX_VIEWPORTS, DEFAULT_VIEWPORT_APPEARANCE, DEFAULT_CANVAS_VIEW, DEFAULT_GRID_CONFIGURATION, DEFAULT_INSPECTOR_VIEW } from '../types';
 import { validateDeviceProfile } from '../devices/schema';
 import { safeHttpUrl } from '../security/framing';
 import { clampZoom } from './layout';
@@ -11,6 +11,54 @@ export interface ParseResult {
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object';
+const finite = (v: unknown, fallback: number, min: number, max: number) => typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : fallback;
+
+function parseAppearance(value: unknown): ViewportAppearance | undefined {
+  if (!isObj(value)) return undefined;
+  return {
+    frame: typeof value.frame === 'boolean' ? value.frame : DEFAULT_VIEWPORT_APPEARANCE.frame,
+    showName: typeof value.showName === 'boolean' ? value.showName : DEFAULT_VIEWPORT_APPEARANCE.showName,
+    showViewport: typeof value.showViewport === 'boolean' ? value.showViewport : DEFAULT_VIEWPORT_APPEARANCE.showViewport,
+    toolbar: ['always', 'hover', 'hidden'].includes(String(value.toolbar)) ? value.toolbar as ViewportAppearance['toolbar'] : DEFAULT_VIEWPORT_APPEARANCE.toolbar,
+    shadow: typeof value.shadow === 'boolean' ? value.shadow : DEFAULT_VIEWPORT_APPEARANCE.shadow,
+  };
+}
+
+function parseCanvas(value: unknown): CanvasViewState {
+  const v = isObj(value) ? value : {};
+  const pan = isObj(v.pan) ? v.pan : {};
+  return {
+    zoom: finite(v.zoom, DEFAULT_CANVAS_VIEW.zoom, 0.1, 2),
+    pan: { x: finite(pan.x, 0, -100000, 100000), y: finite(pan.y, 0, -100000, 100000) },
+    autoFit: typeof v.autoFit === 'boolean' ? v.autoFit : DEFAULT_CANVAS_VIEW.autoFit,
+    rulers: typeof v.rulers === 'boolean' ? v.rulers : DEFAULT_CANVAS_VIEW.rulers,
+    snap: typeof v.snap === 'boolean' ? v.snap : DEFAULT_CANVAS_VIEW.snap,
+    spacing: Math.round(finite(v.spacing, DEFAULT_CANVAS_VIEW.spacing, 0, 160)),
+    dotted: typeof v.dotted === 'boolean' ? v.dotted : DEFAULT_CANVAS_VIEW.dotted,
+    background: (CANVAS_BACKGROUNDS as readonly unknown[]).includes(v.background) ? v.background as CanvasViewState['background'] : DEFAULT_CANVAS_VIEW.background,
+    minimap: typeof v.minimap === 'boolean' ? v.minimap : DEFAULT_CANVAS_VIEW.minimap,
+  };
+}
+
+function parseGrid(value: unknown): GridConfiguration {
+  const v = isObj(value) ? value : {};
+  const dimension = (input: unknown) => input === null ? null : Math.round(finite(input, 1, 1, 16));
+  return { columns: dimension(v.columns), rows: dimension(v.rows) };
+}
+
+function parseInspector(value: unknown): InspectorViewState {
+  const v = isObj(value) ? value : {};
+  const sections = { ...DEFAULT_INSPECTOR_VIEW.sections };
+  if (isObj(v.sections)) Object.entries(v.sections).slice(0, 32).forEach(([key, enabled]) => {
+    if (/^[a-z][a-z0-9-]{0,40}$/i.test(key) && typeof enabled === 'boolean') sections[key] = enabled;
+  });
+  return {
+    open: typeof v.open === 'boolean' ? v.open : DEFAULT_INSPECTOR_VIEW.open,
+    tab: v.tab === 'layout' ? 'layout' : 'inspector',
+    width: Math.round(finite(v.width, DEFAULT_INSPECTOR_VIEW.width, 240, 480)),
+    sections,
+  };
+}
 
 function parseViewport(v: unknown, errors: string[], i: number): ViewportState | null {
   if (!isObj(v)) {
@@ -41,14 +89,20 @@ function parseViewport(v: unknown, errors: string[], i: number): ViewportState |
     url: typeof v.url === 'string' ? v.url : '',
   };
   if (custom !== undefined) out.custom = custom;
-  if (typeof (v as any).colorScheme === 'string' && ['auto', 'dark', 'light'].includes((v as any).colorScheme)) {
-    out.colorScheme = (v as any).colorScheme;
+  if (v.colorScheme === 'auto' || v.colorScheme === 'dark' || v.colorScheme === 'light') {
+    out.colorScheme = v.colorScheme;
   }
-  if (typeof (v as any).frameFinish === 'string') {
-    out.frameFinish = (v as any).frameFinish;
+  if (typeof v.emulateMobile === 'boolean') {
+    out.emulateMobile = v.emulateMobile;
   }
-  if (isObj((v as any).position) && typeof (v as any).position.x === 'number' && typeof (v as any).position.y === 'number' && Number.isFinite((v as any).position.x) && Number.isFinite((v as any).position.y)) {
-    out.position = { x: Math.round((v as any).position.x), y: Math.round((v as any).position.y) };
+  if (typeof v.frameFinish === 'string') {
+    out.frameFinish = v.frameFinish;
+  }
+  const appearance = parseAppearance(v.appearance);
+  if (appearance) out.appearance = appearance;
+  const position = isObj(v.position) ? v.position : null;
+  if (position && typeof position.x === 'number' && typeof position.y === 'number' && Number.isFinite(position.x) && Number.isFinite(position.y)) {
+    out.position = { x: Math.round(position.x), y: Math.round(position.y) };
   }
   return out;
 }
@@ -92,6 +146,9 @@ export function parseWorkspace(input: unknown): ParseResult {
     theme: input.theme === 'light' ? 'light' : 'dark',
     frames: input.frames !== false,
     touchCursor: !!input.touchCursor,
+    canvas: parseCanvas(input.canvas),
+    grid: parseGrid(input.grid),
+    inspector: parseInspector(input.inspector),
   };
   return { ok: errors.length === 0, model, errors };
 }
@@ -115,12 +172,15 @@ export function defaultWorkspace(url = ''): WorkspaceModel {
     url,
     viewports: [],
     layout: 'grid',
-    alignItems: 'flex-start',
-    justifyContent: 'flex-start',
+    alignItems: 'center',
+    justifyContent: 'center',
     sync: { ...DEFAULT_SYNC },
     theme: 'dark',
     frames: true,
     touchCursor: true,
+    canvas: structuredClone(DEFAULT_CANVAS_VIEW),
+    grid: { ...DEFAULT_GRID_CONFIGURATION },
+    inspector: structuredClone(DEFAULT_INSPECTOR_VIEW),
   };
 }
 

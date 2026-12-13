@@ -3,10 +3,11 @@ import { createRoot } from 'react-dom/client';
 import '../global.css';
 import { App } from './App';
 import { useStore } from './store';
-import { listenAgents, workspaceHello, injectAgents, sendSyncApply } from './bridge';
+import { listenAgents, workspaceHello, injectAgents, sendSyncApply, workspaceMessage } from './bridge';
 import { acceptScanResult } from './scan';
 import type { SyncEnvelope } from '../../core/types';
 import { LoopGuard } from '../../core/sync/protocol';
+import { buildMobileEmulationConfig } from '../../core/emulation/mobile';
 
 const hub = new LoopGuard();
 let navigationFence = 0;
@@ -36,19 +37,34 @@ async function boot() {
       // may still emit a delayed reload while the replacement URL is loading.
       navigationFence = Date.now() * 1000;
       hub.reset();
+      void workspaceMessage({ type: 'vg/workspace-reset-nav' }).catch(() => {});
     } else if (s.model.sync !== prev.model.sync) hub.reset();
   });
   window.addEventListener('message', event => {
     if (!['vg/identify-preview', 'vg/scroll-event'].includes(event.data?.type)) return;
-    const frame = [...document.querySelectorAll<HTMLIFrameElement>('iframe[name^="viewgrid:"]')].find(frame => frame.contentWindow === event.source);
-    if (!frame || !useStore.getState().model.viewports.some(v => frame.name === `viewgrid:${v.id}`)) return;
+    const state = useStore.getState();
     if (event.data.type === 'vg/identify-preview') {
-      frame.contentWindow?.postMessage({ type: 'vg/preview-identity', viewportId: frame.name.slice('viewgrid:'.length) }, event.origin);
+      // Answer every preview frame this page owns, including Compare and annotation frames:
+      // without an answer the page-world guard fails open and the site may register a service
+      // worker whose responses keep framing headers, which then breaks every later preview.
+      const owned = [...document.querySelectorAll<HTMLIFrameElement>('iframe')].find(frame => frame.contentWindow === event.source);
+      if (!owned) return;
+      const viewport = state.model.viewports.find(v => owned.name === `viewgrid:${v.id}`);
+      owned.contentWindow?.postMessage(
+        {
+          type: 'vg/preview-identity',
+          viewportId: viewport?.id ?? null,
+          emulation: viewport ? buildMobileEmulationConfig(state.profileOf(viewport), Boolean(viewport.emulateMobile), viewport.orientation) : null,
+        },
+        event.origin,
+      );
       return;
     }
+    const frame = [...document.querySelectorAll<HTMLIFrameElement>('iframe[name^="viewgrid:"]')].find(frame => frame.contentWindow === event.source);
+    const viewport = frame ? state.model.viewports.find(v => frame.name === `viewgrid:${v.id}`) : undefined;
+    if (!frame || !viewport) return;
     const env = event.data.env as SyncEnvelope;
-    const state = useStore.getState();
-    if (!state.model.sync.scroll || env?.channel !== 'scroll' || env.sourceViewportId !== frame.name.slice('viewgrid:'.length) || env.epoch < navigationFence || !hub.accept(env)) return;
+    if (!state.model.sync.scroll || env?.channel !== 'scroll' || env.sourceViewportId !== viewport.id || env.epoch < navigationFence || !hub.accept(env)) return;
     for (const target of document.querySelectorAll<HTMLIFrameElement>('iframe[name^="viewgrid:"]')) {
       if (target === frame || !state.model.viewports.some(v => target.name === `viewgrid:${v.id}`)) continue;
       target.contentWindow?.postMessage({ type: 'vg/scroll-apply', env }, '*');

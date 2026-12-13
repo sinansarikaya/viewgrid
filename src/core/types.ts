@@ -2,7 +2,7 @@
 
 export type Orientation = 'portrait' | 'landscape';
 
-export type DeviceCategory = 'phone' | 'tablet' | 'laptop' | 'desktop' | 'custom';
+export type DeviceCategory = 'phone' | 'tablet' | 'laptop' | 'desktop' | 'watch' | 'tv' | 'custom';
 
 export interface DeviceProfile {
   id: string;
@@ -22,6 +22,42 @@ export interface DeviceProfile {
   createdAt?: number;
 }
 
+export interface ViewportAppearance {
+  frame: boolean;
+  showName: boolean;
+  showViewport: boolean;
+  toolbar: 'always' | 'hover' | 'hidden';
+  shadow: boolean;
+}
+
+export interface CanvasViewState {
+  zoom: number;
+  pan: { x: number; y: number };
+  autoFit: boolean;
+  rulers: boolean;
+  snap: boolean;
+  spacing: number;
+  dotted: boolean;
+  /** Canvas colour behind the devices; "theme" follows the light/dark theme. */
+  background: CanvasBackground;
+  minimap: boolean;
+}
+
+export const CANVAS_BACKGROUNDS = ['theme', 'white', 'slate', 'sky', 'purple', 'black'] as const;
+export type CanvasBackground = (typeof CANVAS_BACKGROUNDS)[number];
+
+export interface GridConfiguration {
+  columns: number | null;
+  rows: number | null;
+}
+
+export interface InspectorViewState {
+  open: boolean;
+  tab: 'inspector' | 'layout';
+  width: number;
+  sections: Record<string, boolean>;
+}
+
 export interface ViewportState {
   id: string;
   deviceId: string; // builtin id or 'custom'
@@ -32,9 +68,19 @@ export interface ViewportState {
   hidden: boolean;
   url: string;
   colorScheme?: 'auto' | 'dark' | 'light';
+  emulateMobile?: boolean;
   frameFinish?: string;
   position?: { x: number; y: number };
+  appearance?: ViewportAppearance;
 }
+
+export const DEFAULT_VIEWPORT_APPEARANCE: ViewportAppearance = {
+  frame: true,
+  showName: true,
+  showViewport: true,
+  toolbar: 'always',
+  shadow: true,
+};
 
 export type LayoutMode = 'grid' | 'row' | 'col' | 'free';
 export type AlignItemsMode = 'flex-start' | 'center' | 'flex-end';
@@ -64,7 +110,30 @@ export interface WorkspaceModel {
   theme: 'dark' | 'light';
   frames: boolean;
   touchCursor?: boolean;
+  canvas?: CanvasViewState;
+  grid?: GridConfiguration;
+  inspector?: InspectorViewState;
 }
+
+export const DEFAULT_CANVAS_VIEW: CanvasViewState = {
+  zoom: 1,
+  pan: { x: 0, y: 0 },
+  autoFit: true,
+  rulers: false,
+  snap: true,
+  spacing: 24,
+  dotted: true,
+  background: 'theme',
+  minimap: true,
+};
+
+export const DEFAULT_GRID_CONFIGURATION: GridConfiguration = { columns: null, rows: null };
+export const DEFAULT_INSPECTOR_VIEW: InspectorViewState = {
+  open: false,
+  tab: 'inspector',
+  width: 288,
+  sections: { device: true, appearance: true, layout: true, presets: false },
+};
 
 export interface SyncEnvelope {
   channel: SyncChannel;

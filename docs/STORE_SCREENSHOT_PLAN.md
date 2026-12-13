@@ -1,91 +1,62 @@
-# ViewGrid — Store Screenshot Strategy & Plan
+# ViewGrid — Store Screenshot Strategy & Plan (1.1.0)
 
 > **Target Stores:** Chrome Web Store & Firefox Add-ons (AMO)  
-> **Standard Dimensions:** `1280 × 800` px (16:10 aspect ratio, PNG, RGB, 72-150 DPI)  
-> **Existing Asset Location:** `release/chrome-screenshots/` and `release/chrome-promos/`  
+> **Standard Dimensions:** `1280 × 800` px (16:10 aspect ratio, 24-bit RGB PNG, EXIF/metadata stripped)  
+> **Live Test Target:** `https://castpost.app/en` (`https://castpost.app/tr` for `workspace-tr.png`)  
+> **Asset Locations:** `release/chrome-screenshots/` and `website/public/screenshots/`
 
 ---
 
-## 🎯 Screenshot Philosophy
+## Screenshot Philosophy
 
-Store screenshots should function like mini product advertisements rather than raw, unannotated UI dumps. Each screenshot should communicate one clear outcome within 3 seconds of viewing.
-
----
-
-## 📸 The 5 Core Store Screenshots
-
-### Screenshot 1 — Main Workspace
-- **File:** `release/chrome-screenshots/workspace.png`
-- **Headline / Caption:** **"See every breakpoint at once."**
-- **Supporting Tagline:** Phone, tablet, and desktop layouts side-by-side in one browser tab.
-- **Visual Content:** The ViewGrid multi-viewport canvas displaying iPhone 15 Pro, iPad Air, and MacBook Pro viewports side-by-side rendering a live responsive website.
-- **Primary Outcome:** The user immediately understands the multi-screen testing concept without reading text.
+Each store screenshot highlights one verifiable ViewGrid 1.1.0 capability rendered live against `https://castpost.app` without artificial mockups or unverified performance numbers.
 
 ---
 
-### Screenshot 2 — Synchronized Interaction
-- **File:** `release/chrome-screenshots/light-mode.png` (or a dedicated sync interaction capture)
-- **Headline / Caption:** **"Scroll once. Test everywhere."**
-- **Supporting Tagline:** 60 FPS zero-echo synchronization for scroll, clicks, and navigation.
-- **Visual Content:** Synchronized scroll indicator across three distinct viewports, demonstrating identical page depth and active navigation sync.
-- **Primary Outcome:** Proves that viewports are not static mockups, but live interactive frames.
+## Core Store Screenshots (1.1.0)
+
+### 1. Redesigned Multi-Viewport Workspace (`workspace.png`)
+- **File:** `release/chrome-screenshots/workspace.png` (and `website/public/screenshots/workspace.png`)
+- **Caption:** **"See every breakpoint at once."**
+- **Summary:** Phone, tablet, laptop, and desktop layouts side-by-side in one browser tab on ViewGrid 1.1.0's redesigned canvas with zoom, pan, focus mode, and board controls.
+
+### 2. Device on the Page Overlay (`page-overlay.png`)
+- **File:** `release/chrome-screenshots/page-overlay.png` (and `website/public/screenshots/page-overlay.png`)
+- **Caption:** **"Inspect a phone viewport right over the page."**
+- **Summary:** Draggable on-page device overlay opened directly above the visited site (`Alt+Shift+D`, toolbar panel, or context menu) with tab-scoped framing rules and quick handoff to the full workspace.
+
+### 3. Visual Comparison, Pixel-Diff & Annotations (`compare.png`)
+- **File:** `release/chrome-screenshots/compare.png` (and `website/public/screenshots/compare.png`)
+- **Caption:** **"Compare layouts and exported designs."**
+- **Summary:** Dual-split slider, proportional curtain overlay, pixel-diff image export, screenshot annotation editor, and local PNG/SVG design overlays (no Figma API integration required).
+
+### 4. Local Page Analysis & Reports (`local-analysis.png`, `seo-accessibility.png`, `reports.png`)
+- **Files:** `release/chrome-screenshots/local-analysis.png`, `seo-accessibility.png`, `reports.png`
+- **Caption:** **"Local loading, SEO, and axe accessibility checks."**
+- **Summary:** Mobile and desktop checks run locally in the browser without external analysis APIs, with clear passed/manual/unknown states and per-section Markdown copy and download.
+
+### 5. Responsive Findings & Inspector (`audit.png`, `inspector.png`, `light-mode.png`, `benchmark.png`)
+- **Files:** `release/chrome-screenshots/audit.png`, `inspector.png`, `light-mode.png`, `benchmark.png` (device picker with 32 built-in devices and 5 presets; `website/public/screenshots/device-frames.png`)
+- **Localized Workspace Views:** `workspace-tr.png` (Türkçe) and `workspace-no.png` (Norsk bokmål).
+- **Caption:** **"Spot overflow, clipped text, and small tap targets."**
+- **Summary:** Grouped findings with device measurements and element highlighting, Inspector panel controls, light/dark themes, and 32 built-in device profiles.
 
 ---
 
-### Screenshot 3 — Visual Comparison & Figma Diff
-- **File:** `release/chrome-screenshots/compare.png`
-- **Headline / Caption:** **"Compare implementation with design."**
-- **Supporting Tagline:** Dual-split slider, proportional optical curtain, and Figma mockup overlay.
-- **Visual Content:** The Compare Modal showing a live breakpoint split with an optical divider and translucent Figma design overlay.
-- **Primary Outcome:** Highlights design QA capability and pixel-level precision.
+## Promotional Graphic Tiles (Chrome Web Store)
+
+- **Small Promo Tile (`440 × 280` px):** `release/chrome-promos/small-tile-440x280.png`
+- **Marquee Promo Tile (`1400 × 560` px):** `release/chrome-promos/marquee-tile-1400x560.png`
+- Note: Promo tiles and video cover thumbnails are prepared separately by Sinan.
 
 ---
 
-### Screenshot 4 — Responsive Issue Scanner
-- **File:** `release/chrome-screenshots/audit.png`
-- **Headline / Caption:** **"Find layout issues before they ship."**
-- **Supporting Tagline:** Automatic DOM inspection for horizontal overflow and small tap targets.
-- **Visual Content:** The Responsive Issues Drawer active on the right, listing severity-tagged layout anomalies (🔴 Horizontal overflow, 🟡 Tap target <44px) with DOM element hints.
-- **Primary Outcome:** Positions ViewGrid as an automated debugging workstation rather than just a viewer.
-
----
-
-### Screenshot 5 — Custom Device Presets & Workflow
-- **File:** `release/chrome-screenshots/benchmark.png` (or `website/public/screenshots/device-frames.png`)
-- **Headline / Caption:** **"Build the responsive workspace you need."**
-- **Supporting Tagline:** 21+ presets, custom pixel viewports, localhost support, and <15 MB RAM footprint.
-- **Visual Content:** Device picker modal showing categorized presets (Phones, Tablets, Desktops, Custom) and the lightweight memory architecture badge.
-- **Primary Outcome:** Reassures developers of customizable workflows, localhost compatibility, and lightweight performance.
-
----
-
-## 🎨 Promotional Graphic Tiles (Chrome Web Store)
-
-Chrome Web Store requires special promotional tile assets for featured placements:
-
-### Small Promo Tile
-- **Dimensions:** `440 × 280` px
-- **File:** `release/chrome-promos/small-tile-440x280.png`
-- **Specification:** ViewGrid brand icon + concise title: *"ViewGrid — Multi-Viewport Responsive Workspace"*.
-
-### Marquee Promo Tile
-- **Dimensions:** `1400 × 560` px
-- **File:** `release/chrome-promos/marquee-tile-1400x560.png`
-- **Specification:** Dark theme background, multi-viewport device mockup, and headline: *"Test every breakpoint at once."*
-
----
-
-## 🚀 Store Upload Checklist (Manual Phase 5 Guide)
-
-When updating the listings in the Google Chrome Developer Console and Mozilla Developer Hub:
+## Store Upload Checklist
 
 1. [ ] Log in to [Chrome Web Store Developer Console](https://chrome.google.com/webstore/devconsole).
-2. [ ] Select **ViewGrid** item.
-3. [ ] Under **Store listing → Screenshots**:
-   - Upload the 5 screenshots in order (1: workspace, 2: sync, 3: compare, 4: audit, 5: presets).
-4. [ ] Under **Store listing → Promotional tiles**:
-   - Upload `small-tile-440x280.png` (440×280) and `marquee-tile-1400x560.png` (1400×560).
+2. [ ] Select **ViewGrid** → upload `release/viewgrid-1.1.0-chromium.zip`.
+3. [ ] Under **Store listing → Screenshots**, upload the updated `1280 × 800` screenshots from `release/chrome-screenshots/` (`workspace.png`, `page-overlay.png`, `compare.png`, `local-analysis.png` / `seo-accessibility.png`, `audit.png` / `inspector.png`).
+4. [ ] Under **Store listing → Promotional tiles**, upload the updated tiles when ready.
 5. [ ] Log in to [Mozilla Add-on Developer Hub](https://addons.mozilla.org/developers/).
-6. [ ] Select **ViewGrid** → **Edit Listing** → **Images**.
-7. [ ] Upload the screenshots with captions matching the plan above.
-8. [ ] Save and submit.
+6. [ ] Select **ViewGrid** → upload `release/viewgrid-1.1.0-firefox.zip` and `release/viewgrid-1.1.0-source.zip` for review, and update listing images from `release/chrome-screenshots/`.
+7. [ ] Use the matching localized copy in [STORE_LISTINGS.md](STORE_LISTINGS.md), save, and submit.

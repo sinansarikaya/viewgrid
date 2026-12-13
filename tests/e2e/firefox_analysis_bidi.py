@@ -75,7 +75,9 @@ def main():
     base = f'http://127.0.0.1:{local.server_port}'
     proxy_address = f'127.0.0.1:{guard.server_port}'
     options = webdriver.FirefoxOptions()
-    options.binary_location = os.environ.get('VIEWGRID_FIREFOX_BINARY', '/home/sinan/.cache/ms-playwright/firefox-1509/firefox/firefox')
+    options.add_argument('-no-remote')
+    if os.environ.get('VIEWGRID_FIREFOX_BINARY'):
+        options.binary_location = os.environ['VIEWGRID_FIREFOX_BINARY']
     options.add_argument('-headless')
     options.accept_insecure_certs = False
     options.set_capability('webSocketUrl', True)
@@ -88,8 +90,9 @@ def main():
     driver = None
     package_dir = TemporaryDirectory(prefix='viewgrid-bidi-addon-')
     try:
-        driver_path = os.environ.get('VIEWGRID_GECKODRIVER', '/home/sinan/.cache/selenium/geckodriver/linux64/0.37.1/geckodriver')
-        driver = webdriver.Firefox(options=options, service=Service(executable_path=driver_path, log_output=str(OUT / 'geckodriver.log')))
+        driver_path = os.environ.get('VIEWGRID_GECKODRIVER')
+        service = Service(executable_path=driver_path, log_output=str(OUT / 'geckodriver.log')) if driver_path else Service(log_output=str(OUT / 'geckodriver.log'))
+        driver = webdriver.Firefox(options=options, service=service)
         driver.set_window_size(1280, 1000)
         driver.set_script_timeout(15)
         wait = WebDriverWait(driver, 20)
@@ -181,7 +184,7 @@ def main():
             if counts:
                 Select(counts[0]).select_by_value('1')
             dialog.find_element(By.CSS_SELECTOR, 'input[type="checkbox"]').click()
-            button = dialog.find_element(By.XPATH, ".//button[contains(., 'Run Analysis')]")
+            button = dialog.find_element(By.XPATH, ".//button[contains(., 'Run All Analyses')]")
             wait.until(lambda _: button.is_enabled())
             button.click()
             return dialog

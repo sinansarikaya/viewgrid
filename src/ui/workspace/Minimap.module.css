@@ -1,0 +1,58 @@
+.minimap {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 6;
+  padding: 6px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+}
+
+.surface {
+  position: relative;
+  width: calc(var(--vg-w) * 1px);
+  height: calc(var(--vg-h) * 1px);
+  cursor: pointer;
+  touch-action: none;
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+}
+.surface:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.device,
+.view {
+  position: absolute;
+  left: calc(var(--vg-x) * 1px);
+  top: calc(var(--vg-y) * 1px);
+  width: calc(var(--vg-w) * 1px);
+  height: calc(var(--vg-h) * 1px);
+  pointer-events: none;
+  box-sizing: border-box;
+}
+
+.device {
+  background: var(--text-dim);
+  border-radius: 2px;
+  opacity: 0.55;
+}
+
+.view {
+  border: 1.5px solid var(--accent);
+  background: var(--accent-soft);
+  border-radius: 2px;
+}
+
+/* The hint is announced with the map; it stays out of the layout. */
+.hint {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

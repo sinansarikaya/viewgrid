@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { isFirefoxWorkspace, uncachedHeaders, workerRemovalOptions } from '../../src/core/security/preview';
+import { isFirefoxWorkspace, siteDataRemoval, uncachedHeaders, workerRemovalOptions } from '../../src/core/security/preview';
 import { applyScrollRatios } from '../../src/core/sync/protocol';
 
 describe('cached preview preparation', () => {
@@ -33,5 +33,24 @@ describe('instant scroll replay', () => {
     const scrollTo = vi.fn();
     applyScrollRatios({ scrollTo, document: { documentElement: { scrollWidth: 1200, clientWidth: 200, scrollHeight: 2400, clientHeight: 400 } } as Document }, { xRatio: 0.25, yRatio: 0.5 });
     expect(scrollTo).toHaveBeenCalledWith({ left: 250, top: 1000, behavior: 'instant' });
+  });
+});
+
+describe('settings site data removal', () => {
+  it('scopes to the previewed origins and never the whole profile', () => {
+    const urls = ['https://castpost.app/en', 'https://castpost.app/tr', 'http://localhost:3000/'];
+    expect(siteDataRemoval(urls, false)).toEqual({
+      options: { origins: ['https://castpost.app', 'http://localhost:3000'] },
+      dataToRemove: { cookies: true, indexedDB: true, localStorage: true, serviceWorkers: true, cacheStorage: true },
+      hosts: ['castpost.app', 'localhost:3000'],
+    });
+    expect(siteDataRemoval(urls, true)).toEqual({
+      options: { hostnames: ['castpost.app', 'localhost'] },
+      dataToRemove: { cookies: true, indexedDB: true, localStorage: true, serviceWorkers: true },
+      hosts: ['castpost.app', 'localhost:3000'],
+    });
+  });
+  it('returns null when no HTTP(S) page is open', () => {
+    expect(siteDataRemoval(['', 'about:blank', 'file:///x.html'], false)).toBeNull();
   });
 });

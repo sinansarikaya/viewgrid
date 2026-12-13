@@ -8,19 +8,22 @@ import { effectiveSize } from '../../core/workspace/layout';
 import { BUILTIN_PRESETS } from '../../core/devices/builtin';
 import { b } from '../../platform/browser';
 import { Button } from '../common/Button';
+import { getDeviceCategoryIconName } from './utils';
 import s from './WorkspaceSidebar.module.css';
+import { TextInput } from '../common/TextInput';
 
 const COLLAPSE_KEY = 'viewgrid.sidebar.collapsed';
 
 interface Props {
   onScan: () => void;
   onScrollToTop: () => void;
+  onFitRequest?: () => void;
   children?: React.ReactNode;
 }
 
 type TabType = 'devices' | 'tools' | 'sync' | 'workspace';
 
-export function WorkspaceSidebar({ onScan, onScrollToTop, children }: Props) {
+export function WorkspaceSidebar({ onScan, onScrollToTop, onFitRequest, children }: Props) {
   const st = useStore();
   const t = getTranslation(st.language);
   const stText = getShellTranslation(st.language);
@@ -28,6 +31,10 @@ export function WorkspaceSidebar({ onScan, onScrollToTop, children }: Props) {
   const [collapsed, setCollapsed] = useState(false);
   const [activeTab, setActiveTab] = useState<TabType>('devices');
   const [newWorkspaceName, setNewWorkspaceName] = useState('');
+  const [draggedDeviceId, setDraggedDeviceId] = useState<string | null>(null);
+  const [dragOverDeviceId, setDragOverDeviceId] = useState<string | null>(null);
+  const [renamingLayout, setRenamingLayout] = useState<string | null>(null);
+  const [renameDraft, setRenameDraft] = useState('');
 
   // Hydrate collapsed state from separate storage key (without touching store.ts)
   useEffect(() => {
@@ -137,10 +144,21 @@ export function WorkspaceSidebar({ onScan, onScrollToTop, children }: Props) {
           {activeTab === 'devices' && (
             <div className={s.section}>
               <div className={s.sectionTitle}>
-                <span>{stText.devices}</span>
-                {hiddenCount > 0 && (
-                  <span className={s.badge}>{stText.hiddenCount(hiddenCount)}</span>
-                )}
+                <span>{stText.devices} ({allViewports.length})</span>
+                <div className={s.deviceActions}>
+                  {hiddenCount > 0 && (
+                    <span className={s.badge}>{stText.hiddenCount(hiddenCount)}</span>
+                  )}
+                  <Button
+                    iconOnly
+                    className={s.sectionAddBtn}
+                    onClick={() => st.setPickerOpen(true)}
+                    title={st.language === 'tr' ? 'Hızlı cihaz ekle' : st.language === 'no' ? 'Legg til enhet raskt' : 'Quick add device'}
+                    aria-label={st.language === 'tr' ? 'Hızlı cihaz ekle' : st.language === 'no' ? 'Legg til enhet raskt' : 'Quick add device'}
+                  >
+                    <Icon name="plus" size={12} />
+                  </Button>
+                </div>
               </div>
 
               <div className={s.deviceList}>
@@ -155,12 +173,42 @@ export function WorkspaceSidebar({ onScan, onScrollToTop, children }: Props) {
                     return (
                       <div
                         key={v.id}
+                        draggable
+                        onDragStart={(e) => {
+                          setDraggedDeviceId(v.id);
+                          e.dataTransfer.setData('text/plain', v.id);
+                          e.dataTransfer.effectAllowed = 'move';
+                        }}
+                        onDragOver={(e) => {
+                          if (!draggedDeviceId || draggedDeviceId === v.id) return;
+                          e.preventDefault();
+                          e.dataTransfer.dropEffect = 'move';
+                          setDragOverDeviceId(v.id);
+                        }}
+                        onDragLeave={() => {
+                          if (dragOverDeviceId === v.id) setDragOverDeviceId(null);
+                        }}
+                        onDrop={(e) => {
+                          e.preventDefault();
+                          const fromId = draggedDeviceId || e.dataTransfer.getData('text/plain');
+                          if (fromId && fromId !== v.id) st.reorderById(fromId, v.id);
+                          setDraggedDeviceId(null);
+                          setDragOverDeviceId(null);
+                        }}
+                        onDragEnd={() => {
+                          setDraggedDeviceId(null);
+                          setDragOverDeviceId(null);
+                        }}
                         className={[
                           s.deviceItem,
                           isFocused ? s.deviceFocused : '',
                           v.hidden ? s.deviceHidden : '',
+                          dragOverDeviceId === v.id ? s.deviceItemDragOver : '',
                         ].join(' ')}
                       >
+                        <span className={s.dragHandle} aria-hidden="true">
+                          <Icon name="grip" size={12} />
+                        </span>
                         <Button
                           variant="default"
                           className={s.deviceSelectBtn}
@@ -168,14 +216,29 @@ export function WorkspaceSidebar({ onScan, onScrollToTop, children }: Props) {
                           title={`${profile.name} (${size.width}×${size.height})`}
                           aria-label={`${profile.name} ${size.width}x${size.height}`}
                         >
-                          <span className={s.deviceName}>{profile.name}</span>
-                          <span className={s.deviceMeta}>
-                            {size.width}×{size.height} • {v.orientation === 'portrait' ? 'P' : 'L'}
+                          <span className={s.deviceIcon}>
+                            <Icon name={getDeviceCategoryIconName(profile.category)} size={15} />
+                          </span>
+                          <span className={s.deviceText}>
+                            <span className={s.deviceName}>{profile.name}</span>
+                            <span className={s.deviceMeta}>
+                              {size.width} × {size.height}
+                            </span>
                           </span>
                         </Button>
 
                         <div className={s.deviceActions}>
-                          {/* Keyboard/Button Reorder: Move Up */}
+                          <Button
+                            variant="default"
+                            iconOnly
+                            className={`${s.actionBtn} ${!v.hidden ? s.eyeVisible : ''}`}
+                            onClick={() => st.toggleHidden(v.id)}
+                            title={v.hidden ? stText.unhide : stText.hide}
+                            aria-label={`${v.hidden ? stText.unhide : stText.hide} ${profile.name}`}
+                          >
+                            <Icon name={v.hidden ? 'eyeOff' : 'eye'} size={13} />
+                          </Button>
+
                           <Button
                             variant="default"
                             iconOnly
@@ -185,10 +248,9 @@ export function WorkspaceSidebar({ onScan, onScrollToTop, children }: Props) {
                             title={stText.moveUp}
                             aria-label={`${stText.moveUp} ${profile.name}`}
                           >
-                            <Icon name="arrowUp" />
+                            <Icon name="arrowUp" size={12} />
                           </Button>
 
-                          {/* Keyboard/Button Reorder: Move Down */}
                           <Button
                             variant="default"
                             iconOnly
@@ -198,19 +260,7 @@ export function WorkspaceSidebar({ onScan, onScrollToTop, children }: Props) {
                             title={stText.moveDown}
                             aria-label={`${stText.moveDown} ${profile.name}`}
                           >
-                            <Icon name="arrowDown" />
-                          </Button>
-
-                          {/* Unhide / Hide toggle (enables opening hidden devices back) */}
-                          <Button
-                            variant="default"
-                            iconOnly
-                            className={s.actionBtn}
-                            onClick={() => st.toggleHidden(v.id)}
-                            title={v.hidden ? stText.unhide : stText.hide}
-                            aria-label={`${v.hidden ? stText.unhide : stText.hide} ${profile.name}`}
-                          >
-                            <Icon name={v.hidden ? "eyeOff" : "eye"} />
+                            <Icon name="arrowDown" size={12} />
                           </Button>
                         </div>
                       </div>
@@ -221,6 +271,7 @@ export function WorkspaceSidebar({ onScan, onScrollToTop, children }: Props) {
 
               <Button
                 variant="primary"
+                className={s.addDeviceBtn}
                 onClick={() => st.setPickerOpen(true)}
               >
                 {stText.addDevice}
@@ -269,7 +320,7 @@ export function WorkspaceSidebar({ onScan, onScrollToTop, children }: Props) {
                 <Button
                   variant="default"
                   className={s.toolBtn}
-                  onClick={() => st.fitToScreen()}
+                  onClick={() => (onFitRequest ? onFitRequest() : st.fitToScreen())}
                   title={stText.fitToScreen}
                 >
                   <span className={s.toolIcon}><Icon name="cornerExpand" /></span>
@@ -345,7 +396,7 @@ export function WorkspaceSidebar({ onScan, onScrollToTop, children }: Props) {
               </div>
 
               <div className={s.saveRow}>
-                <input
+                <TextInput
                   className={s.saveInput}
                   placeholder={t.workspaceName}
                   value={newWorkspaceName || st.model.name}
@@ -372,25 +423,79 @@ export function WorkspaceSidebar({ onScan, onScrollToTop, children }: Props) {
                 ) : (
                   Object.keys(st.savedWorkspaces).map((name) => (
                     <div key={name} className={s.workspaceItem}>
-                      <span>{name}</span>
-                      <div className={s.deviceActions}>
-                        <Button
-                          variant="default"
-                          className={s.actionBtn}
-                          onClick={() => st.loadSaved(name)}
-                        >
-                          {t.load}
-                        </Button>
-                        <Button
-                          variant="danger"
-                          iconOnly
-                          className={s.actionBtn}
-                          onClick={() => st.deleteSaved(name)}
-                          aria-label={`${st.language === 'tr' ? 'Çalışma alanını sil' : st.language === 'no' ? 'Slett arbeidsområde' : 'Delete workspace'}: ${name}`}
-                        >
-                          <Icon name="close" />
-                        </Button>
-                      </div>
+                      {renamingLayout === name ? (
+                        <div className={s.saveRow}>
+                          <TextInput
+                            className={s.saveInput}
+                            value={renameDraft}
+                            onChange={(e) => setRenameDraft(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                st.renameSaved(name, renameDraft);
+                                setRenamingLayout(null);
+                              } else if (e.key === 'Escape') {
+                                setRenamingLayout(null);
+                              }
+                            }}
+                          />
+                          <Button
+                            variant="primary"
+                            className={s.actionBtn}
+                            onClick={() => {
+                              st.renameSaved(name, renameDraft);
+                              setRenamingLayout(null);
+                            }}
+                            aria-label={t.save}
+                          >
+                            <Icon name="check" size={12} />
+                          </Button>
+                        </div>
+                      ) : (
+                        <>
+                          <span>{name}</span>
+                          <div className={s.deviceActions}>
+                            <Button
+                              variant="default"
+                              className={s.actionBtn}
+                              onClick={() => st.loadSaved(name)}
+                            >
+                              {t.load}
+                            </Button>
+                            <Button
+                              variant="default"
+                              iconOnly
+                              className={s.actionBtn}
+                              onClick={() => {
+                                setRenamingLayout(name);
+                                setRenameDraft(name);
+                              }}
+                              title={st.language === 'tr' ? 'Yeniden adlandır' : st.language === 'no' ? 'Gi nytt navn' : 'Rename'}
+                              aria-label={`${st.language === 'tr' ? 'Yeniden adlandır' : st.language === 'no' ? 'Gi nytt navn' : 'Rename'}: ${name}`}
+                            >
+                              <Icon name="sliders" size={11} />
+                            </Button>
+                            <Button
+                              variant="default"
+                              iconOnly
+                              className={s.actionBtn}
+                              onClick={() => st.duplicateSaved(name)}
+                              title={t.duplicate}
+                              aria-label={`${t.duplicate}: ${name}`}
+                            >
+                              <Icon name="copy" size={11} />
+                            </Button>
+                            <Button
+                              variant="danger"
+                              iconOnly
+                              className={s.actionBtn}
+                              onClick={() => st.deleteSaved(name)}
+                              aria-label={`${st.language === 'tr' ? 'Çalışma alanını sil' : st.language === 'no' ? 'Slett arbeidsområde' : 'Delete workspace'}: ${name}`}
+                            >
+                              <Icon name="close" />
+                            </Button>
+                          </div>
+                        </>
+                      )}
                     </div>
                   ))
                 )}

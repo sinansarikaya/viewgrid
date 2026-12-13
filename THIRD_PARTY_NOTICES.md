@@ -44,9 +44,9 @@ DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS
 ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS
 SOFTWARE.
 
-ViewGrid mevcut MIT lisansını korur. Bu geliştirmede eklenen Zod4.6.5, MIT lisanslıdır ve mevcut MIT dağıtımına uyumludur. Kaynak: https://github.com/colinhacks/zod ; kurulu paketin `package.json` ve `LICENSE` dosyaları doğrulandı. Paketle birlikte aşağıdaki bildirim korunmalıdır. Lighthouse Apache-2.0 yalnız araştırıldı; pakete eklenmedi.
+ViewGrid mevcut MIT lisansını korur. Zod 4.6.7, MIT lisanslıdır ve mevcut MIT dağıtımına uyumludur. Kurulu paketin `package.json` ve `LICENSE` dosyaları doğrulandı. Dağıtımda aşağıdaki bildirim korunur. [Zod 4.6.7](https://github.com/colinhacks/zod/releases/tag/v4.6.7)
 
-## Zod4.6.5 — MIT License
+## Zod 4.6.7 — MIT License
 
 Copyright (c) 2025 Colin McDonnell
 
@@ -67,6 +67,10 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+## React, React DOM, Scheduler ve Zustand — MIT
+
+Dağıtılan lisans dosyaları `licenses/react-MIT.txt`, `licenses/react-dom-MIT.txt`, `licenses/scheduler-MIT.txt` ve `licenses/zustand-MIT.txt` yollarında bulunur. [React ve Scheduler](https://github.com/facebook/react) · [Zustand](https://github.com/pmndrs/zustand)
 
 ## axe-core 4.11.0 — Mozilla Public License 2.0
 

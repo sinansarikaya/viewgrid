@@ -1,0 +1,19 @@
+.thumb {
+  flex: none;
+  display: block;
+}
+
+.body {
+  fill: var(--thumb-body, #3a4658);
+  stroke: var(--thumb-edge, #7a8699);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.screen {
+  fill: var(--thumb-screen, #151c2a);
+}
+
+.notch {
+  fill: var(--thumb-body, #3a4658);
+}

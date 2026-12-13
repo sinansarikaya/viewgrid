@@ -25,9 +25,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Install pnpm
-        uses: pnpm/action-setup@v3
-        with:
-          version: 9
+        uses: pnpm/action-setup@v6
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -40,6 +38,9 @@ jobs:
 
       - name: Build Website
         run: pnpm run build:website
+
+      - name: Verify static website discovery
+        run: node scripts/verify-site-discovery.mjs
 
       - name: Setup Pages
         uses: actions/configure-pages@v5

@@ -63,7 +63,21 @@ export type IconName =
   | 'grip'
   | 'moreHorizontal'
   | 'radio'
-  | 'radioActive';
+  | 'radioActive'
+  | 'undo'
+  | 'redo'
+  | 'ruler'
+  | 'externalLink'
+  | 'sliders'
+  | 'hand'
+  | 'layers'
+  | 'info'
+  | 'save'
+  | 'moreVertical'
+  | 'link'
+  | 'play'
+  | 'checkCircle'
+  | 'brandHex';
 
 export interface IconProps extends React.SVGAttributes<SVGSVGElement> {
   name: IconName;
@@ -461,6 +475,34 @@ function renderPath(name: IconName): React.ReactNode {
           <circle cx="12" cy="12" r="4" fill="currentColor" />
         </>
       );
+    case 'undo':
+      return <><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></>;
+    case 'redo':
+      return <><path d="m15 14 5-5-5-5" /><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13" /></>;
+    case 'ruler':
+      return <><rect x="3" y="7" width="18" height="10" rx="2" /><path d="M7 7v4m4-4v3m4-3v4m4-4v3" /></>;
+    case 'externalLink':
+      return <><path d="M15 3h6v6" /><path d="M10 14 21 3" /><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></>;
+    case 'sliders':
+      return <><path d="M4 21v-7m0-4V3m8 18v-9m0-4V3m8 18v-5m0-4V3M2 14h4m4-6h4m4 8h4" /></>;
+    case 'hand':
+      return <><path d="M18 11V6a2 2 0 0 0-4 0v4m0-5V4a2 2 0 0 0-4 0v6m0-4V5a2 2 0 0 0-4 0v9" /><path d="M6 12v-1a2 2 0 0 0-4 0v5a6 6 0 0 0 6 6h4a6 6 0 0 0 6-6v-5a2 2 0 0 0-4 0" /></>;
+    case 'layers':
+      return <><polygon points="12 2 2 7 12 12 22 7 12 2" /><polyline points="2 12 12 17 22 12" /><polyline points="2 17 12 22 22 17" /></>;
+    case 'info':
+      return <><circle cx="12" cy="12" r="10" /><path d="M12 16v-4m0-4h.01" /></>;
+    case 'save':
+      return <><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" /><polyline points="17 21 17 13 7 13 7 21" /><polyline points="7 3 7 8 15 8" /></>;
+    case 'moreVertical':
+      return <><circle cx="12" cy="5" r="1.5" fill="currentColor" stroke="none" /><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none" /><circle cx="12" cy="19" r="1.5" fill="currentColor" stroke="none" /></>;
+    case 'link':
+      return <><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></>;
+    case 'play':
+      return <polygon points="6 4 20 12 6 20 6 4" fill="currentColor" />;
+    case 'checkCircle':
+      return <><circle cx="12" cy="12" r="10" /><path d="m9 12 2 2 4-4" /></>;
+    case 'brandHex':
+      return <><path d="M12 2 20.5 7v10L12 22 3.5 17V7L12 2z" /><path d="M8.5 9.5 12 15l3.5-5.5" /></>;
     default:
       return null;
   }

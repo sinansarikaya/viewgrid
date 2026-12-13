@@ -18,6 +18,7 @@ export interface Translations {
   issues: string;
   panel: string;
   shotOne: string;
+  shotFramed: string;
   shotAll: string;
   shotWorkspace: string;
   focusMode: string;
@@ -77,8 +78,10 @@ export interface Translations {
   fitToScreen: string;
   screenshotSaved: string;
   screenshotFailed: string;
+  captureCancelled: string;
   allScreenshotsSaved: string;
   workspaceScreenshotSaved: string;
+  framedScreenshotSaved: string;
   accessGrantedMsg: string;
   accessDeniedMsg: string;
   noIssuesFound: string;
@@ -95,6 +98,7 @@ export interface Translations {
   compare: string;
   compareTitle: string;
   compareSelectHint: string;
+  selectDeviceFirst: string;
   finish: string;
   scrollToTop: string;
   alignDevice: string;
@@ -135,6 +139,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     issues: 'Issues',
     panel: 'Panel',
     shotOne: 'Screenshot (C)',
+    shotFramed: 'Save with device frame',
     shotAll: 'Screenshot all (Shift+C)',
     shotWorkspace: 'Workspace screenshot',
     focusMode: 'Focus mode (F)',
@@ -194,8 +199,10 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     fitToScreen: 'Fit to screen',
     screenshotSaved: 'Screenshot saved',
     screenshotFailed: 'Screenshot failed',
+    captureCancelled: 'Capture cancelled',
     allScreenshotsSaved: 'screenshot(s) saved',
     workspaceScreenshotSaved: 'Workspace screenshot saved',
+    framedScreenshotSaved: 'Framed mockup saved',
     accessGrantedMsg: 'Site access granted — framing & sync enabled',
     accessDeniedMsg: 'Permission denied — framing & sync stay off',
     noIssuesFound: 'No issues found on loaded pages.',
@@ -212,6 +219,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     compare: 'Compare',
     compareTitle: 'Visual Comparison / Diff',
     compareSelectHint: 'Select two viewports to compare',
+    selectDeviceFirst: 'Select a device first',
     finish: 'Finish',
     scrollToTop: 'Scroll to top (all devices)',
     alignDevice: 'Align to Device',
@@ -250,6 +258,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     issues: 'Sorunlar',
     panel: 'Panel',
     shotOne: 'Ekran Görüntüsü (C)',
+    shotFramed: 'Cihaz çerçevesiyle kaydet',
     shotAll: 'Tümünün Ekran Görüntüsü (Shift+C)',
     shotWorkspace: 'Çalışma Alanı Görüntüsü',
     focusMode: 'Odak Modu (F)',
@@ -309,8 +318,10 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     fitToScreen: 'Ekrana sığdır',
     screenshotSaved: 'Ekran görüntüsü kaydedildi',
     screenshotFailed: 'Ekran görüntüsü alınamadı',
+    captureCancelled: 'Yakalama iptal edildi',
     allScreenshotsSaved: 'ekran görüntüsü kaydedildi',
     workspaceScreenshotSaved: 'Çalışma alanı görüntüsü kaydedildi',
+    framedScreenshotSaved: 'Çerçeveli mockup kaydedildi',
     accessGrantedMsg: 'Site erişimi verildi — çerçeveleme & senkronizasyon etkin',
     accessDeniedMsg: 'İzin reddedildi — çerçeveleme & senk kapalı kalacak',
     noIssuesFound: 'Yüklenen sayfalarda sorun tespit edilmedi.',
@@ -327,6 +338,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     compare: 'Karşılaştır',
     compareTitle: 'Görsel Karşılaştırma / Diff',
     compareSelectHint: 'Karşılaştırmak için 2 cihaz seçin',
+    selectDeviceFirst: 'Önce bir cihaz seçin',
     finish: 'Kasa Rengi',
     scrollToTop: 'Başa dön (tüm cihazlar)',
     alignDevice: 'Cihaza Hizala',
@@ -365,6 +377,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     issues: 'Problemer',
     panel: 'Panel',
     shotOne: 'Skjermbilde (C)',
+    shotFramed: 'Lagre med enhetsramme',
     shotAll: 'Skjermbilde av alle (Shift+C)',
     shotWorkspace: 'Skjermbilde av arbeidsområde',
     focusMode: 'Fokusmodus (F)',
@@ -424,8 +437,10 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     fitToScreen: 'Tilpass til skjerm',
     screenshotSaved: 'Skjermbilde lagret',
     screenshotFailed: 'Kunne ikke ta skjermbilde',
+    captureCancelled: 'Opptaket ble avbrutt',
     allScreenshotsSaved: 'skjermbilde(r) lagret',
     workspaceScreenshotSaved: 'Skjermbilde av arbeidsområde lagret',
+    framedScreenshotSaved: 'Enhetsrammebilde lagret',
     accessGrantedMsg: 'Nettstedstilgang innvilget — rammer & synk aktivert',
     accessDeniedMsg: 'Tillatelse avslått — rammer & synk forblir av',
     noIssuesFound: 'Ingen problemer funnet på lastede sider.',
@@ -442,6 +457,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     compare: 'Sammenlign',
     compareTitle: 'Visuell sammenligning / Diff',
     compareSelectHint: 'Velg to visninger å sammenligne',
+    selectDeviceFirst: 'Velg en enhet først',
     finish: 'Finish',
     scrollToTop: 'Rull til toppen (alle visninger)',
     alignDevice: 'Juster til enhet',
