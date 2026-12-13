@@ -1,4 +1,5 @@
 import {
+  MIN_CLIP_SECONDS,
   nextRecordingState,
   pickRecordingMime,
   type RecordingState,
@@ -21,10 +22,13 @@ let pending: PendingRecording | null = null;
  * The picker is the user's choice of surface; the recording never starts without it.
  */
 let state: RecordingState = 'idle';
+let choosingSource = false;
 let recorder: MediaRecorder | null = null;
 let stream: MediaStream | null = null;
 let chunks: Blob[] = [];
-let startedAt = 0;
+let startupTimer: ReturnType<typeof setTimeout> | undefined;
+let startupCancelled = false;
+const STARTUP_TIMEOUT_MS = 8000;
 const listeners = new Set<() => void>();
 
 function setRecordingState(next: RecordingState): void {
@@ -36,6 +40,10 @@ function setRecordingState(next: RecordingState): void {
 export function subscribeRecording(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
+}
+
+export function getRecordingState(): RecordingState {
+  return state;
 }
 
 export function isRecording(): boolean {
@@ -61,44 +69,69 @@ const MESSAGES = {
 /** Starts recording. Returns a user-facing message for a failed start, or null when recording started or was cancelled. */
 export async function startWorkspaceRecording(device: string, language: string): Promise<string | null> {
   const copy = MESSAGES[language as keyof typeof MESSAGES] ?? MESSAGES.en;
-  if (state !== 'idle') return null;
+  if (state !== 'idle' || choosingSource || pending) return null;
   const mime = pickRecordingMime((candidate) => typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(candidate));
   if (!mime || !navigator.mediaDevices?.getDisplayMedia) return copy.unsupported;
-  let captured: MediaStream;
+  choosingSource = true;
   try {
-    captured = await navigator.mediaDevices.getDisplayMedia({ video: { displaySurface: 'browser' }, audio: false });
+    // Include the workspace itself in Chromium's picker alongside the other available surfaces.
+    const options = { video: { displaySurface: 'browser' }, audio: false, selfBrowserSurface: 'include' } satisfies
+      DisplayMediaStreamOptions & { selfBrowserSurface: 'include' };
+    const captured = await navigator.mediaDevices.getDisplayMedia(options);
+    stream = captured;
+    const active = new MediaRecorder(captured, { mimeType: mime });
+    recorder = active;
+    const started = new Date();
+    const startedAt = performance.now();
+    active.ondataavailable = (event) => {
+      if (event.data.size === 0) return;
+      chunks.push(event.data);
+      if (chunks.length === 1 && state === 'starting') {
+        // The first chunk can contain just the initial frame. Keep preparing briefly before enabling Stop.
+        clearTimeout(startupTimer);
+        startupTimer = setTimeout(() => setRecordingState(nextRecordingState(state, 'ready')), MIN_CLIP_SECONDS * 1000);
+      }
+    };
+    active.onstop = () => {
+      if (!startupCancelled) {
+        pending = { blob: new Blob(chunks, { type: mime }), mime, device, startedAt: started, seconds: (performance.now() - startedAt) / 1000 };
+      }
+      release();
+      setRecordingState(nextRecordingState(state, 'ended'));
+    };
+    // If sharing ends in the browser, flush what was captured without waiting for another chunk.
+    captured.getVideoTracks()[0]?.addEventListener('ended', () => {
+      if (recorder === active) finishRecording();
+    }, { once: true });
+    active.start(1000);
+    setRecordingState(nextRecordingState(state, 'start'));
+    startupTimer = setTimeout(finishRecording, STARTUP_TIMEOUT_MS);
+    return null;
   } catch (error) {
-    return (error as Error).name === 'NotAllowedError' ? null : copy.failed((error as Error).message);
-  }
-  stream = captured;
-  chunks = [];
-  const started = new Date();
-  recorder = new MediaRecorder(captured, { mimeType: mime });
-  recorder.ondataavailable = (event) => {
-    if (event.data.size > 0) chunks.push(event.data);
-  };
-  recorder.onstop = () => {
-    pending = { blob: new Blob(chunks, { type: mime }), mime, device, startedAt: started, seconds: (Date.now() - startedAt) / 1000 };
     release();
-    setRecordingState(nextRecordingState(state, 'ended'));
-  };
-  // Stopping from the browser's own "Stop sharing" control must still save what was captured.
-  captured.getVideoTracks()[0]?.addEventListener('ended', () => stopWorkspaceRecording());
-  startedAt = Date.now();
-  recorder.start(1000);
-  setRecordingState(nextRecordingState(state, 'start'));
-  return null;
+    return (error as Error).name === 'NotAllowedError' ? null : copy.failed((error as Error).message);
+  } finally {
+    choosingSource = false;
+  }
 }
 
 export function stopWorkspaceRecording(): void {
-  if (state !== 'recording' || !recorder) return;
+  if (state !== 'starting' && state !== 'recording') return;
+  startupCancelled = state === 'starting';
+  finishRecording();
+}
+
+function finishRecording() {
+  clearTimeout(startupTimer);
   setRecordingState(nextRecordingState(state, 'stop'));
-  if (recorder.state !== 'inactive') recorder.stop();
+  if (recorder && recorder.state !== 'inactive') recorder.stop();
 }
 
 function release() {
+  clearTimeout(startupTimer);
   stream?.getTracks().forEach((track) => track.stop());
   stream = null;
   recorder = null;
   chunks = [];
+  startupCancelled = false;
 }

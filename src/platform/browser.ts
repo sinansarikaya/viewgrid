@@ -67,6 +67,10 @@ export interface VgBrowser {
     sendMessage(tabId: number, msg: unknown, opts?: { frameId?: number }): Promise<unknown>;
     query(q: Record<string, unknown>): Promise<Array<{ id?: number; url?: string; windowId?: number }>>;
     onCreated?: { addListener(cb: (tab: any) => void): void };
+    onActivated?: {
+      addListener(cb: (info: { tabId: number; windowId: number }) => void): void;
+      removeListener(cb: (info: { tabId: number; windowId: number }) => void): void;
+    };
     onUpdated?: { addListener(cb: (tabId: number, changeInfo: any, tab: any) => void): void };
     onRemoved?: { addListener(cb: (tabId: number, removeInfo: any) => void): void };
   };
@@ -240,6 +244,7 @@ export const b: VgBrowser = {
       return promisify(raw.tabs.query, raw.tabs, q);
     },
     onCreated: raw.tabs?.onCreated,
+    onActivated: raw.tabs?.onActivated,
     onUpdated: raw.tabs?.onUpdated,
     onRemoved: raw.tabs?.onRemoved,
   },

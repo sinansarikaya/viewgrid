@@ -10,6 +10,7 @@ from tempfile import TemporaryDirectory
 from threading import Thread
 from urllib.parse import quote, urlsplit
 from selenium import webdriver
+from selenium.common.exceptions import NoSuchFrameException, NoSuchWindowException, StaleElementReferenceException
 from selenium.webdriver.common.by import By
 from selenium.webdriver.common.proxy import Proxy
 from selenium.webdriver.support.ui import Select, WebDriverWait
@@ -82,10 +83,17 @@ def main():
             assert driver.execute('INSTALL_ADDON', {'path': str(package), 'temporary': True})['value'] == 'viewgrid@viewgrid.dev'
             driver.get(f'moz-extension://{UUID}/workspace.html?url={quote(base + "/broken", safe="")}')
             wait.until(lambda d: len(d.find_elements(By.CSS_SELECTOR, '[data-viewport-id] iframe')) == 4)
+            def fixture_loaded(index):
+                try:
+                    driver.switch_to.frame(driver.find_elements(By.CSS_SELECTOR, '[data-viewport-id] iframe')[index])
+                    return driver.find_element(By.TAG_NAME, 'h1').text == 'Local Firefox fixture'
+                except (NoSuchFrameException, NoSuchWindowException, StaleElementReferenceException):
+                    return False
+                finally:
+                    driver.switch_to.default_content()
+
             for index in range(4):
-                driver.switch_to.frame(driver.find_elements(By.CSS_SELECTOR, '[data-viewport-id] iframe')[index])
-                wait.until(lambda d: d.find_element(By.TAG_NAME, 'h1').text == 'Local Firefox fixture')
-                driver.switch_to.default_content()
+                wait.until(lambda _, frame_index=index: fixture_loaded(frame_index))
             driver.find_element(By.XPATH, "//button[normalize-space(.)='Local Performance']").click()
             dialog = wait.until(lambda d: d.find_element(By.CSS_SELECTOR, '[role="dialog"]'))
             assert not dialog.find_elements(By.CSS_SELECTOR, 'input[type="checkbox"]')

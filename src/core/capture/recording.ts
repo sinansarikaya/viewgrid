@@ -27,13 +27,13 @@ export function recordingFileName(parts: { device: string; startedAt: Date; ext:
   return `viewgrid_${safe}_recording_${stamp}.${parts.ext}`;
 }
 
-export type RecordingState = 'idle' | 'recording' | 'stopping';
+export type RecordingState = 'idle' | 'starting' | 'recording' | 'stopping';
 
-/** Pure transition table so the UI cannot start a second recording or stop an idle one. */
-export function nextRecordingState(state: RecordingState, event: 'start' | 'stop' | 'ended'): RecordingState {
-  if (state === 'idle' && event === 'start') return 'recording';
-  if (state === 'recording' && event === 'stop') return 'stopping';
-  if ((state === 'recording' || state === 'stopping') && event === 'ended') return 'idle';
+export function nextRecordingState(state: RecordingState, event: 'start' | 'ready' | 'stop' | 'ended'): RecordingState {
+  if (state === 'idle' && event === 'start') return 'starting';
+  if (state === 'starting' && event === 'ready') return 'recording';
+  if ((state === 'starting' || state === 'recording') && event === 'stop') return 'stopping';
+  if (event === 'ended') return 'idle';
   return state;
 }
 

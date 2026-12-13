@@ -128,7 +128,7 @@ export async function cropToBlob(dataUrl: string, cssRect: Rect, format: 'png' |
   ctx.drawImage(img, crop.x, crop.y, crop.width, crop.height, 0, 0, crop.width, crop.height);
   return new Promise((resolve, reject) => {
     canvas.toBlob(
-      (blob) => (blob ? resolve(blob) : reject(new Error('encode failed'))),
+      (blob) => (blob?.size ? resolve(blob) : reject(new Error('encode failed'))),
       format === 'png' ? 'image/png' : 'image/jpeg',
       quality,
     );

@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Button } from '../common/Button';
 import { captureFileName, downloadBlob } from './bridge';
 import {
@@ -22,10 +22,10 @@ const MIN_SHAPE = 4;
 const COLOR = '#d92d20';
 const TEXT_COLOR = '#101828';
 
-const LABELS: Record<string, Record<Tool | 'delete' | 'save' | 'download' | 'close' | 'addText' | 'textPlaceholder' | 'editText' | 'confirm' | 'cancel' | 'hint', string>> = {
-  en: { select: 'Select', text: 'Text', arrow: 'Arrow', rect: 'Rectangle', delete: 'Delete', save: 'Save text', download: 'Download PNG', close: 'Close', addText: 'Add text', textPlaceholder: 'Annotation text', editText: 'Edit text', confirm: 'Add', cancel: 'Cancel', hint: 'Arrow keys move the selected item (Shift for 10 px). Delete removes it.' },
-  tr: { select: 'Seç', text: 'Metin', arrow: 'Ok', rect: 'Dikdörtgen', delete: 'Sil', save: 'Metni kaydet', download: 'PNG indir', close: 'Kapat', addText: 'Metin ekle', textPlaceholder: 'İşaret metni', editText: 'Metni düzenle', confirm: 'Ekle', cancel: 'Vazgeç', hint: 'Ok tuşları seçili öğeyi taşır (Shift ile 10 px). Delete seçili öğeyi siler.' },
-  no: { select: 'Velg', text: 'Tekst', arrow: 'Pil', rect: 'Rektangel', delete: 'Slett', save: 'Lagre tekst', download: 'Last ned PNG', close: 'Lukk', addText: 'Legg til tekst', textPlaceholder: 'Merknadstekst', editText: 'Rediger tekst', confirm: 'Legg til', cancel: 'Avbryt', hint: 'Piltastene flytter valgt element (Shift for 10 px). Delete sletter det.' },
+const LABELS: Record<string, Record<Tool | 'delete' | 'save' | 'download' | 'close' | 'addText' | 'textPlaceholder' | 'editText' | 'confirm' | 'cancel' | 'hint' | 'title', string>> = {
+  en: { title: 'Screenshot annotations', select: 'Select', text: 'Text', arrow: 'Arrow', rect: 'Rectangle', delete: 'Delete', save: 'Save text', download: 'Download PNG', close: 'Close', addText: 'Add text', textPlaceholder: 'Annotation text', editText: 'Edit text', confirm: 'Add', cancel: 'Cancel', hint: 'Arrow keys move the selected item (Shift for 10 px). Delete removes it.' },
+  tr: { title: 'Ekran görüntüsü işaretleri', select: 'Seç', text: 'Metin', arrow: 'Ok', rect: 'Dikdörtgen', delete: 'Sil', save: 'Metni kaydet', download: 'PNG indir', close: 'Kapat', addText: 'Metin ekle', textPlaceholder: 'İşaret metni', editText: 'Metni düzenle', confirm: 'Ekle', cancel: 'Vazgeç', hint: 'Ok tuşları seçili öğeyi taşır (Shift ile 10 px). Delete seçili öğeyi siler.' },
+  no: { title: 'Merknader i skjermbildet', select: 'Velg', text: 'Tekst', arrow: 'Pil', rect: 'Rektangel', delete: 'Slett', save: 'Lagre tekst', download: 'Last ned PNG', close: 'Lukk', addText: 'Legg til tekst', textPlaceholder: 'Merknadstekst', editText: 'Rediger tekst', confirm: 'Legg til', cancel: 'Avbryt', hint: 'Piltastene flytter valgt element (Shift for 10 px). Delete sletter det.' },
 };
 
 interface AnnotationEditorProps {
@@ -44,8 +44,31 @@ export function AnnotationEditor({ src, language, onClose }: AnnotationEditorPro
   const [drag, setDrag] = useState<{ id: string; last: Point } | null>(null);
   const [textAt, setTextAt] = useState<{ at: Point; value: string } | null>(null);
   const [editValue, setEditValue] = useState<string | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const nextId = useRef(0);
+
+  useEffect(() => {
+    dialogRef.current?.querySelector('button')?.focus();
+  }, []);
+
+  const onDialogKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === 'Escape') {
+      event.stopPropagation();
+      onClose();
+      return;
+    }
+    if (event.key !== 'Tab') return;
+    const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>(
+      'button:not(:disabled), input:not(:disabled), [tabindex="0"]',
+    ));
+    const first = controls[0];
+    const last = controls.at(-1);
+    if (event.shiftKey ? document.activeElement === first : document.activeElement === last) {
+      event.preventDefault();
+      (event.shiftKey ? last : first)?.focus();
+    }
+  };
 
   const id = () => `ann-${Date.now().toString(36)}-${(nextId.current++).toString(36)}`;
 
@@ -178,7 +201,7 @@ export function AnnotationEditor({ src, language, onClose }: AnnotationEditorPro
   const shapes = draft ? [...annotations, draft] : annotations;
 
   return (
-    <div className={s.overlay} role="dialog" aria-modal="true" aria-label={L.hint}>
+    <div ref={dialogRef} className={s.overlay} role="dialog" aria-modal="true" aria-label={L.title} onKeyDown={onDialogKeyDown}>
       <div className={s.panel}>
         <div className={s.toolbar} role="toolbar">
           {(['select', 'text', 'arrow', 'rect'] as Tool[]).map((item) => (

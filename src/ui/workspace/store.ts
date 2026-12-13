@@ -101,7 +101,7 @@ export interface StoreState {
   fitToScreen(announce?: boolean): void;
   setAllZoom(zoom: number): void;
   hydrate(): Promise<void>;
-  persist(): Promise<void>;
+  persist(): Promise<boolean>;
   setGranted(v: boolean): void;
   setUrlDraft(u: string): void;
   applyUrl(u: string): void;
@@ -168,7 +168,7 @@ export interface StoreState {
   setFrameFinish(id: string, finish: string): void;
   toggleTouchCursor(): void;
   showToast(msg: string): void;
-  saveAs(name: string): void;
+  saveAs(name: string): Promise<void>;
   loadSaved(name: string): void;
   deleteSaved(name: string): void;
   setViewportUrl(id: string, url: string): void;
@@ -409,8 +409,15 @@ export const useStore = create<StoreState>((set, get) => ({
   async persist() {
     try {
       await b.storage!.local.set({ [KEY]: persistPayload(get()) });
+      return true;
     } catch {
-      /* quota */
+      const message = {
+        en: 'ViewGrid could not save changes to browser storage.',
+        tr: 'ViewGrid değişiklikleri tarayıcı depolamasına kaydedemedi.',
+        no: 'ViewGrid kunne ikke lagre endringene i nettleseren.',
+      };
+      get().showToast(message[get().language]);
+      return false;
     }
   },
 
@@ -1006,11 +1013,17 @@ export const useStore = create<StoreState>((set, get) => ({
     set({ toast: msg || null });
   },
 
-  saveAs(name) {
+  async saveAs(name) {
     const key = name.trim() || 'Workspace';
     set((s) => ({ savedWorkspaces: { ...s.savedWorkspaces, [key]: structuredClone(s.model) }, model: { ...s.model, name: key } }));
-    schedulePersist(get);
-    get().showToast(`Saved "${key}"`);
+    window.clearTimeout(saveTimer);
+    if (!await get().persist()) return;
+    const message = {
+      en: `Saved "${key}"`,
+      tr: `"${key}" kaydedildi`,
+      no: `"${key}" ble lagret`,
+    };
+    get().showToast(message[get().language]);
   },
   loadSaved(name) {
     const m = get().savedWorkspaces[name];

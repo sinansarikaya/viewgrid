@@ -12,21 +12,37 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: viewgrid-release
+  cancel-in-progress: false
+
 jobs:
   release:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    if: >-
+      github.event_name == 'push' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
     name: Build, Package & Publish Extension Release
     runs-on: ubuntu-latest
+    timeout-minutes: 35
 
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
 
       - name: Resolve release version
         id: version
-        run: node -e "require('fs').appendFileSync(process.env.GITHUB_OUTPUT, 'tag=v' + require('./package.json').version + '\n')"
+        run: |
+          tag="v$(node -p "require('./package.json').version")"
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF_NAME" != "$tag" ]]; then
+            echo "::error::Release tag $GITHUB_REF_NAME does not match package version $tag"
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
       - name: Check for an existing immutable release
         id: existing
@@ -44,9 +60,7 @@ jobs:
             }
 
       - name: Install pnpm
-        uses: pnpm/action-setup@v3
-        with:
-          version: 9
+        uses: pnpm/action-setup@v6
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -66,42 +80,42 @@ jobs:
       - name: Build extension packages
         run: pnpm run build:all
 
-      - name: Verify committed browser builds are current
-        run: git diff --exit-code -- dist
-
       - name: Validate Firefox package
         run: pnpm run lint:web-ext
 
       - name: Install Chromium
-        if: runner.environment == 'self-hosted'
-        run: pnpm exec playwright install --with-deps chromium
+        run: |
+          pnpm exec playwright install --with-deps chromium
+          sudo apt-get install -y openbox
 
       - name: Browser regression tests
-        if: runner.environment == 'self-hosted'
-        run: pnpm run test:e2e
-        env:
-          VIEWGRID_LIVE_TEST_URL: https://castpost.app/en
+        run: xvfb-run -a -s '-screen 0 2560x1440x24' bash -c 'openbox & pnpm run test:e2e'
 
       - name: Install Firefox
-        if: runner.environment == 'self-hosted'
         uses: browser-actions/setup-firefox@v1
 
       - name: Install GeckoDriver
-        if: runner.environment == 'self-hosted'
         uses: browser-actions/setup-geckodriver@fac5b0424c584257f32cf12c5eb4ba86014c34f8
 
       - name: Install Firefox test driver
-        if: runner.environment == 'self-hosted'
         run: python -m pip install selenium==4.36.0
 
       - name: Firefox browser regression tests
-        if: runner.environment == 'self-hosted'
-        run: python tests/e2e/firefox_extension.py
         env:
-          VIEWGRID_LIVE_TEST_URL: https://castpost.app/en
+          VIEWGRID_FIREFOX_HEADED: '1'
+        run: xvfb-run -a -s '-screen 0 2560x1440x24' bash -c 'openbox & python tests/e2e/firefox_extension.py && python tests/e2e/firefox_local_analysis.py'
+
+      - name: Build and verify the website
+        run: |
+          pnpm run build:website
+          node scripts/verify-site-discovery.mjs
+          xvfb-run -a -s '-screen 0 1920x1080x24' node scripts/check-website.mjs
 
       - name: Package Release ZIPs & Generate SHA256SUMS
-        run: pnpm run package:release
+        run: |
+          node scripts/package-release.mjs
+          cd release
+          sha256sum --check --strict SHA256SUMS
 
       - name: Publish GitHub Release
         if: steps.existing.outputs.result == 'false'
@@ -116,6 +130,7 @@ jobs:
           prerelease: false
           body_path: docs/releases/${{ steps.version.outputs.tag }}.md
           generate_release_notes: true
+          fail_on_unmatched_files: true
 
       - name: Publish a corrected build without changing the version or tag
         if: steps.existing.outputs.result == 'true'

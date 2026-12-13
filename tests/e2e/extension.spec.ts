@@ -1,7 +1,7 @@
 import { test, expect, chromium, type BrowserContext, type Page, type Frame } from '@playwright/test';
 import { chromiumOptions, headedChromiumArgs } from './platform';
 import { createServer, type Server } from 'node:http';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { nativeSize } from './headed-window';
@@ -336,7 +336,12 @@ test('layout, fit and alignment preserve the real CSS viewport and persist', asy
   await expect(page.locator('select[title="Vertical alignment"]')).toHaveValue('center');
   await expect(page.locator('select[title="Horizontal alignment"]')).toHaveValue('space-between');
   await expect.poll(() => frames().filter(frame => frame.url().startsWith(base)).length).toBe(4);
-  expect(await Promise.all(frames().map(frame => frame.evaluate(() => [innerWidth, innerHeight])))).toEqual(before);
+  // Iframe URLs are assigned before their documents commit. Resolve each fixture
+  // through a locator so a navigation during reload cannot sample the old context.
+  expect(await Promise.all(frames().map(frame => frame.locator('h1').evaluate(element => {
+    const view = element.ownerDocument.defaultView!;
+    return [view.innerWidth, view.innerHeight];
+  })))).toEqual(before);
 });
 
 test('normal tabs retain framing protections while a direct workspace preview loads', async () => {
@@ -493,6 +498,7 @@ test('a delayed old-document reload cannot cancel a slow workspace URL change', 
 test('CastPost loads from a worker-warmed profile, reopens and survives a browser restart', async () => {
   test.skip(!process.env.VIEWGRID_LIVE_TEST_URL, 'Live regression is opt-in');
   const url = process.env.VIEWGRID_LIVE_TEST_URL!;
+  const { version } = JSON.parse(await readFile('package.json', 'utf8'));
   const normal = await context.newPage();
   await normal.goto(url);
   await expect(normal.locator('h1')).toContainText('Cast once.');
@@ -552,7 +558,7 @@ test('CastPost loads from a worker-warmed profile, reopens and survives a browse
         await drawer.getByRole('button', { name: 'Close issues' }).click();
       }
 
-      await expect(page.getByTestId('extension-version')).toHaveText('v1.0.3');
+      await expect(page.getByTestId('extension-version')).toHaveText(`v${version}`);
       const source = frames()[0]!;
       expect(await source.evaluate(async () => { try { await navigator.serviceWorker.register('/sw.js'); return 'registered'; } catch (e) { return (e as Error).name; } })).toBe('SecurityError');
       await source.evaluate(() => history.replaceState({}, '', location.href + '#vg-sync-regression'));

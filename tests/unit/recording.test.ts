@@ -31,7 +31,8 @@ describe('recording helpers', () => {
   });
 
   it('only moves between states in the allowed order', () => {
-    expect(nextRecordingState('idle', 'start')).toBe('recording');
+    expect(nextRecordingState('idle', 'start')).toBe('starting');
+    expect(nextRecordingState('starting', 'ready')).toBe('recording');
     expect(nextRecordingState('recording', 'start')).toBe('recording');
     expect(nextRecordingState('idle', 'stop')).toBe('idle');
     expect(nextRecordingState('recording', 'stop')).toBe('stopping');

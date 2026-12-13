@@ -208,7 +208,7 @@ export function Docs() {
                 Capture visual proof directly from your local browser session without third-party tools:
               </p>
               <ul>
-                <li><strong>Recording Editor:</strong> Record viewport interactions, trim start and end points, set playback speed (<code>1x</code>, <code>1.5x</code>, <code>2x</code>), and export as WebM or MP4.</li>
+                <li><strong>Recording Editor:</strong> Record viewport interactions, trim start and end points, set playback speed (<code>1x</code>, <code>1.5x</code>, <code>2x</code>), and export as WebM. MP4 export is available when the browser supports encoding it.</li>
                 <li><strong>Screenshots &amp; Mockups:</strong> Export single viewport PNGs, stitched full-page captures, framed device mockups, or the full workspace canvas.</li>
               </ul>
             </section>
@@ -254,7 +254,7 @@ export function Docs() {
               <p>
                 Many websites specify security response headers to prevent clickjacking:
               </p>
-              <pre className="code-block">
+              <pre className="code-block" tabIndex={0} role="region" aria-label="Example response headers">
 <code>X-Frame-Options: DENY
 Content-Security-Policy: frame-ancestors 'none'</code>
               </pre>
@@ -306,7 +306,7 @@ Content-Security-Policy: frame-ancestors 'none'</code>
         }
         .docs-container {
           display: grid;
-          grid-template-columns: 240px 1fr;
+          grid-template-columns: 240px minmax(0, 1fr);
           gap: 48px;
           align-items: start;
         }
@@ -347,6 +347,7 @@ Content-Security-Policy: frame-ancestors 'none'</code>
           flex-direction: column;
           gap: 56px;
           max-width: 820px;
+          min-width: 0;
         }
         .docs-section h1 {
           font-size: clamp(32px, 4vw, 44px);
@@ -492,10 +493,10 @@ Content-Security-Policy: frame-ancestors 'none'</code>
         }
 
         @media (max-width: 900px) {
-          .docs-container { grid-template-columns: 1fr; }
+          .docs-container { grid-template-columns: minmax(0, 1fr); }
           .docs-sidebar { display: none; }
-          .install-tabs-box { grid-template-columns: 1fr; }
-          .compare-mode-cards { grid-template-columns: 1fr; }
+          .install-tabs-box { grid-template-columns: minmax(0, 1fr); }
+          .compare-mode-cards { grid-template-columns: minmax(0, 1fr); }
         }
       `}</style>
     </div>

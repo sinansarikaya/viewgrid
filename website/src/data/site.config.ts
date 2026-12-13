@@ -139,7 +139,7 @@ export const siteConfig = {
       id: 'recording-editor',
       title: 'Recording & Clip Editor',
       tagline: 'Record interactions, trim clips & export WebM or MP4',
-      description: 'Capture viewport sessions locally, trim start and end points, adjust playback speed (1x, 1.5x, 2x), and export directly as WebM or MP4.',
+      description: 'Capture viewport sessions locally, trim start and end points, adjust playback speed (1x, 1.5x, 2x), and export as WebM or as MP4 when the browser supports encoding it.',
       icon: '🎬',
       highlight: 'Trim, 1x/1.5x/2x, WebM/MP4',
     },

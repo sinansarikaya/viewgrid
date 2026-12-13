@@ -85,6 +85,27 @@ describe('sensitive synchronization boundaries', () => {
     expect(send.mock.calls.some(([m]) => m.env?.channel === 'click')).toBe(false);
     form.remove();
   });
+  it('keeps submissions of externally associated sensitive controls in the original viewport', () => {
+    document.body.innerHTML = '<form id="login"></form><input form="login" type="password"><button id="submit" form="login">Sign in</button>';
+    const submit = vi.fn((event: Event) => event.preventDefault());
+    document.querySelector('form')!.addEventListener('submit', submit);
+    document.querySelector('button')!.click();
+    expect(submit).toHaveBeenCalledOnce();
+    expect(send.mock.calls.some(([message]) => message.env?.channel === 'click')).toBe(false);
+
+    apply('click', 1, { selector: '#submit' });
+    expect(submit).toHaveBeenCalledOnce();
+
+    const elementFromPoint = vi.fn(() => document.querySelector('button'));
+    Object.defineProperty(document, 'elementFromPoint', { configurable: true, value: elementFromPoint });
+    try {
+      apply('click', 2, { selector: '#other-layout', nx: 0.5, ny: 0.5 });
+      expect(elementFromPoint).toHaveBeenCalledOnce();
+      expect(submit).toHaveBeenCalledOnce();
+    } finally {
+      Reflect.deleteProperty(document, 'elementFromPoint');
+    }
+  });
   it('broadcasts full-page nav and same-URL reload reported by agent-hello', async () => {
     vi.resetModules();
     (globalThis as any).__viewgridAgentInstalled = false;

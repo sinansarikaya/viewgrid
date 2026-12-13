@@ -568,14 +568,14 @@ export function initAgent(viewportId: string) {
         break;
       case 'click': {
         suppress(150);
-        const target = document.querySelector(String(p.selector ?? ''));
-        if (target) {
-          (target as HTMLElement).click();
-        } else if (typeof p.nx === 'number') {
+        const selector = typeof p.selector === 'string' ? p.selector : '';
+        let target = selector ? document.querySelector(selector) : null;
+        if (!target && typeof p.nx === 'number') {
           const x = p.nx * window.innerWidth;
           const y = (Number(p.ny) || 0) * window.innerHeight;
-          (document.elementFromPoint(x, y) as HTMLElement | null)?.click();
+          target = document.elementFromPoint(x, y);
         }
+        if (target instanceof HTMLElement && !isSensitiveFormSubmit(target)) target.click();
         break;
       }
       case 'nav':

@@ -14,13 +14,10 @@ export function isSensitiveFormSubmit(element: Element | null): boolean {
   if (!element) return false;
   const trigger = element.closest('button, input[type="submit"], input[type="image"], [role="button"]');
   if (!trigger) return false;
-  const form = trigger.closest('form');
+  const form = trigger instanceof HTMLButtonElement || trigger instanceof HTMLInputElement ? trigger.form : trigger.closest('form');
   if (!form) return false;
-  const controls = form.querySelectorAll('input, textarea, select, [contenteditable]');
-  for (const control of controls) {
-    if (isSensitiveControl(control)) return true;
-  }
-  return false;
+  return Array.from(form.elements).some(isSensitiveControl) ||
+    Array.from(form.querySelectorAll('[contenteditable]')).some(isSensitiveControl);
 }
 
 export const carriesInputData = (channel: string) => ['input', 'form', 'key'].includes(channel);

@@ -19,7 +19,7 @@ import { startScan } from './scan';
 import { groupIssues, primaryIssues } from '../../core/issues/report';
 import { CaptureCancelledError, captureFramedViewport, captureViewport, isCapturing } from './capture';
 import type { Translations } from './i18n';
-import { isRecording, startWorkspaceRecording, stopWorkspaceRecording, subscribeRecording } from './recording';
+import { getRecordingState, isRecording, startWorkspaceRecording, stopWorkspaceRecording, subscribeRecording } from './recording';
 import { saveFullPageCapture } from './fullpage';
 import { offerCapture } from './capture-actions';
 import { CaptureActionBar } from './CaptureActionBar';
@@ -88,7 +88,12 @@ function captureErrorText(tr: Translations, e: unknown): string {
 export function App({ hub: _hub }: { hub: LoopGuard }) {
   const st = useStore();
   const t = getTranslation(st.language);
-  const recordingActive = useSyncExternalStore(subscribeRecording, isRecording);
+  const recordingState = useSyncExternalStore(subscribeRecording, getRecordingState);
+  const recordingLabel = {
+    en: { idle: 'Record video', starting: 'Preparing recording… Cancel', recording: 'Stop recording', stopping: 'Finishing recording…' },
+    tr: { idle: 'Video kaydı', starting: 'Kayıt hazırlanıyor… İptal et', recording: 'Kaydı durdur', stopping: 'Kayıt tamamlanıyor…' },
+    no: { idle: 'Videoopptak', starting: 'Forbereder opptak… Avbryt', recording: 'Stopp opptak', stopping: 'Fullfører opptak…' },
+  }[st.language][recordingState];
   const captureMenuRef = useRef<HTMLDetailsElement>(null);
   // the capture menu is a <details>: close it after a choice, on Escape and on an outside click
   useEffect(() => {
@@ -554,18 +559,8 @@ export function App({ hub: _hub }: { hub: LoopGuard }) {
             <Button onClick={() => void shotFullPage()}>
               {st.language === 'tr' ? 'Tam sayfa (seçili cihaz)' : st.language === 'no' ? 'Hel side (valgt enhet)' : 'Full page (selected device)'}
             </Button>
-            <Button onClick={() => void toggleRecording()}>
-              {recordingActive
-                ? st.language === 'tr'
-                  ? 'Kaydı durdur'
-                  : st.language === 'no'
-                  ? 'Stopp opptak'
-                  : 'Stop recording'
-                : st.language === 'tr'
-                ? 'Video kaydı'
-                : st.language === 'no'
-                ? 'Videoopptak'
-                : 'Record video'}
+            <Button onClick={() => void toggleRecording()} disabled={recordingState === 'stopping'}>
+              {recordingLabel}
             </Button>
           </div>
         </details>

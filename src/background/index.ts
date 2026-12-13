@@ -389,13 +389,23 @@ b.runtime.onMessage.addListener((msg: any, sender: any) => {
       await b.tabs.reload(tabId, { bypassCache: true }); return { ok: true };
     }
     if (msg.type === 'vg/capture') {
-      const tab = await b.tabs.get(tabId);
-      if (!tab.active) return { ok: false, error: 'Keep the ViewGrid tab active during capture.' };
+      const tab = await b.tabs.get(tabId).catch(() => null);
+      const overlay = overlayTabOf(sender) === tabId;
+      const inactive = { ok: false, error: 'Keep the ViewGrid tab active during capture.' };
+      if (!tab?.active || typeof tab.windowId !== 'number' || (!overlay && !isWorkspaceUrl(tab.url, workspaceUrl))) return inactive;
       const opts = msg.format === 'jpeg' ? { format: 'jpeg', quality: 92 } : { format: 'png' };
+      let switched = false;
+      const onActivated = (info: { tabId: number; windowId: number }) => {
+        if (info.windowId === tab.windowId && info.tabId !== tabId) switched = true;
+      };
+      b.tabs.onActivated?.addListener(onActivated);
       try {
         const dataUrl = await b.tabs.captureVisibleTab!(tab.windowId, opts);
+        const current = await b.tabs.get(tabId).catch(() => null);
+        if (switched || !current?.active || current.windowId !== tab.windowId || current.url !== tab.url || (overlay && overlayTabOf(sender) !== tabId)) return inactive;
         return { ok: true, dataUrl };
       } catch (e) { return { ok: false, error: (e as Error).message }; }
+      finally { b.tabs.onActivated?.removeListener(onActivated); }
     }
     return { ok: false, error: 'Unknown request' };
   })();

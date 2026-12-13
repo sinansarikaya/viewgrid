@@ -48,6 +48,7 @@ export function CompareModal() {
   const [idB, setIdB] = useState<string>(viewports[1]?.id || viewports[0]?.id || '');
   const [mode, setMode] = useState<'split' | 'curtain' | 'side-by-side' | 'figma'>(st.compareMode || 'split');
   const [annotateSrc, setAnnotateSrc] = useState<string | null>(null);
+  const annotateButton = useRef<HTMLButtonElement | null>(null);
   const [splitPercent, setSplitPercent] = useState(50);
   const [isDragging, setIsDragging] = useState(false);
   const [figmaSrc, setFigmaSrc] = useState<string>('');
@@ -222,7 +223,8 @@ export function CompareModal() {
   };
 
   // —— Annotate: captures the compare area and opens the annotation editor on it ——
-  const handleAnnotate = async () => {
+  const handleAnnotate = async (event: React.MouseEvent<HTMLButtonElement>) => {
+    annotateButton.current = event.currentTarget;
     const targetEl = containerRef.current;
     if (!targetEl) return;
     try {
@@ -234,9 +236,13 @@ export function CompareModal() {
     }
   };
 
+  useEffect(() => {
+    if (annotateSrc) return () => URL.revokeObjectURL(annotateSrc);
+  }, [annotateSrc]);
+
   const closeAnnotate = () => {
-    if (annotateSrc) URL.revokeObjectURL(annotateSrc);
     setAnnotateSrc(null);
+    requestAnimationFrame(() => annotateButton.current?.focus());
   };
 
   // —— Pixel diff: crops both rendered panes from one capture and compares them pixel by pixel ——
@@ -287,15 +293,11 @@ export function CompareModal() {
         if (e.target === e.currentTarget) st.setCompareOpen(false);
       }}
     >
-      <div className={s.modal} role="dialog" aria-modal="true" aria-labelledby="vg-compare-title">
-        {annotateSrc && (
-          <AnnotationEditor
-            src={annotateSrc}
-            language={st.language}
-            onClose={closeAnnotate}
-          />
-        )}
-
+      {annotateSrc && (
+        <AnnotationEditor src={annotateSrc} language={st.language} onClose={closeAnnotate} />
+      )}
+      <div className={s.modal} role="dialog" aria-modal="true" aria-labelledby="vg-compare-title"
+        aria-hidden={annotateSrc ? true : undefined} {...(annotateSrc ? { inert: '' } : {})}>
         {/* Top Header */}
         <div className={s.header}>
           <div className={s.headerTitle}>

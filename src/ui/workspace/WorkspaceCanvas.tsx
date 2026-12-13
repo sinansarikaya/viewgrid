@@ -10,6 +10,10 @@ import { useStore } from './store';
 import { ViewportCard } from './ViewportCard';
 import cs from './WorkspaceCanvas.module.css';
 
+type ViewportStage = HTMLDivElement & {
+  moveBefore?: (node: Element, reference: Element | null) => void;
+};
+
 interface Props {
   canvasRef: React.RefObject<HTMLElement>;
   visible: ViewportState[];
@@ -34,7 +38,25 @@ export function WorkspaceCanvas({
   const canvas = st.model.canvas ?? DEFAULT_CANVAS_VIEW;
   const grid = st.model.grid ?? DEFAULT_GRID_CONFIGURATION;
 
+  const stageRef = useRef<ViewportStage>(null);
   const slotRefs = useRef(new Map<string, HTMLDivElement>());
+  const canMoveSlots = typeof (Element.prototype as ViewportStage).moveBefore === 'function';
+  const slots = visible.map((viewport, index) => ({ viewport, index }));
+  // Keep React's keyed order stable. Reorder the connected slots after commit
+  // so the browser can preserve each preview document and its current input.
+  if (canMoveSlots) slots.sort((a, b) => a.viewport.id.localeCompare(b.viewport.id));
+
+  useLayoutEffect(() => {
+    const stage = stageRef.current;
+    if (!stage?.moveBefore) return;
+    let reference: HTMLElement | null = null;
+    for (const viewport of [...visible].reverse()) {
+      const slot = slotRefs.current.get(viewport.id);
+      if (!slot || slot.parentElement !== stage) continue;
+      if (slot.nextElementSibling !== reference) stage.moveBefore(slot, reference);
+      reference = slot;
+    }
+  }, [visible]);
   const [measuredSizes, setMeasuredSizes] = useState<Record<string, { width: number; height: number }>>({});
   const [viewportSize, setViewportSize] = useState({ width: 0, height: 0 });
   const [spacePressed, setSpacePressed] = useState(false);
@@ -600,6 +622,7 @@ export function WorkspaceCanvas({
         </div>
       ) : (
         <div
+          ref={stageRef}
           className={`${cs.stage} ${stageGeometryClass}`}
           data-layout={st.model.layout}
           data-reordering={Boolean(dragState.draggingId)}
@@ -617,7 +640,7 @@ export function WorkspaceCanvas({
               />
             ))}
 
-          {visible.map((v, idx) => (
+          {slots.map(({ viewport: v, index: idx }) => (
             <div
               key={v.id}
               data-stage-slot={v.id}

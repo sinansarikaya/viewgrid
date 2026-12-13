@@ -2,13 +2,24 @@ import { describe, expect, it, vi } from 'vitest';
 const mock = vi.hoisted(() => {
   const rules = vi.fn(async (..._args: any[]) => {}), dynamic = vi.fn(async (..._args: any[]) => {});
   const listeners: { message?: (msg: any, sender: any) => any; updated?: (...args: any[]) => any; removed?: (id: number) => any } = {};
+  const activationListeners = new Set<(info: { tabId: number; windowId: number }) => void>();
+  const capture = vi.fn(async (..._args: unknown[]) => 'data:image/png;base64,fixture');
   const saved: {agentFrames?: unknown[]} = {};
   const tabs = [{ id: 42, url: 'chrome-extension://ours/workspace.html', active: true, windowId: 1 }, { id: 99, url: 'https://ordinary.test/workspace.html', active: true, windowId: 1 }];
-  return { saved, sent: vi.fn(async (..._args: any[]) => ({})), execute: vi.fn(async (..._args: any[]): Promise<Array<{ result: unknown; documentId: string }>> => [{result:true,documentId:"direct-document"}]), rules, dynamic, listeners, tabs, removeWorkers: vi.fn(async (..._args: any[]) => {}), reload: vi.fn(async (..._args: any[]) => {}) };
+  return { saved, sent: vi.fn(async (..._args: any[]) => ({})), execute: vi.fn(async (..._args: any[]): Promise<Array<{ result: unknown; documentId: string }>> => [{result:true,documentId:"direct-document"}]), rules, dynamic, listeners, activationListeners, capture, tabs, removeWorkers: vi.fn(async (..._args: any[]) => {}), reload: vi.fn(async (..._args: any[]) => {}) };
 });
 vi.mock('../../src/platform/browser', () => ({ b: {
   runtime: { id: 'ours', sendMessage: async () => undefined, getURL: (p: string) => `chrome-extension://ours/${p}`, onMessage: { addListener: (fn: any) => { mock.listeners.message = fn; } } },
-  tabs: { query: async () => mock.tabs, get: async (id: number) => mock.tabs.find(t => t.id === id), reload: mock.reload, sendMessage: mock.sent, onUpdated: { addListener: (fn: any) => { mock.listeners.updated = fn; } }, onRemoved: { addListener: (fn: any) => { mock.listeners.removed = fn; } } },
+  tabs: {
+    query: async () => mock.tabs,
+    get: async (id: number) => mock.tabs.find(t => t.id === id),
+    reload: mock.reload,
+    sendMessage: mock.sent,
+    captureVisibleTab: mock.capture,
+    onActivated: { addListener: mock.activationListeners.add.bind(mock.activationListeners), removeListener: mock.activationListeners.delete.bind(mock.activationListeners) },
+    onUpdated: { addListener: (fn: any) => { mock.listeners.updated = fn; } },
+    onRemoved: { addListener: (fn: any) => { mock.listeners.removed = fn; } },
+  },
   scripting: { executeScript: mock.execute },
   storage: { session: { get: async () => mock.saved, set: async (data: any) => { Object.assign(mock.saved,data); } } },
   browsingData: { removeServiceWorkers: mock.removeWorkers },
@@ -56,6 +67,21 @@ describe('actual background entrypoint', () => {
   });
   it('rejects content-script attempts at privileged workspace commands', async () => {
     expect(await mock.listeners.message!({ type: 'vg/hard-reload', tabId: 42 }, { url: 'https://fixture.test', tab: { id: 42 }, frameId: 3 })).toMatchObject({ ok: false });
+  });
+
+  it('discards the screenshot if focus leaves the workspace before capture completes', async () => {
+    const workspace = { url: mock.tabs[0]!.url };
+    const capture = () => mock.listeners.message!({ type: 'vg/capture', tabId: 42 }, workspace);
+    expect(await capture()).toEqual({ ok: true, dataUrl: 'data:image/png;base64,fixture' });
+    mock.capture.mockImplementationOnce(async () => {
+      for (const notify of mock.activationListeners) {
+        notify({ tabId: 99, windowId: 1 });
+        notify({ tabId: 42, windowId: 1 });
+      }
+      return 'data:image/png;base64,switched-tab';
+    });
+    expect(await capture()).toEqual({ ok: false, error: 'Keep the ViewGrid tab active during capture.' });
+    expect(mock.activationListeners.size).toBe(0);
   });
 
   it('detects full-page navigation and same-URL reload without looping remote followers', async () => {

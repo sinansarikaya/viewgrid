@@ -11,6 +11,8 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const version = JSON.parse(readFileSync(path.join(root,'package.json'),'utf8')).version;
 const base = 'https://viewgrid.sinansarikaya.dev';
 const languages = ['en', 'tr', 'no'];
+const socialLocales = { en: 'en_US', tr: 'tr_TR', no: 'nb_NO' };
+const changelogTitles = { en: 'Changelog', tr: 'Değişiklikler', no: 'Endringslogg' };
 const copy = JSON.parse(readFileSync(path.join(root, 'website/src/data/discovery.json'), 'utf8'));
 const change = JSON.parse(readFileSync(path.join(root, 'website/src/data/changelog.json'), 'utf8'));
 const metadata = {
@@ -60,16 +62,17 @@ function enrich(html, urlPath, locale, section, dictionaries) {
   const video = doc.querySelector('#promo-video'); if (video) video.poster = `/videos/poster-${videoLocale}.jpg`;
   for (const track of doc.querySelectorAll('#promo-video track')) { if (track.srclang === locale) track.setAttribute('default', ''); else track.removeAttribute('default'); }
   const meta = metadata[locale];
-  const title = section === 'changelog' ? `${change.labels[locale].title || 'Changelog'} - ViewGrid` : section ? `${section[0].toUpperCase() + section.slice(1)} - ViewGrid` : meta.title;
-  const description = section ? doc.querySelector('meta[name="description"]')?.content || meta.description : meta.description;
+  const title = section === 'changelog' ? `${changelogTitles[locale]} — ViewGrid` : section ? doc.title : meta.title;
+  const description = section === 'changelog' ? change.labels[locale].intro : section ? doc.querySelector('meta[name="description"]')?.content || meta.description : meta.description;
   doc.title = title;
   const setMeta = (attr, name, value) => {
     let node = doc.querySelector(`meta[${attr}="${name}"]`); if (!node) { node = doc.createElement('meta'); node.setAttribute(attr, name); doc.head.append(node); } node.content = value;
   };
   setMeta('name','description',description); setMeta('name','robots','index,follow,max-image-preview:large');
   setMeta('property','og:title',title); setMeta('property','og:description',description); setMeta('property','og:url',base+urlPath);
+  setMeta('property','og:locale',socialLocales[locale]);
   setMeta('property','og:image',base+'/screenshots/workspace.png'); setMeta('name','twitter:image',base+'/screenshots/workspace.png');
-  setMeta('name','twitter:title',title); setMeta('name','twitter:description',description);
+  setMeta('name','twitter:card','summary_large_image'); setMeta('name','twitter:title',title); setMeta('name','twitter:description',description);
   let canonical = doc.querySelector('link[rel="canonical"]'); if (!canonical) { canonical=doc.createElement('link');canonical.rel='canonical';doc.head.append(canonical); } canonical.href=base+urlPath;
   doc.querySelectorAll('link[hreflang]').forEach(node=>node.remove());
   if (!section || section==='changelog') for (const language of [...languages,'x-default']) {
@@ -77,6 +80,7 @@ function enrich(html, urlPath, locale, section, dictionaries) {
   }
   for (const link of doc.querySelectorAll('.lang-btn')) { link.href=localePath(section==='changelog'?'changelog':'',link.dataset.lang); if(link.dataset.lang===locale)link.setAttribute('aria-current','page'); }
   if (locale!=='en') for(const link of doc.querySelectorAll('a[href="/"]:not(.lang-btn),a[href^="/#"]')) link.href=localePath('',locale)+(link.getAttribute('href').slice(1));
+  if (locale!=='en') for (const link of doc.querySelectorAll('a[href="/changelog/"]:not(.lang-btn)')) link.href=localePath('changelog',locale);
   doc.querySelectorAll('script[type="application/ld+json"]').forEach(node=>node.remove());
   const data={ '@context':'https://schema.org', '@graph':[
     { '@type':'WebSite','@id':base+'/#website',name:'ViewGrid',url:base+'/',inLanguage:languages },
@@ -85,7 +89,7 @@ function enrich(html, urlPath, locale, section, dictionaries) {
     { '@type':section==='docs'?'TechArticle':'WebPage','@id':base+urlPath+'#page',url:base+urlPath,name:title,description,inLanguage:locale,isPartOf:{'@id':base+'/#website'},about:{'@id':base+'/#software'},author:{'@id':base+'/#creator'} }
   ]};
   const script=doc.createElement('script');script.type='application/ld+json';script.textContent=JSON.stringify(data).replace(/</g,'\\u003c');doc.head.append(script);
-  for(const file of ['site-copy.js','accessibility.js']) if (!doc.querySelector(`script[src="/${file}"]`)) { const script=doc.createElement('script');script.src='/'+file;doc.head.append(script); }
+  for(const file of ['site-copy.js','accessibility.js']) if (!doc.querySelector(`script[src="/${file}"]`)) { const script=doc.createElement('script');script.src='/'+file;script.defer=true;doc.head.append(script); }
   if (!doc.querySelector('link[href="/accessibility.css"]')) { const link=doc.createElement('link');link.rel='stylesheet';link.href='/accessibility.css';doc.head.append(link); }
   return dom.serialize();
 }

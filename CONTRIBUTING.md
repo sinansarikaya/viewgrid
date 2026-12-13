@@ -7,9 +7,10 @@ Thank you for your interest in contributing to **ViewGrid**! We welcome bug repo
 ## 🚀 Quick Start for Developers
 
 ### Prerequisites
-- **Node.js**: v18+ or v20+ recommended
-- **pnpm**: `npm i -g pnpm`
+- **Node.js**: v22 LTS
+- **pnpm**: use the exact version in the `packageManager` field of `package.json`
 - **Firefox** or **Chromium** browser for testing browser-specific WebExtensions (Chromium MV3 / Firefox MV2)
+- **Git** and **Python 3** for release ZIPs
 
 ### Setup
 ```bash
@@ -37,7 +38,7 @@ pnpm run build:all
    ```
 
 2. **Run Tests & Linting**
-   - Run `pnpm test` to ensure all 54 unit tests pass cleanly.
+   - Run `pnpm test` to verify the unit and DOM integration suites.
    - Run `pnpm run lint` to check code formatting and style.
    - Run `pnpm run typecheck` and `pnpm run typecheck:website` to verify TypeScript types.
    - Run `pnpm run lint:web-ext` to validate Firefox WebExtension compatibility.

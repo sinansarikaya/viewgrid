@@ -60,7 +60,8 @@ test('pixel diff in split mode downloads a PNG and reports the changed share', a
 test('annotation editor adds, selects, deletes text and exports the annotated PNG', async () => {
   await page.getByRole('button', { name: 'Compare', exact: true }).click();
   await page.getByRole('button', { name: 'Annotate', exact: true }).click();
-  const editor = page.getByRole('dialog').filter({ has: page.getByRole('button', { name: 'Download PNG', exact: true }) });
+  const editor = page.getByRole('dialog', { name: 'Screenshot annotations' });
+  await expect(page.getByRole('dialog')).toHaveCount(1);
   await expect(editor).toBeVisible();
   const svg = editor.locator('svg');
   await expect(svg).toBeVisible();
@@ -94,8 +95,9 @@ test('annotation editor adds, selects, deletes text and exports the annotated PN
   const bytes = await readFile((await download.path())!);
   expect(bytes.subarray(0, 8).toString('hex')).toBe(PNG_SIGNATURE);
 
-  await editor.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.keyboard.press('Escape');
   await expect(editor).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Annotate', exact: true })).toBeFocused();
 });
 
 test('device picker lists watch and TV presets and adds them as viewports', async () => {
