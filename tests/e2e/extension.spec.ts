@@ -423,9 +423,18 @@ test('scan groups repeated findings, shows evidence and exports a structured rep
 });
 test('hard reload preserves application storage and URL', async () => {
   await frames()[0]!.evaluate(() => { localStorage.setItem('draft','keep-me'); sessionStorage.setItem('session-draft','keep-me'); });
+  const before = await Promise.all(frames().map(f => f.evaluate(() => performance.timeOrigin)));
   await page.getByRole('button', { name: /Hard reload/i }).click();
   await expect(page.locator('iframe[name^="viewgrid:"]')).toHaveCount(4);
-  await expect.poll(()=>frames().filter(f=>f.url()===base+'/site').length).toBe(4);
+  await expect.poll(async () => {
+    const current = frames().filter(f => f.url() === base + '/site');
+    if (current.length !== 4) return false;
+    try {
+      const origins = await Promise.all(current.map(f => f.evaluate(() => performance.timeOrigin)));
+      return origins.every(o => !before.includes(o));
+    } catch { return false; }
+  }).toBe(true);
+  for (const frame of frames()) await expect(frame.locator('h1')).toHaveText('ViewGrid fixture');
   // Pick the reloaded preview by URL: frame order is not stable while the previews re-attach.
   const preview = frames().find(f=>f.url()===base+'/site')!;
   expect(await preview.evaluate(()=>localStorage.getItem('draft'))).toBe('keep-me');
