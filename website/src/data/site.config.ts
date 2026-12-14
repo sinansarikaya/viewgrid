@@ -187,6 +187,14 @@ export const siteConfig = {
         "file": "/screenshots/workspace.png"
     },
     {
+        "id": "page-overlay",
+        "title": "Page Overlay",
+        "tagline": "Inspect a draggable phone viewport right over the page.",
+        "description": "ViewGrid 1.1.0 - castpost.app/en",
+        "badge": "PAGE OVERLAY",
+        "file": "/screenshots/page-overlay.png"
+    },
+    {
         "id": "compare",
         "title": "Compare",
         "tagline": "Compare the same page at mobile and desktop widths.",
