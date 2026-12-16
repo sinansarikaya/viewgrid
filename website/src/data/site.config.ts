@@ -42,6 +42,7 @@ export const siteConfig = {
     repositoryUrl: 'https://github.com/sinansarikaya/viewgrid',
     issuesUrl: 'https://github.com/sinansarikaya/viewgrid/issues',
     releasesUrl: 'https://github.com/sinansarikaya/viewgrid/releases',
+    videoUrl: 'https://www.youtube.com/watch?v=_FT-YnLnB_w',
     sponsorUrl: 'https://github.com/sponsors/sinansarikaya',
     license: 'MIT',
     author: 'Sinan Sarıkaya',
