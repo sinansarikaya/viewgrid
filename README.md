@@ -2,9 +2,11 @@
 
 [English](README.md) · [Türkçe](README.tr.md) · [Norsk bokmål](README.no.md)
 
-[Website](https://viewgrid.sinansarikaya.dev/) · [Chrome Web Store](https://chromewebstore.google.com/detail/viewgrid-%E2%80%94-responsive-vie/hmlhooeamfmhdeichnghcklahfgimgef) · [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/viewgrid-responsive-viewer/) · [Releases](https://github.com/sinansarikaya/viewgrid/releases)
+[Website](https://viewgrid.sinansarikaya.dev/) · [Chrome Web Store](https://chromewebstore.google.com/detail/viewgrid-%E2%80%94-responsive-vie/hmlhooeamfmhdeichnghcklahfgimgef) · [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/viewgrid-responsive-viewer/) · [Video](https://www.youtube.com/watch?v=_FT-YnLnB_w) · [Releases](https://github.com/sinansarikaya/viewgrid/releases)
 
 ![ViewGrid workspace (CastPost)](website/public/screenshots/workspace.png)
+
+[Watch the 1.1.0 walkthrough on YouTube](https://www.youtube.com/watch?v=_FT-YnLnB_w)
 
 **Local analysis**
 
